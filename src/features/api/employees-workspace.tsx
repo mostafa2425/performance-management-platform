@@ -165,20 +165,21 @@ export default function ApiEmployeesWorkspace() {
 
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(100);
+  const [pageSize, setPageSize] = useState(25);
   const [status, setStatus] = useState<string>();
   const [departmentId, setDepartmentId] = useState<number>();
-  const [businessUnitId, setBusinessUnitId] = useState<number>();
-  const [locationId, setLocationId] = useState<number>();
   const [jobTitleId, setJobTitleId] = useState<number>();
-  const [employmentTypeId, setEmploymentTypeId] = useState<number>();
   const [selectedId, setSelectedId] = useState<number | string | null>(null);
 
   const listParams = useMemo(() => {
     const p: Record<string, unknown> = { page: currentPage, per_page: pageSize };
     if (status) p["filter[status]"] = status;
+    const query = search.trim();
+    if (query) p[query.includes("@") ? "filter[email]" : "filter[code]"] = query;
+    if (departmentId != null) p["filter[department_id]"] = departmentId;
+    if (jobTitleId != null) p["filter[job_title_id]"] = jobTitleId;
     return p;
-  }, [status, currentPage, pageSize]);
+  }, [status, currentPage, pageSize, search, departmentId, jobTitleId]);
 
   const list = useQuery({
     queryKey: [...queryKeys.employees, "directory", listParams],
@@ -197,57 +198,20 @@ export default function ApiEmployeesWorkspace() {
   const totalEmployees = Number(paginationMeta?.total ?? allRows.length);
 
   const departmentOptions = useMemo(() => optionMap(allRows, (r) => r.department), [allRows]);
-  const businessUnitOptions = useMemo(() => optionMap(allRows, (r) => r.business_unit), [allRows]);
-  const locationOptions = useMemo(() => optionMap(allRows, (r) => r.location), [allRows]);
   const jobTitleOptions = useMemo(() => optionMap(allRows, (r) => r.job_title), [allRows]);
-  const employmentTypeOptions = useMemo(
-    () => optionMap(allRows, (r) => r.employment_type),
-    [allRows],
-  );
 
-  const rows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return allRows.filter((row) => {
-      if (departmentId != null && Number(row.department?.id) !== departmentId) return false;
-      if (businessUnitId != null && Number(row.business_unit?.id) !== businessUnitId) return false;
-      if (locationId != null && Number(row.location?.id) !== locationId) return false;
-      if (jobTitleId != null && Number(row.job_title?.id) !== jobTitleId) return false;
-      if (employmentTypeId != null && Number(row.employment_type?.id) !== employmentTypeId)
-        return false;
-      if (!q) return true;
-      const haystack = [row.full_name, row.email, row.code, row.jisr_id]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [
-    allRows,
-    search,
-    departmentId,
-    businessUnitId,
-    locationId,
-    jobTitleId,
-    employmentTypeId,
-  ]);
 
   const hasFilters =
     Boolean(search) ||
     Boolean(status) ||
     departmentId != null ||
-    businessUnitId != null ||
-    locationId != null ||
-    jobTitleId != null ||
-    employmentTypeId != null;
+    jobTitleId != null;
 
   const clearFilters = () => {
     setSearch("");
     setStatus(undefined);
     setDepartmentId(undefined);
-    setBusinessUnitId(undefined);
-    setLocationId(undefined);
     setJobTitleId(undefined);
-    setEmploymentTypeId(undefined);
   };
 
   const detailEmployee = (detail.data as ApiEmployee | undefined) ||
@@ -270,8 +234,8 @@ export default function ApiEmployeesWorkspace() {
               value={search}
               onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
               placeholder={t(
-                "Search name, email, or code",
-                "بحث بالاسم أو البريد أو الرقم الوظيفي",
+                "Search by email or employee code",
+                "بحث بالبريد الإلكتروني أو الرقم الوظيفي",
               )}
             />
           </Col>
@@ -306,46 +270,10 @@ export default function ApiEmployeesWorkspace() {
               showSearch
               optionFilterProp="label"
               style={{ width: "100%" }}
-              value={businessUnitId}
-              onChange={(value) => { setBusinessUnitId(value); setCurrentPage(1); }}
-              placeholder={t("Business unit", "وحدة الأعمال")}
-              options={businessUnitOptions}
-            />
-          </Col>
-          <Col xs={12} md={4}>
-            <Select
-              allowClear
-              showSearch
-              optionFilterProp="label"
-              style={{ width: "100%" }}
-              value={locationId}
-              onChange={(value) => { setLocationId(value); setCurrentPage(1); }}
-              placeholder={t("Location", "الموقع")}
-              options={locationOptions}
-            />
-          </Col>
-          <Col xs={12} md={4}>
-            <Select
-              allowClear
-              showSearch
-              optionFilterProp="label"
-              style={{ width: "100%" }}
               value={jobTitleId}
               onChange={(value) => { setJobTitleId(value); setCurrentPage(1); }}
               placeholder={t("Job title", "المسمى الوظيفي")}
               options={jobTitleOptions}
-            />
-          </Col>
-          <Col xs={12} md={4}>
-            <Select
-              allowClear
-              showSearch
-              optionFilterProp="label"
-              style={{ width: "100%" }}
-              value={employmentTypeId}
-              onChange={(value) => { setEmploymentTypeId(value); setCurrentPage(1); }}
-              placeholder={t("Employment type", "نوع التوظيف")}
-              options={employmentTypeOptions}
             />
           </Col>
           <Col xs={12} md={4}>
@@ -362,7 +290,7 @@ export default function ApiEmployeesWorkspace() {
         ) : (
           <DataTable
             rowKey="id"
-            dataSource={rows}
+            dataSource={allRows}
             pagination={{
               current: Number(paginationMeta?.current_page ?? currentPage),
               pageSize: Number(paginationMeta?.per_page ?? pageSize),
@@ -379,7 +307,7 @@ export default function ApiEmployeesWorkspace() {
                 }
               },
             }}
-            scroll={{ x: 1100 }}
+            scroll={{ x: 1100, y: "calc(100vh - 430px)" }}
             rowClassName={(record) =>
               String(record.id) === String(selectedId) ? "employee-row employee-row-selected" : "employee-row"
             }
