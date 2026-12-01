@@ -380,7 +380,7 @@ export default function ApiEmployeesWorkspace() {
                 width: 140,
                 render: (v: string | null) =>
                   v ? (
-                    <Tag style={{ marginInlineEnd: 0, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                    <Tag color="blue" style={{ marginInlineEnd: 0, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
                       {v}
                     </Tag>
                   ) : (
