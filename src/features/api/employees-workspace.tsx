@@ -363,7 +363,22 @@ export default function ApiEmployeesWorkspace() {
           <DataTable
             rowKey="id"
             dataSource={rows}
-            pagination={{\n              current: Number(paginationMeta?.current_page ?? currentPage),\n              pageSize: Number(paginationMeta?.per_page ?? pageSize),\n              total: totalEmployees,\n              showSizeChanger: true,\n              pageSizeOptions: ["25", "50", "100"],\n              showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}`,\n              onChange: (page, nextPageSize) => {\n                if (nextPageSize !== pageSize) {\n                  setPageSize(nextPageSize);\n                  setCurrentPage(1);\n                } else {\n                  setCurrentPage(page);\n                }\n              },\n            }}
+            pagination={{
+              current: Number(paginationMeta?.current_page ?? currentPage),
+              pageSize: Number(paginationMeta?.per_page ?? pageSize),
+              total: totalEmployees,
+              showSizeChanger: true,
+              pageSizeOptions: ["25", "50", "100"],
+              showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}`,
+              onChange: (page, nextPageSize) => {
+                if (nextPageSize !== pageSize) {
+                  setPageSize(nextPageSize);
+                  setCurrentPage(1);
+                } else {
+                  setCurrentPage(page);
+                }
+              },
+            }}
             scroll={{ x: 1100 }}
             rowClassName={(record) =>
               String(record.id) === String(selectedId) ? "employee-row employee-row-selected" : "employee-row"
