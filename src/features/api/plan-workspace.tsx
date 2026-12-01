@@ -73,10 +73,8 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
   const ar = locale === "ar";
   const { message } = App.useApp();
   const qc = useQueryClient();
-  const { cycleId, options: cycleOptions, cycles } = usePerformanceCycle();
-  const [cycleFilter, setCycleFilter] = useState<number | undefined>(undefined);
-  const [cycleFilterTouched, setCycleFilterTouched] = useState(false);
-  const selectedCycleId = mode === "admin" ? (cycleFilterTouched ? cycleFilter : cycleId) : cycleId;
+  const { cycleId, options: cycleOptions, cycles, setCycleId } = usePerformanceCycle();
+  const selectedCycleId = cycleId;
   const [statusFilter, setStatusFilter] = useState<string>();
   const [selectedPlan, setSelectedPlan] = useState<any>(null);
   const [pendingAction, setPendingAction] = useState("");
@@ -259,17 +257,14 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
               <>
                 <Col xs={24} md={8}>
                   <Select
-                    allowClear
                     showSearch
                     optionFilterProp="label"
-                    style={{ width: "100%" }}
+                    style={{ width: "100%", height: 42 }}
                     placeholder={t("Select performance cycle", "اختر دورة الأداء")}
-                    value={selectedCycleId}
-                    onChange={(value) => {
-                      setCycleFilterTouched(true);
-                      setCycleFilter(value);
-                    }}
+                    value={cycleId}
+                    onChange={setCycleId}
                     options={cycleOptions}
+                    loading={cycles.isFetching}
                   />
                 </Col>
                 <Col xs={24} md={8}>
