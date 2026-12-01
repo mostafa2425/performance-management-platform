@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeftOutlined, EditOutlined, CalculatorOutlined } from "@ant-design/icons";
 import { DeleteOutlined, EyeOutlined, LinkOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Card, Col, Empty, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Skeleton, Tag, Tooltip, Typography } from "antd";
+import { Alert, App, Button, Card, Checkbox, Col, Empty, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Skeleton, Tag, Tooltip, Typography } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/lib/api/endpoints";
 import { useLocale } from "next-intl";
@@ -437,28 +437,24 @@ export function ApiCompetencyTemplateWorkspace(){
      <Input allowClear prefix={<SearchOutlined/>} value={search} onChange={e=>setSearch(e.target.value)} placeholder={t("Search by template, group or competency name...","ابحث باسم القالب أو المجموعة أو الكفاءة...")} />
      <Typography.Text type="secondary">{t("{count} templates","{count} قالب").replace("{count}",String(filteredRows.length))}</Typography.Text>
     </div>
-    {q.isLoading?<Skeleton active/>:q.isError?<Alert type="error" showIcon title={t("Unable to load competency templates","تعذر تحميل قوالب الكفاءات")} description={(q.error as Error).message}/>:<DataTable rowKey={(r:any)=>r.lineage_key} dataSource={filteredRows} columns={columns} locale={{emptyText:search?t("No templates match your search.","لا توجد قوالب تطابق البحث."):t("No templates created yet.","لم يتم إنشاء قوالب بعد.")}} />}
+    {q.isLoading?<Skeleton active/>:q.isError?<Alert type="error" showIcon title={t("Unable to load competency templates","تعذر تحميل قوالب الكفاءات")} description={(q.error as Error).message} action={<Button size="small" onClick={()=>q.refetch()}>{t("Retry","إعادة المحاولة")}</Button>}/>:<DataTable rowKey={(r:any)=>r.lineage_key} dataSource={filteredRows} columns={columns} locale={{emptyText:<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<div className="admin-template-empty-copy"><Typography.Text strong>{search?t("No matching templates","لا توجد قوالب مطابقة"):t("No competency templates yet","لا توجد قوالب كفاءات بعد")}</Typography.Text><Typography.Text type="secondary">{search?t("Try another search term or clear your search.","جرّب كلمات بحث أخرى أو امسح البحث."):t("Create your first template to organize competencies and assign them to job titles.","أنشئ أول قالب لتنظيم الكفاءات وربطها بالمسميات الوظيفية.")}</Typography.Text></div>}>{!search?<Button type="primary" icon={<PlusOutlined/>} onClick={()=>{createForm.resetFields();setCreateOpen(true);}}>{t("Add competency template","إضافة قالب كفاءات")}</Button>:<Button onClick={()=>setSearch("")}>{t("Clear search","مسح البحث")}</Button>}</Empty>}} />}
    </Card>
   </Space>
-  <Modal className="admin-competency-template-modal" width={760} open={createOpen} title={t("Add competency template","إضافة قالب كفاءات")} okText={t("Create template","إنشاء القالب")} cancelText={t("Cancel","إلغاء")} onCancel={()=>{setCreateOpen(false);createForm.resetFields();}} onOk={()=>createForm.submit()} confirmLoading={create.isPending} destroyOnHidden>
-   <Typography.Paragraph type="secondary">{t("Add the template, its first competency group and one competency. You can assign job titles after creating it.","أضف القالب ومجموعة الكفاءات الأولى وكفاءة واحدة، ويمكنك ربط المسميات الوظيفية بعد إنشاء القالب.")}</Typography.Paragraph>
+  <Modal className="admin-competency-template-modal" width={820} open={createOpen} title={t("Add competency template","إضافة قالب كفاءات")} okText={t("Create template","إنشاء القالب")} cancelText={t("Cancel","إلغاء")} onCancel={()=>{setCreateOpen(false);createForm.resetFields();}} onOk={()=>createForm.submit()} confirmLoading={create.isPending} destroyOnHidden>
    <Form form={createForm} layout="vertical" onFinish={v=>create.mutate(v)}>
-    <Typography.Title level={5}>{t("Template information","بيانات القالب")}</Typography.Title>
     <Row gutter={[16,0]}>
      <Col xs={24} md={12}><Form.Item name="name_en" label={t("Template name (English)","اسم القالب بالإنجليزية")} rules={[{required:true}]}><Input placeholder={t("e.g. Engineering Competencies","مثال: الكفاءات الهندسية")} /></Form.Item></Col>
      <Col xs={24} md={12}><Form.Item name="name_ar" label={t("Template name (Arabic)","اسم القالب بالعربية")} rules={[{required:true}]}><Input dir="rtl" placeholder={t("e.g. الكفاءات الهندسية","مثال: الكفاءات الهندسية")} /></Form.Item></Col>
     </Row>
-    <Typography.Title level={5}>{t("First competency group","مجموعة الكفاءات الأولى")}</Typography.Title>
     <Row gutter={[16,0]}>
      <Col xs={24} md={12}><Form.Item name="group_en" label={t("Group name (English)","اسم المجموعة بالإنجليزية")} rules={[{required:true}]}><Input placeholder={t("e.g. Core competencies","مثال: الكفاءات الأساسية")} /></Form.Item></Col>
      <Col xs={24} md={12}><Form.Item name="group_ar" label={t("Group name (Arabic)","اسم المجموعة بالعربية")} rules={[{required:true}]}><Input dir="rtl" placeholder={t("e.g. الكفاءات الأساسية","مثال: الكفاءات الأساسية")} /></Form.Item></Col>
     </Row>
-    <Typography.Title level={5}>{t("First competency","الكفاءة الأولى")}</Typography.Title>
     <Row gutter={[16,0]}>
      <Col xs={24} md={12}><Form.Item name="competency_en" label={t("Competency name (English)","اسم الكفاءة بالإنجليزية")} rules={[{required:true}]}><Input placeholder={t("e.g. Communication","مثال: Communication")} /></Form.Item></Col>
      <Col xs={24} md={12}><Form.Item name="competency_ar" label={t("Competency name (Arabic)","اسم الكفاءة بالعربية")} rules={[{required:true}]}><Input dir="rtl" placeholder={t("e.g. التواصل","مثال: التواصل")} /></Form.Item></Col>
-     <Col xs={24} md={12}><Form.Item name="description_en" label={t("Description (English)","الوصف بالإنجليزية")}><Input.TextArea rows={3} placeholder={t("Describe the expected behavior...","اكتب وصفاً للسلوك المتوقع...")} /></Form.Item></Col>
-     <Col xs={24} md={12}><Form.Item name="description_ar" label={t("Description (Arabic)","الوصف بالعربية")}><Input.TextArea rows={3} dir="rtl" placeholder={t("اكتب وصفاً للسلوك المتوقع...","اكتب وصفاً للسلوك المتوقع...")} /></Form.Item></Col>
+     <Col xs={24} md={12}><Form.Item name="description_en" label={t("Description (English)","الوصف بالإنجليزية")}><Input.TextArea rows={2} placeholder={t("Describe the expected behavior...","اكتب وصفاً للسلوك المتوقع...")} /></Form.Item></Col>
+     <Col xs={24} md={12}><Form.Item name="description_ar" label={t("Description (Arabic)","الوصف بالعربية")}><Input.TextArea rows={2} dir="rtl" placeholder={t("اكتب وصفاً للسلوك المتوقع...","اكتب وصفاً للسلوك المتوقع...")} /></Form.Item></Col>
     </Row>
    </Form>
   </Modal>
@@ -466,7 +462,7 @@ export function ApiCompetencyTemplateWorkspace(){
    <Typography.Paragraph type="secondary">{t("Choose the job titles that should use this competency template.","اختر المسميات الوظيفية التي ستستخدم قالب الكفاءات هذا.")}</Typography.Paragraph>
    <Form form={assignForm} layout="vertical">
     <Form.Item name="job_title_ids" label={t("Available job titles","المسميات الوظيفية المتاحة")} rules={[{required:true,message:t("Select at least one job title.","اختر مسمى وظيفياً واحداً على الأقل.")}]}>
-     <Select mode="multiple" showSearch optionFilterProp="label" placeholder={t("Search and select job titles...","ابحث واختر المسميات الوظيفية...")} loading={jobs.isLoading} options={(jobs.data||[]).map((j:any)=>({value:j.id,label:j.name?.[ar?"ar":"en"]||j.name}))}/>
+     <Select mode="multiple" showSearch optionFilterProp="label" maxTagCount={3} maxTagPlaceholder={(omitted)=>`+${omitted.length}`} placeholder={t("Search and select job titles...","ابحث واختر المسميات الوظيفية...")} loading={jobs.isLoading} options={(jobs.data||[]).map((j:any)=>({value:j.id,label:j.name?.[ar?"ar":"en"]||j.name}))} dropdownRender={(menu)=><><div className="admin-job-title-select-all"><Checkbox checked={!!jobs.data?.length && (assignForm.getFieldValue("job_title_ids")||[]).length===jobs.data.length} indeterminate={(assignForm.getFieldValue("job_title_ids")||[]).length>0 && (assignForm.getFieldValue("job_title_ids")||[]).length<jobs.data?.length} onMouseDown={event=>event.preventDefault()} onChange={event=>assignForm.setFieldValue("job_title_ids",event.target.checked?(jobs.data||[]).map((job:any)=>job.id):[])}>{t("Select all job titles","اختيار كل المسميات الوظيفية")}</Checkbox></div>{menu}</>}/>
     </Form.Item>
    </Form>
   </Modal>
