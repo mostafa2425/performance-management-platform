@@ -72,7 +72,7 @@ export default function ApiAdminFinalReviewWorkspace() {
   const translate = useTranslations("AdminApprovals");
   const { message } = App.useApp();
   const qc = useQueryClient();
-  const { cycleId } = usePerformanceCycle();
+  const { cycleId, options: cycleOptions, cycles, setCycleId } = usePerformanceCycle();
   const [selected, setSelected] = useState<ApprovalGroup | null>(null);
   const [reason, setReason] = useState("");
   const [affected, setAffected] = useState<number[]>([]);
@@ -238,6 +238,18 @@ export default function ApiAdminFinalReviewWorkspace() {
         styles={{ body: { paddingTop: 16 } }}
       >
         <Space wrap style={{ width: "100%", marginBottom: 16 }} size={12}>
+          <Select
+            showSearch
+            optionFilterProp="label"
+            value={cycleId}
+            onChange={setCycleId}
+            options={cycleOptions}
+            loading={cycles.isFetching}
+            placeholder={ar ? "اختر دورة الأداء" : "Select performance cycle"}
+            aria-label={ar ? "اختيار دورة الأداء" : "Select performance cycle"}
+            style={{ width: 300, maxWidth: "100%", height: 42 }}
+            size="large"
+          />
           {cycleId ? (
             <Typography.Text type="secondary">
               {translate("groupsCount", { count: list.length })}
