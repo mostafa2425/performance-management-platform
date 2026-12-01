@@ -139,37 +139,14 @@ export function ApiObjectiveCategoriesWorkspace() {
   <AppShell
    role="admin"
    title={t("Objective categories", "تصنيفات الأهداف")}
-   subtitle={t("Create and maintain the bilingual categories used to organize employee objectives.", "إنشاء وإدارة التصنيفات ثنائية اللغة المستخدمة لتنظيم أهداف الموظفين.")}
+
   >
    <Space orientation="vertical" size={16} className="admin-objective-categories-workspace">
-    <Row gutter={[12, 12]}>
-     <Col xs={24} sm={12} lg={8}>
-      <Card className="objective-category-summary-card">
-       <Typography.Text type="secondary">{t("Total categories", "إجمالي التصنيفات")}</Typography.Text>
-       <div className="objective-category-summary-value">
-        <Typography.Title level={3}>{q.isSuccess ? rows.length : "—"}</Typography.Title>
-        <Tag color="blue">{t("Available", "متاحة")}</Tag>
-       </div>
-      </Card>
-     </Col>
-     <Col xs={24} sm={12} lg={16}>
-      <Card className="objective-category-guidance-card">
-       <Typography.Text strong>{t("Keep categories clear and consistent", "حافظ على وضوح التصنيفات واتساقها")}</Typography.Text>
-       <Typography.Paragraph type="secondary">
-        {t("Use both Arabic and English names so categories remain understandable across localized workspaces.", "أدخل الاسم بالعربية والإنجليزية لضمان وضوح التصنيفات في جميع واجهات النظام.")}
-       </Typography.Paragraph>
-      </Card>
-     </Col>
-    </Row>
     <Card
      className="admin-objective-categories-card"
      title={
       <div className="objective-category-card-title">
-       <div>
-        <Typography.Title level={5}>{t("Category directory", "دليل التصنيفات")}</Typography.Title>
-        <Typography.Text type="secondary">{t("Manage the categories available when employees create objectives.", "إدارة التصنيفات المتاحة عند إنشاء أهداف الموظفين.")}</Typography.Text>
-       </div>
-       <Tag>{q.isSuccess ? filteredRows.length : "—"} {t("items", "عنصر")}</Tag>
+       <Typography.Title level={5} style={{ margin: 0 }}>{t("Objective categories", "تصنيفات الأهداف")}</Typography.Title>
       </div>
      }
      extra={
@@ -186,9 +163,6 @@ export function ApiObjectiveCategoriesWorkspace() {
        onChange={(event) => setSearch(event.target.value)}
        placeholder={t("Search Arabic name, English name or ID", "ابحث بالاسم العربي أو الإنجليزي أو الرقم")}
       />
-      {search ? (
-       <Button type="text" onClick={() => setSearch("")}>{t("Clear search", "مسح البحث")}</Button>
-      ) : null}
      </div>
      {q.isError ? (
       <Alert
@@ -211,8 +185,8 @@ export function ApiObjectiveCategoriesWorkspace() {
         emptyText: (
          <Empty
           description={search
-           ? t("No categories match your search.", "لا توجد تصنيفات تطابق البحث.")
-           : t("No objective categories yet. Add the first category to get started.", "لا توجد تصنيفات بعد. أضف أول تصنيف للبدء.")}
+           ? t("No categories found", "لا توجد تصنيفات")
+           : t("No categories yet", "لا توجد تصنيفات")}
          >
           {!search && !q.isError ? <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t("Add category", "إضافة تصنيف")}</Button> : null}
          </Empty>
@@ -234,9 +208,6 @@ export function ApiObjectiveCategoriesWorkspace() {
     okButtonProps={{ disabled: save.isPending }}
     destroyOnHidden
    >
-    <Typography.Paragraph type="secondary">
-     {t("Provide a name in both languages. These names will be shown wherever objectives are categorized.", "أدخل اسم التصنيف باللغتين، وسيظهر الاسمان عند تصنيف الأهداف في النظام.")}
-    </Typography.Paragraph>
     <Form
      form={form}
      layout="vertical"
