@@ -63,6 +63,11 @@ export default function ApiManagerEvaluationWorkspace() {
   });
 
   const t = (en: string, arabic: string) => (ar ? arabic : en);
+  const formatKpiTarget = (target: unknown) => {
+    if (target === null || target === undefined || target === "") return "—";
+    const numericTarget = Number(target);
+    return Number.isFinite(numericTarget) ? String(numericTarget) : String(target);
+  };
   const ev = evaluation.data as any;
   const selectedPlan = (planInfoQuery.data as any)?.data ?? planInfoQuery.data;
   const employeeName =
@@ -216,7 +221,7 @@ export default function ApiManagerEvaluationWorkspace() {
                               </Typography.Text>
                             </div>
                             <div className="evaluation-kpi-meta">
-                              <span><small>{t("Target", "المستهدف")}</small><strong>{kpi.target ?? "—"}</strong></span>
+                              <span><small>{t("Target", "المستهدف")}</small><strong>{formatKpiTarget(kpi.target)}</strong></span>
                               <span><small>{t("Weight", "الوزن")}</small><strong>{(kpi.weight_bp / 100).toFixed(2)}%</strong></span>
                             </div>
                           </div>
