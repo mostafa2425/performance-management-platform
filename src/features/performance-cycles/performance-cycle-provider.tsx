@@ -9,7 +9,7 @@ import { useAuthSession } from "@/lib/auth/session";
 const STORAGE_KEY = "pmp.active-performance-cycle";
 
 type PerformanceCycle = {
-  id: number | string;
+  id: number;
   name?: string | { en?: string; ar?: string };
   performance_year?: number;
   my_roles?: { manager?: boolean; member?: boolean; admin?: boolean };
