@@ -10,6 +10,7 @@ import {cyclesApi,plansApi,resultsApi} from "@/lib/api/endpoints";
 const rowsOf=(v:any)=>Array.isArray(v)?v:Array.isArray(v?.data)?v.data:[];
 const localized=(v:any,ar:boolean)=>typeof v==="object"?(ar?v?.ar||v?.en:v?.en||v?.ar)||"—":v||"—";
 const percent=(v:any)=>typeof v==="number"?(v/100).toFixed(2)+"%":"—";
+const formatKpiTarget=(v:any)=>{if(v===null||v===undefined||v==="")return "—";const n=Number(v);return Number.isFinite(n)?String(n):String(v);};
 export default function EmployeeDashboardWorkspace(){
  const ar=useLocale()==="ar",locale=ar?"ar":"en",t=(en:string,a:string)=>ar?a:en;
  const {isReady,isAuthenticated}=useAuthSession();
@@ -27,7 +28,7 @@ export default function EmployeeDashboardWorkspace(){
  <Card title={t("Published annual results","النتائج السنوية المنشورة")} extra={<Link href={"/"+locale+"/employee/performance"}>{t("View all","عرض الكل")}</Link>}>{results.length?<Row gutter={[12,12]}>{results.map((r:any)=><Col xs={24} md={12} key={r.id}><Card size="small"><Typography.Text strong>{localized(r.cycle?.name,ar)} · {r.cycle?.performance_year||"—"}</Typography.Text><Row gutter={8} style={{marginTop:12}}>{[[t("Objectives","الأهداف"),r.objectives_bp],[t("Competencies","الجدارات"),r.competency_bp],[t("Overall","الإجمالي"),r.overall_bp]].map(([label,value]:any)=><Col span={8} key={label}><Typography.Text type="secondary">{label}</Typography.Text><Typography.Title level={4}>{percent(value)}</Typography.Title></Col>)}</Row><Typography.Text strong>{t("Final rating","التقييم النهائي")}: {r.rating_level??"—"} · {localized(r.rating_label,ar)}</Typography.Text>
  <div style={{marginTop:12}}><Typography.Text strong>{t("Approved objectives and KPI targets","الأهداف ومؤشرات الأداء المعتمدة")}</Typography.Text>
  {(r.objectives||[]).map((o:any,i:number)=><div key={i} style={{padding:"8px 0",borderTop:"1px solid #f0f0f0"}}><Typography.Text>{o.text||o.name||"—"}</Typography.Text>
- {(o.kpis||[]).map((k:any,j:number)=><div key={j} style={{paddingInlineStart:12}}><Typography.Text type="secondary">{k.name||"—"} · {t("Target","المستهدف")}: {k.target??"—"} {k.unit||""}</Typography.Text></div>)}</div>)}
+ {(o.kpis||[]).map((k:any,j:number)=><div key={j} style={{paddingInlineStart:12}}><Typography.Text type="secondary">{k.name||"—"} · {t("Target","المستهدف")}: {formatKpiTarget(k.target)} {k.unit||""}</Typography.Text></div>)}</div>)}
  </div>
  {(Array.isArray(r.competencies)&&r.competencies.length>0)?<div style={{marginTop:8}}><Typography.Text strong>{t("Annual competencies","الجدارات السنوية")}</Typography.Text>{r.competencies.map((item:any,i:number)=><div key={i}><Typography.Text type="secondary">{item.name||item.competency?.name||"—"}</Typography.Text></div>)}</div>:null}
  <div style={{marginTop:8}}><Typography.Text type="secondary">{t("Published","تاريخ النشر")}: {r.published_at?new Date(r.published_at).toLocaleDateString(ar?"ar-EG":"en-US"):"—"}</Typography.Text></div></Card></Col>)}</Row>:<Empty description={t("Final results appear here after official publication.","ستظهر النتائج النهائية هنا بعد نشرها رسميًا.")}/>}</Card>
