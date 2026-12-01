@@ -110,9 +110,27 @@
   padding-inline: 8px;
 }
 .admin-competency-template-modal .ant-modal-body {
-  max-height: min(68vh, 720px);
-  overflow-y: auto;
-  padding-top: 8px;
+  padding-top: 4px;
+}
+.admin-competency-template-modal .ant-form-item {
+  margin-bottom: 14px;
+}
+.admin-competency-template-modal .ant-form-item-label {
+  padding-bottom: 4px;
+}
+.admin-template-empty-copy {
+  display: grid;
+  gap: 5px;
+  max-width: 390px;
+  margin-inline: auto;
+}
+.admin-template-empty-copy .ant-typography {
+  display: block;
+}
+.admin-job-title-select-all {
+  padding: 7px 12px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #edf1f6;
 }
 .admin-competency-template-modal .ant-typography + .ant-typography {
   margin-top: 0;
