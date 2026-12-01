@@ -191,10 +191,10 @@ export default function ApiEmployeesWorkspace() {
     enabled: selectedId != null,
   });
 
-  const allRows = useMemo(
-    () => ((list.data as { data?: ApiEmployee[] } | undefined)?.data || []) as ApiEmployee[],
-    [list.data],
-  );
+  const response = list.data as { data?: ApiEmployee[]; meta?: { total?: number; current_page?: number; last_page?: number; per_page?: number } } | undefined;
+  const allRows = useMemo(() => response?.data || [], [response]);
+  const paginationMeta = response?.meta;
+  const totalEmployees = Number(paginationMeta?.total ?? allRows.length);
 
   const departmentOptions = useMemo(() => optionMap(allRows, (r) => r.department), [allRows]);
   const businessUnitOptions = useMemo(() => optionMap(allRows, (r) => r.business_unit), [allRows]);
