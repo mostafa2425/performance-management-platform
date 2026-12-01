@@ -51,3 +51,7 @@ The BRD identifies NOT-017 metadata but does not provide English or Arabic messa
 - Future notifications use the updated content.
 - Every successful update creates an auditable before/after record.
 - Concurrent edits are handled without silently overwriting another Admin's changes.
+
+## Placeholder keys
+
+Agreed contract: see "Email templates (notifications)" in [API-GUIDE.md](API-GUIDE.md). Built on the backend branch `feat/notification-template-placeholders`. Release the frontend and the backend together.

@@ -1189,5 +1189,17 @@
     "statusApproved": "معتمدة",
     "statusReturned": "معادة",
     "statusPublished": "تم النشر"
+  },
+  "notificationTemplates": {
+    "insertPlaceholder": "إدراج متغير",
+    "insertPlaceholderInto": "إدراج متغير: {field}",
+    "noPlaceholders": "لا توجد متغيرات متاحة",
+    "hint": "استخدم «إدراج متغير» لإضافة قيمة إلى محتوى الرسالة تُملأ عند إرسال الرسالة.",
+    "required": "هذا الحقل مطلوب.",
+    "unknownPlaceholders": "غير مسموح في هذا القالب: {tokens}.",
+    "strayBraces": "لا تستخدم '{{' أو '}}'.",
+    "subjectOneLine": "يجب أن يكون العنوان في سطر واحد.",
+    "textTooLong": "النص طويل جدًا. الحد الأقصى {max} حرفًا، وتُحتسب المتغيرات بصيغتها المخزنة.",
+    "plainBrackets": "ليس متغيرًا، وسيظهر في الرسالة كما هو مكتوب: {texts}"
   }
 }

@@ -73,7 +73,7 @@ export function ApiObjectiveCategoriesWorkspace() {
    title: t("Category", "التصنيف"),
    key: "category",
    render: (_: any, row: any) => (
-    <Space direction="vertical" size={2} className="objective-category-name-cell">
+    <Space orientation="vertical" size={2} className="objective-category-name-cell">
      <Typography.Text strong>{row.name?.[ar ? "ar" : "en"] || row.name?.en || row.name?.ar || "—"}</Typography.Text>
      <Typography.Text type="secondary" className="objective-category-id">ID: {row.id}</Typography.Text>
     </Space>
@@ -141,7 +141,7 @@ export function ApiObjectiveCategoriesWorkspace() {
    title={t("Objective categories", "تصنيفات الأهداف")}
    subtitle={t("Create and maintain the bilingual categories used to organize employee objectives.", "إنشاء وإدارة التصنيفات ثنائية اللغة المستخدمة لتنظيم أهداف الموظفين.")}
   >
-   <Space direction="vertical" size={16} className="admin-objective-categories-workspace">
+   <Space orientation="vertical" size={16} className="admin-objective-categories-workspace">
     <Row gutter={[12, 12]}>
      <Col xs={24} sm={12} lg={8}>
       <Card className="objective-category-summary-card">
@@ -292,7 +292,7 @@ export function ApiPerformancePolicyWorkspace(){
  const t=(en:string,arabic:string)=>ar?arabic:en;const policy=q.data as any;const levels=policy?.levels||[];const previewRows=getPolicyPreviewRows(preview);
  const previewColumns=previewRows.length?Object.keys(previewRows[0]).map(key=>({title:key.replaceAll("_"," ").replace(/\b\w/g,(letter:string)=>letter.toUpperCase()),dataIndex:key,render:(value:any)=>value!==null&&typeof value==="object"?JSON.stringify(value):value??"—"})):[];
  return <AppShell role="admin" title={t("Performance configuration","إعدادات الأداء")} subtitle={t("Review the current scoring policy and Bell Curve distribution before making changes.","راجع سياسة احتساب الأداء والتوزيع قبل إجراء أي تغييرات.")}>
-  <Space direction="vertical" size={16} style={{width:"100%"}}>
+  <Space orientation="vertical" size={16} style={{width:"100%"}}>
    {q.isLoading?<Card><Skeleton active/></Card>:q.isError?<Alert type="error" showIcon title={t("Unable to load scoring policy","تعذر تحميل سياسة احتساب الأداء")} description={(q.error as Error).message}/>:<>
     <Row gutter={[12,12]}>
      <Col xs={24} sm={8}><Card className="policy-overview-card"><Typography.Text type="secondary">{t("Policy version","إصدار السياسة")}</Typography.Text><Typography.Title level={3}>{"v"+(policy?.version_no??"—")}</Typography.Title></Card></Col>
@@ -326,7 +326,7 @@ export function ApiPerformancePolicyEditorWorkspace(){
  const save=useMutation({mutationFn:(v:any)=>adminApi.savePolicy({base_version:v.base_version,weights_bp:{objectives:Math.round(v.objectives*100),competencies:Math.round(v.competencies*100)},levels:v.levels.map((level:any)=>({level:level.level,label:{ar:level.label_ar,en:level.label_en},threshold_bp:Math.round(level.threshold*100),bell_min_bp:Math.round(level.bell_min*100),bell_max_bp:Math.round(level.bell_max*100)}))}),onSuccess:async()=>{message.success(ar?"تم نشر إصدار جديد من السياسة":"New policy version published");await qc.invalidateQueries({queryKey:["admin","policy"]});router.push("/admin/performance-configuration");}});
  const t=(en:string,arabic:string)=>ar?arabic:en;const policy=q.data as any;
  return <AppShell role="admin" title={t("Edit scoring policy","تعديل سياسة احتساب الأداء")} subtitle={t("Update score weights, rating thresholds and Bell Curve limits.","حدّث أوزان النتائج وحدود التقديرات ونسب التوزيع.")}>
-  <Space direction="vertical" size={16} style={{width:"100%"}}>
+  <Space orientation="vertical" size={16} style={{width:"100%"}}>
    <Button type="text" icon={<ArrowLeftOutlined/>} onClick={()=>router.push("/admin/performance-configuration")}>{t("Back to configuration","العودة إلى الإعدادات")}</Button>
    <Card className="policy-editor-card" title={t("Scoring policy settings","إعدادات سياسة احتساب الأداء")}>
     {q.isLoading?<Skeleton active/>:q.isError?<Alert type="error" showIcon title={t("Unable to load scoring policy","تعذر تحميل سياسة احتساب الأداء")} description={(q.error as Error).message}/>:<Form form={form} key={policy?.version_no??"policy"} layout="vertical" initialValues={{base_version:policy?.version_no,objectives:policy?.weights_bp?.objectives/100,competencies:policy?.weights_bp?.competencies/100,levels:(policy?.levels||[]).map((level:any)=>({...level,label_ar:level.label?.ar,label_en:level.label?.en,threshold:level.threshold_bp/100,bell_min:level.bell_min_bp/100,bell_max:level.bell_max_bp/100}))}} onFinish={values=>save.mutate(values)}>
@@ -338,7 +338,7 @@ export function ApiPerformancePolicyEditorWorkspace(){
      </Row>
      <Alert type="info" showIcon title={t("Weights must total 100%","يجب أن يساوي إجمالي الأوزان 100%")} description={t("Objectives and competencies weights are used to calculate the final performance score.","تُستخدم أوزان الأهداف والكفاءات في حساب نتيجة الأداء النهائية.")}/>
      <Typography.Title level={5} style={{marginTop:24}}>{t("Rating levels","مستويات التقدير")}</Typography.Title>
-     <Form.List name="levels">{fields=><Space direction="vertical" size={12} style={{width:"100%"}}>{fields.map((field,index)=><Card size="small" key={field.key} className="policy-level-editor-card" title={t("Rating level","مستوى التقدير")+" "+(index+1)}>
+     <Form.List name="levels">{fields=><Space orientation="vertical" size={12} style={{width:"100%"}}>{fields.map((field,index)=><Card size="small" key={field.key} className="policy-level-editor-card" title={t("Rating level","مستوى التقدير")+" "+(index+1)}>
       <Form.Item name={[field.name,"level"]} hidden><InputNumber/></Form.Item>
       <Row gutter={[16,0]}>
        <Col xs={24} md={12}><Form.Item name={[field.name,"label_en"]} label={t("Rating label (English)","مسمى التقدير بالإنجليزية")} rules={[{required:true}]}><Input placeholder={t("e.g. Exceeds expectations","مثال: Exceeds expectations")}/></Form.Item></Col>
@@ -417,7 +417,7 @@ export function ApiCompetencyTemplateWorkspace(){
  const groupsCount=(r:any)=>(r.groups||[]).length;
  const competenciesCount=(r:any)=>(r.groups||[]).reduce((total:number,g:any)=>total+(g.competencies||[]).length,0);
  const columns=[
-  {title:t("Template","القالب"),render:(_:any,r:any)=><Space direction="vertical" size={0}><Typography.Text strong>{r.name?.[ar?"ar":"en"]||r.name?.en||r.name?.ar||"—"}</Typography.Text><Typography.Text type="secondary" className="admin-template-key">{r.lineage_key}</Typography.Text></Space>},
+  {title:t("Template","القالب"),render:(_:any,r:any)=><Space orientation="vertical" size={0}><Typography.Text strong>{r.name?.[ar?"ar":"en"]||r.name?.en||r.name?.ar||"—"}</Typography.Text><Typography.Text type="secondary" className="admin-template-key">{r.lineage_key}</Typography.Text></Space>},
   {title:t("Version","الإصدار"),dataIndex:"version",width:95,render:(v:any)=><Typography.Text strong>{v??"—"}</Typography.Text>},
   {title:t("Groups","المجموعات"),width:100,render:(_:any,r:any)=>groupsCount(r)},
   {title:t("Competencies","الكفاءات"),width:115,render:(_:any,r:any)=>competenciesCount(r)},
@@ -471,14 +471,14 @@ export function ApiCompetencyTemplateWorkspace(){
    </Form>
   </Modal>
   <Modal open={Boolean(details)} title={details?.name?.[ar?"ar":"en"]||t("Template details","تفاصيل القالب")} footer={<Button onClick={()=>setDetails(null)}>{t("Close","إغلاق")}</Button>} onCancel={()=>setDetails(null)} width={720}>
-   {details&&<Space direction="vertical" size={16} style={{width:"100%"}}>
+   {details&&<Space orientation="vertical" size={16} style={{width:"100%"}}>
     <Row gutter={[12,12]}>
      <Col xs={12} md={8}><Card size="small"><Typography.Text type="secondary">{t("Version","الإصدار")}</Typography.Text><Typography.Title level={4}>{details.version??"—"}</Typography.Title></Card></Col>
      <Col xs={12} md={8}><Card size="small"><Typography.Text type="secondary">{t("Groups","المجموعات")}</Typography.Text><Typography.Title level={4}>{groupsCount(details)}</Typography.Title></Card></Col>
      <Col xs={12} md={8}><Card size="small"><Typography.Text type="secondary">{t("Competencies","الكفاءات")}</Typography.Text><Typography.Title level={4}>{competenciesCount(details)}</Typography.Title></Card></Col>
     </Row>
     {(details.groups||[]).map((group:any,index:number)=><Card size="small" key={group.id||index} title={group.name?.[ar?"ar":"en"]||group.name?.en||group.name?.ar||t("Group {number}","المجموعة {number}").replace("{number}",String(index+1))}>
-     <Space direction="vertical" size={10} style={{width:"100%"}}>
+     <Space orientation="vertical" size={10} style={{width:"100%"}}>
       {(group.competencies||[]).map((competency:any,competencyIndex:number)=><div className="admin-template-competency-detail" key={competency.id||competencyIndex}>
        <Typography.Text strong>{competency.name?.[ar?"ar":"en"]||competency.name?.en||competency.name?.ar||"—"}</Typography.Text>
        {(competency.description?.[ar?"ar":"en"]||competency.description?.en||competency.description?.ar)&&<Typography.Paragraph type="secondary" style={{marginBottom:0}}>{competency.description?.[ar?"ar":"en"]||competency.description?.en||competency.description?.ar}</Typography.Paragraph>}

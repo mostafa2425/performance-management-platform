@@ -1190,5 +1190,17 @@
     "statusApproved": "Approved",
     "statusReturned": "Returned",
     "statusPublished": "Published"
+  },
+  "notificationTemplates": {
+    "insertPlaceholder": "Insert placeholder",
+    "insertPlaceholderInto": "Insert placeholder: {field}",
+    "noPlaceholders": "No placeholders available",
+    "hint": "Use Insert placeholder to add a value to the message body that is filled in when the email is sent.",
+    "required": "This field is required.",
+    "unknownPlaceholders": "Not allowed in this template: {tokens}.",
+    "strayBraces": "Do not use '{{' or '}}'.",
+    "subjectOneLine": "The subject must be on one line.",
+    "textTooLong": "The text is too long. Maximum {max} characters, with placeholders counted as they are stored.",
+    "plainBrackets": "Not a placeholder; the email will show it as written: {texts}"
   }
 }

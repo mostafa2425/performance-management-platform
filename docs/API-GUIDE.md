@@ -273,9 +273,9 @@ every message without special cases. Example (email template with an unknown pla
 {
   "error": {
     "code": "validation_failed",
-    "message": "Unknown placeholders: [Nickname]. Allowed: [Recipient Name], [Manager Name], [Cycle Name], [Cycle / Period], [Performance Year].",
+    "message": "Unknown placeholders: {{nickname}}. Allowed: Recipient Name, Manager Name, Cycle Name, Performance Year.",
     "fields": {
-      "subject.en": ["Unknown placeholders: [Nickname]. Allowed: [Recipient Name], [Manager Name], [Cycle Name], [Cycle / Period], [Performance Year]."]
+      "subject.en": ["Unknown placeholders: {{nickname}}. Allowed: Recipient Name, Manager Name, Cycle Name, Performance Year."]
     }
   },
   "request_id": "8040ee0b-8b44-4136-aaab-4dfe69fe63a9"
@@ -677,20 +677,20 @@ every version.
 
 #### Email templates (notifications)
 
-22 templates identified by `code` (`NOT-001` ... `NOT-022`). `NOT-018` to `NOT-021` have
-`in_use: false` (not sent by the system yet).
+18 templates identified by `code` (`NOT-001` ... `NOT-017` and `NOT-022`). `NOT-018` to `NOT-021`
+are reserved and return 404.
 
-- `GET admin/config/notification-templates` — all, with `code`, `name`, `recipient`, `trigger`, `in_use`.
+- `GET admin/config/notification-templates` — all, each the full template as below.
 - `GET admin/config/notification-templates/{code}` — one, with the texts and the allowed
-  placeholders per language.
+  placeholders.
 - `PUT admin/config/notification-templates/{code}` — replace subject and body in both languages:
 
 ```json
 {
-  "subject": { "ar": "تفعيل دورة الأداء [اسم الدورة]", "en": "Performance cycle [Cycle Name] is active" },
+  "subject": { "ar": "تفعيل دورة الأداء {{cycle_name}}", "en": "Performance cycle {{cycle_name}} is active" },
   "body": {
-    "ar": "عزيزي/عزيزتي [اسم المدير]،\nتم تفعيل دورة الأداء [اسم الدورة] لعام [سنة الأداء]. يرجى البدء في تخطيط الأداء لفريقك.\nفريق إدارة الأداء.",
-    "en": "Dear [Manager Name],\nPerformance cycle [Cycle Name] for [Performance Year] is now active. Please start planning your team's goals.\nTalent Management Team."
+    "ar": "عزيزي/عزيزتي {{manager_name}}،\nتم تفعيل دورة الأداء {{cycle_name}} لعام {{performance_year}}. يرجى البدء في تخطيط الأداء لفريقك.\nفريق إدارة الأداء.",
+    "en": "Dear {{manager_name}},\nPerformance cycle {{cycle_name}} for {{performance_year}} is now active. Please start planning your team's goals.\nTalent Management Team."
   }
 }
 ```
@@ -700,25 +700,42 @@ every version.
 ```json
 {
   "data": {
-    "code": "NOT-001", "uc": "UC-006",
+    "code": "NOT-001",
     "name": { "ar": "تفعيل دورة إدارة الأداء", "en": "Performance Cycle Activation" },
-    "recipient": "Manager", "trigger": "Cycle activated", "in_use": true,
+    "recipient": "Manager", "trigger": "Cycle activated",
     "subject": { "ar": "...", "en": "..." }, "body": { "ar": "...", "en": "..." },
-    "placeholders": {
-      "en": ["Recipient Name", "Manager Name", "Cycle Name", "Cycle / Period", "Performance Year"],
-      "ar": ["اسم المستلم", "اسم المدير", "اسم الدورة", "الدورة / الفترة", "سنة الأداء"]
-    },
+    "placeholders": [
+      { "key": "recipient_name", "label": { "en": "Recipient Name", "ar": "اسم المستلم" } },
+      { "key": "manager_name", "label": { "en": "Manager Name", "ar": "اسم المدير" } },
+      { "key": "cycle_name", "label": { "en": "Cycle Name", "ar": "اسم الدورة" } },
+      { "key": "performance_year", "label": { "en": "Performance Year", "ar": "سنة الأداء" } }
+    ],
     "updated_by": { "id": 7, "name": "Lina Sample" },
     "updated_at": "2026-11-22T11:25:38+00:00"
   }
 }
 ```
 
-  Placeholders are written in square brackets and must come from `placeholders` for that
-  language (Arabic placeholders in the Arabic text). An unknown one is a 422 on the exact field
-  (`subject.en`, `body.ar`, ...). Subject max 255 characters, body max 5000. Bodies are plain
-  text; `\n` is a line break. No version: the last write wins, and the change applies to emails
-  sent from now on.
+  A placeholder is stored as the token `{{key}}`, the same in both languages: `{{`, a key from
+  `placeholders`, `}}`, with no spaces. Show `label` in the language of the field, never the key.
+  These are a 422 on the exact field (`subject.en`, `body.ar`, ...):
+
+  - a token whose key is unknown or not allowed for this template. The sentence is in the request's
+    language and the labels in it are in the field's language; an unknown key appears as its token;
+  - any `{{` or `}}` that is not part of a token, such as `{{ manager_name }}` or `{{Manager_Name}}`:
+    "Use {{ and }} only around a placeholder." A field can get both messages;
+  - a line break inside a subject: "The subject must be on one line." Line breaks at its ends are
+    trimmed.
+
+  Single braces and square brackets are ordinary text: `[optional]`, or a label in square brackets,
+  is stored and emailed as written. Subject max 255 characters, body max 5000, counted as Unicode
+  characters (code points) of the stored text, tokens included; JavaScript's `.length` counts most
+  emoji as two. Bodies are plain text; `\n` is a line break, and Markdown or HTML is shown as plain
+  text. No version: the last write wins, and the change applies to emails not yet rendered,
+  including queued ones.
+
+  Each email carries both languages, Arabic in the right column and English in the left, and its
+  subject joins them as "Arabic - English". Edits to the Arabic texts therefore reach readers.
 
 ### 9.4 Eligibility (Admin)
 
