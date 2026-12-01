@@ -187,9 +187,13 @@ export function ManagerEmployeeDetailWorkspace({ employeeId }: Props) {
                     children: planStatusTag(member?.status, ar),
                   },
                   {
-                    key: "manager",
-                    label: t("Current manager id", "معرف المدير الحالي"),
-                    children: member?.current_manager_id ?? person.line_manager_id ?? "—",
+                    key: "email",
+                    label: t("Email", "البريد الإلكتروني"),
+                    children: person.email ? (
+                      <Typography.Text copyable={{ text: person.email }}>
+                        {person.email}
+                      </Typography.Text>
+                    ) : "—",
                   },
                 ]}
               />
