@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import {
   Alert,
   App,
+  Empty,
   Button,
   Card,
   Col,
@@ -20,6 +21,7 @@ import {
   EditOutlined,
   EyeOutlined,
   MoreOutlined,
+  PlusOutlined,
 } from "@ant-design/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -91,6 +93,7 @@ export function CycleList() {
     });
   }, [cycles.data, search]);
 
+  const hasFilters = Boolean(search.trim() || year || status);
   const detailPath = (id: number | string) => `/${locale}/admin/performance-cycles/${id}`;
   const editPath = (id: number | string) => `/${locale}/admin/performance-cycles/${id}/edit`;
 
@@ -106,9 +109,13 @@ export function CycleList() {
 
   return (
     <Card
+      style={{ borderRadius: 14, minHeight: 360, borderColor: "#e2e8f0" }}
+      styles={{ body: { minHeight: 320, padding: 20 } }}
       extra={
         <Link href={`/${locale}/admin/performance-cycles/new`}>
-          <Button type="primary">{t("actions.createCycle")}</Button>
+          <Button type="primary" icon={<PlusOutlined />} style={{ height: 42 }}>
+            {t("actions.createCycle")}
+          </Button>
         </Link>
       }
     >
@@ -159,18 +166,64 @@ export function CycleList() {
         </Col>
       </Row>
       {cycles.isLoading ? (
-        <div style={{ display: "grid", placeItems: "center", minHeight: 180 }}>
-          <Skeleton active />
+        <div style={{ minHeight: 280, padding: "28px 8px" }}>
+          <Skeleton active paragraph={{ rows: 5 }} />
+          <div style={{ display: "grid", gap: 12, marginTop: 24 }}>
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} active title={false} paragraph={{ rows: 1, width: ["96%", "88%", "92%", "84%"][index] }} />
+            ))}
+          </div>
         </div>
       ) : cycles.isError ? (
-        <Alert type="error" showIcon title={(cycles.error as Error).message} />
+        <div style={{ minHeight: 260, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+          <Alert
+            type="error"
+            showIcon
+            title={ar ? "تعذر تحميل دورات الأداء" : "Unable to load performance cycles"}
+            description={(cycles.error as Error).message}
+            action={<Button size="small" onClick={() => cycles.refetch()} loading={cycles.isFetching}>{ar ? "إعادة المحاولة" : "Try again"}</Button>}
+            style={{ width: "100%", maxWidth: 560 }}
+          />
+        </div>
+      ) : rows.length === 0 ? (
+        <div style={{ minHeight: 280, display: "flex", alignItems: "center", justifyContent: "center", padding: "28px 16px" }}>
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={
+              <div style={{ maxWidth: 420, margin: "0 auto" }}>
+                <div style={{ fontSize: 16, fontWeight: 600, color: "#1e293b", marginBottom: 6 }}>
+                  {hasFilters
+                    ? (ar ? "لا توجد نتائج مطابقة" : "No matching performance cycles")
+                    : (ar ? "لم يتم إنشاء دورات أداء بعد" : "No performance cycles yet")}
+                </div>
+                <div style={{ color: "#64748b", lineHeight: 1.7 }}>
+                  {hasFilters
+                    ? (ar ? "جرّب تغيير عوامل البحث أو أعد ضبط الفلاتر لعرض جميع الدورات." : "Try adjusting your search or filters, or reset them to see all cycles.")
+                    : (ar ? "ابدأ بإنشاء دورة الأداء الأولى لتحديد السنة والفترة ومراحل التقييم ونطاق الموظفين." : "Create your first performance cycle to define the year, dates, evaluation stages and employee scope.")}
+                </div>
+              </div>
+            }
+            style={{ margin: 0 }}
+          >
+            {hasFilters ? (
+              <Button onClick={() => { setSearch(""); setYear(undefined); setStatus(undefined); }}>
+                {t("actions.resetFilters")}
+              </Button>
+            ) : (
+              <Link href={`/${locale}/admin/performance-cycles/new`}>
+                <Button type="primary" icon={<PlusOutlined />} style={{ height: 42 }}>
+                  {t("actions.createCycle")}
+                </Button>
+              </Link>
+            )}
+          </Empty>
+        </div>
       ) : (
         <DataTable
           rowKey="id"
           dataSource={rows}
-          pagination={{ pageSize: 10 }}
+          pagination={rows.length > 10 ? { pageSize: 10 } : false}
           scroll={{ x: "max-content" }}
-          locale={{ emptyText: t("table.empty") }}
           onRow={(record: any) => ({
             onClick: () => router.push(detailPath(record.id)),
             style: { cursor: "pointer" },
