@@ -23,6 +23,12 @@ function CommentList({ comments, ar }: { comments: Array<{ body: string }>; ar: 
   );
 }
 
+function formatKpiTarget(target: unknown) {
+  if (target === null || target === undefined || target === "") return "—";
+  const numericTarget = Number(target);
+  return Number.isFinite(numericTarget) ? String(numericTarget) : String(target);
+}
+
 function scoreLabel(score: unknown) {
   if (typeof score !== "number" || !Number.isFinite(score)) return null;
   return score <= 100 ? score : score / 100;
@@ -101,8 +107,23 @@ export function PlanReadonlyTree({
                           <div>{kpi.unit || "—"}</div>
                         </Col>
                         <Col xs={12}>
-                          <Typography.Text type="secondary">{t("Target", "المستهدف")}</Typography.Text>
-                          <div>{kpi.target ?? "—"}</div>
+                          <div
+                            style={{
+                              height: "100%",
+                              minHeight: 66,
+                              padding: "9px 12px",
+                              borderRadius: 10,
+                              background: "var(--ant-color-primary-bg)",
+                              border: "1px solid var(--ant-color-primary-border)",
+                            }}
+                          >
+                            <Typography.Text type="secondary">{t("Target", "المستهدف")}</Typography.Text>
+                            <div style={{ marginTop: 3, lineHeight: 1.25 }}>
+                              <Typography.Text strong style={{ color: "var(--ant-color-primary)", fontSize: 20 }}>
+                                {formatKpiTarget(kpi.target)}
+                              </Typography.Text>
+                            </div>
+                          </div>
                         </Col>
                         <Col xs={12}>
                           <Typography.Text type="secondary">{t("Direction", "اتجاه الاحتساب")}</Typography.Text>
