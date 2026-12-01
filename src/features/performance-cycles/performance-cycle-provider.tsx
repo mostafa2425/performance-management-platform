@@ -9,7 +9,7 @@ import { useAuthSession } from "@/lib/auth/session";
 const STORAGE_KEY = "pmp.active-performance-cycle";
 
 type PerformanceCycle = {
-  id: number;
+  id: number | string;
   name?: string | { en?: string; ar?: string };
   performance_year?: number;
   my_roles?: { manager?: boolean; member?: boolean; admin?: boolean };
@@ -81,10 +81,10 @@ export function PerformanceCycleProvider({ children }: { children: React.ReactNo
       setCycleIdState(undefined);
       return;
     }
-    const savedCycleExists = cycleId != null && cycles.data.some((cycle) => cycle.id === cycleId);
+    const savedCycleExists = cycleId != null && cycles.data.some((cycle) => Number(cycle.id) === Number(cycleId));
     if (savedCycleExists) return;
     const preferredCycle = cycles.data.find(isActiveCycle) || cycles.data[0];
-    if (preferredCycle) setCycleIdState(preferredCycle.id);
+    if (preferredCycle) setCycleIdState(Number(preferredCycle.id));
   }, [cycles.data, cycles.isSuccess, cycleId, storageReady]);
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export function PerformanceCycleProvider({ children }: { children: React.ReactNo
   }, [cycleId, storageReady]);
 
   const activeCycle = useMemo(
-    () => cycles.data?.find((cycle) => cycle.id === cycleId),
+    () => cycles.data?.find((cycle) => Number(cycle.id) === Number(cycleId)),
     [cycles.data, cycleId],
   );
   const activeCycleLabel = activeCycle
@@ -106,7 +106,7 @@ export function PerformanceCycleProvider({ children }: { children: React.ReactNo
     : undefined;
   const options = useMemo(
     () => (cycles.data || []).map((cycle) => ({
-      value: cycle.id,
+      value: Number(cycle.id),
       label: [getCycleName(cycle, locale), cycle.performance_year].filter(Boolean).join(" · "),
     })),
     [cycles.data, locale],
@@ -117,7 +117,10 @@ export function PerformanceCycleProvider({ children }: { children: React.ReactNo
     activeCycle,
     activeCycleLabel,
     options,
-    setCycleId: (id) => setCycleIdState(id),
+    setCycleId: (id) => {
+      const normalizedId = Number(id);
+      if (Number.isFinite(normalizedId) && normalizedId > 0) setCycleIdState(normalizedId);
+    },
     cycles,
     isReady: storageReady && !cycles.isLoading,
   }), [cycleId, activeCycle, activeCycleLabel, options, cycles, storageReady]);
