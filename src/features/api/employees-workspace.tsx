@@ -200,7 +200,6 @@ export default function ApiEmployeesWorkspace() {
   const departmentOptions = useMemo(() => optionMap(allRows, (r) => r.department), [allRows]);
   const jobTitleOptions = useMemo(() => optionMap(allRows, (r) => r.job_title), [allRows]);
 
-
   const hasFilters =
     Boolean(search) ||
     Boolean(status) ||
@@ -342,11 +341,21 @@ export default function ApiEmployeesWorkspace() {
               },
               {
                 title: t("Department", "الإدارة"),
-                render: (_: unknown, row: ApiEmployee) => refName(row.department),
+                width: 200,
+                render: (_: unknown, row: ApiEmployee) => (
+                  <Typography.Text style={{ fontSize: 15, lineHeight: 1.5, whiteSpace: "normal", overflowWrap: "anywhere" }}>
+                    {refName(row.department)}
+                  </Typography.Text>
+                ),
               },
               {
                 title: t("Job title", "المسمى الوظيفي"),
-                render: (_: unknown, row: ApiEmployee) => refName(row.job_title),
+                width: 210,
+                render: (_: unknown, row: ApiEmployee) => (
+                  <Typography.Text style={{ fontSize: 15, lineHeight: 1.5, whiteSpace: "normal", overflowWrap: "anywhere" }}>
+                    {refName(row.job_title)}
+                  </Typography.Text>
+                ),
               },
               {
                 title: t("Location", "الموقع"),
