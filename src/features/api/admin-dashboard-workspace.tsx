@@ -806,10 +806,10 @@ export default function AdminDashboardWorkspace() {
                 ))}
               </div>
             </section>
-            <Card title={<Skeleton.Input active size="small" style={{ width: 180 }} />}>
+            <Card title={<Skeleton.Input active size="small" style={{ width: 180 }} />} style={{ minHeight: 250 }}>
               <Skeleton active paragraph={{ rows: 3 }} />
             </Card>
-            <Card title={<Skeleton.Input active size="small" style={{ width: 180 }} />}>
+            <Card title={<Skeleton.Input active size="small" style={{ width: 180 }} />} style={{ minHeight: 360 }}>
               <Skeleton active paragraph={{ rows: 4 }} />
             </Card>
             <Row gutter={[16, 16]} align="stretch">
