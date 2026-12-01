@@ -333,8 +333,9 @@ export default function ApiEmployeesWorkspace() {
               {
                 title: t("Employee", "الموظف"),
                 dataIndex: "full_name",
+                width: 240,
                 render: (_: unknown, row: ApiEmployee) => (
-                  <Typography.Text style={{ color: "#000", fontWeight: 500 }}>
+                  <Typography.Text strong style={{ color: "#000", fontSize: 15, lineHeight: 1.5, whiteSpace: "normal", overflowWrap: "anywhere" }}>
                     {row.full_name}
                   </Typography.Text>
                 ),
@@ -349,7 +350,12 @@ export default function ApiEmployeesWorkspace() {
               },
               {
                 title: t("Location", "الموقع"),
-                render: (_: unknown, row: ApiEmployee) => <Tag>{refName(row.location)}</Tag>,
+                width: 190,
+                render: (_: unknown, row: ApiEmployee) => (
+                  <Typography.Text style={{ fontSize: 14, whiteSpace: "normal", lineHeight: 1.5 }}>
+                    {refName(row.location)}
+                  </Typography.Text>
+                ),
               },
               {
                 title: t("Employment", "التوظيف"),
