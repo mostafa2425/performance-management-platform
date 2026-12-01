@@ -164,6 +164,8 @@ export default function ApiEmployeesWorkspace() {
   const t = (e: string, a: string) => (ar ? a : e);
 
   const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(100);
   const [status, setStatus] = useState<string>();
   const [departmentId, setDepartmentId] = useState<number>();
   const [businessUnitId, setBusinessUnitId] = useState<number>();
@@ -173,10 +175,10 @@ export default function ApiEmployeesWorkspace() {
   const [selectedId, setSelectedId] = useState<number | string | null>(null);
 
   const listParams = useMemo(() => {
-    const p: Record<string, unknown> = { per_page: 200 };
+    const p: Record<string, unknown> = { page: currentPage, per_page: pageSize };
     if (status) p["filter[status]"] = status;
     return p;
-  }, [status]);
+  }, [status, currentPage, pageSize]);
 
   const list = useQuery({
     queryKey: [...queryKeys.employees, "directory", listParams],
@@ -266,7 +268,7 @@ export default function ApiEmployeesWorkspace() {
             <Input.Search
               allowClear
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
               placeholder={t(
                 "Search name, email, or code",
                 "بحث بالاسم أو البريد أو الرقم الوظيفي",
@@ -278,7 +280,7 @@ export default function ApiEmployeesWorkspace() {
               allowClear
               style={{ width: "100%" }}
               value={status}
-              onChange={setStatus}
+              onChange={(value) => { setStatus(value); setCurrentPage(1); }}
               placeholder={t("Status", "الحالة")}
               options={[
                 { value: "active", label: t("Active", "نشط") },
@@ -293,7 +295,7 @@ export default function ApiEmployeesWorkspace() {
               optionFilterProp="label"
               style={{ width: "100%" }}
               value={departmentId}
-              onChange={setDepartmentId}
+              onChange={(value) => { setDepartmentId(value); setCurrentPage(1); }}
               placeholder={t("Department", "الإدارة")}
               options={departmentOptions}
             />
@@ -305,7 +307,7 @@ export default function ApiEmployeesWorkspace() {
               optionFilterProp="label"
               style={{ width: "100%" }}
               value={businessUnitId}
-              onChange={setBusinessUnitId}
+              onChange={(value) => { setBusinessUnitId(value); setCurrentPage(1); }}
               placeholder={t("Business unit", "وحدة الأعمال")}
               options={businessUnitOptions}
             />
@@ -317,7 +319,7 @@ export default function ApiEmployeesWorkspace() {
               optionFilterProp="label"
               style={{ width: "100%" }}
               value={locationId}
-              onChange={setLocationId}
+              onChange={(value) => { setLocationId(value); setCurrentPage(1); }}
               placeholder={t("Location", "الموقع")}
               options={locationOptions}
             />
@@ -329,7 +331,7 @@ export default function ApiEmployeesWorkspace() {
               optionFilterProp="label"
               style={{ width: "100%" }}
               value={jobTitleId}
-              onChange={setJobTitleId}
+              onChange={(value) => { setJobTitleId(value); setCurrentPage(1); }}
               placeholder={t("Job title", "المسمى الوظيفي")}
               options={jobTitleOptions}
             />
@@ -341,7 +343,7 @@ export default function ApiEmployeesWorkspace() {
               optionFilterProp="label"
               style={{ width: "100%" }}
               value={employmentTypeId}
-              onChange={setEmploymentTypeId}
+              onChange={(value) => { setEmploymentTypeId(value); setCurrentPage(1); }}
               placeholder={t("Employment type", "نوع التوظيف")}
               options={employmentTypeOptions}
             />
@@ -361,7 +363,7 @@ export default function ApiEmployeesWorkspace() {
           <DataTable
             rowKey="id"
             dataSource={rows}
-            pagination={{ pageSize: 10, showSizeChanger: true, showTotal: (n) => `${n}` }}
+            pagination={{\n              current: Number(paginationMeta?.current_page ?? currentPage),\n              pageSize: Number(paginationMeta?.per_page ?? pageSize),\n              total: totalEmployees,\n              showSizeChanger: true,\n              pageSizeOptions: ["25", "50", "100"],\n              showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}`,\n              onChange: (page, nextPageSize) => {\n                if (nextPageSize !== pageSize) {\n                  setPageSize(nextPageSize);\n                  setCurrentPage(1);\n                } else {\n                  setCurrentPage(page);\n                }\n              },\n            }}
             scroll={{ x: 1100 }}
             rowClassName={(record) =>
               String(record.id) === String(selectedId) ? "employee-row employee-row-selected" : "employee-row"
