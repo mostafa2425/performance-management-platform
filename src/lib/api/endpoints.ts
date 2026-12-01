@@ -1,5 +1,7 @@
 import { apiClient, apiGet, apiGetRaw, apiSend, apiSendRaw } from "./client";
-export const authApi={login:async(body:{email:string;password:string})=>(await apiClient.post("/auth/login",body)).data,logout:()=>apiSend<void>("post","/auth/logout"),me:()=>apiGet<any>("/me")};
+export const authApi={login:async(body:{email:string;password:string})=>(await apiClient.post("/auth/login",body)).data,logout:()=>apiSend<void>("post","/auth/logout"),me:()=>apiGet<any>("/me"),
+ forgotPassword:(body:{email:string})=>apiSend<void>("post","/auth/forgot-password",body),
+ resetPassword:(body:{token:string;email:string;password:string;password_confirmation:string})=>apiSend<void>("post","/auth/reset-password",body)};
 export const metaApi={kpiUnits:()=>apiGet<any>("/meta/kpi-units"),objectiveCategories:()=>apiGet<any[]>("/meta/objective-categories")};
 export const employeesApi={list:(p:any={})=>apiGetRaw<any>("/employees",p),get:(id:number|string)=>apiGet<any>(`/employees/${id}`)};
 export const cyclesApi={

@@ -2055,6 +2055,13 @@ button {
   font-size: 15px;
   font-weight: 700;
 }
+.auth-link {
+  display: inline-block;
+  margin-top: 14px;
+  color: #163366;
+  font-size: 14px;
+  font-weight: 650;
+}
 .login-divider {
   display: flex;
   align-items: center;
