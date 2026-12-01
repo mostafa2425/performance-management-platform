@@ -800,7 +800,7 @@ export default function AdminDashboardWorkspace() {
               <Skeleton active title={false} paragraph={false} />
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 175px), 1fr))", gap: 12, marginTop: 12 }}>
                 {Array.from({ length: 10 }, (_, index) => (
-                  <Card key={index} size="small" style={{ minHeight: 88, borderRadius: 11 }}>
+                  <Card key={index} size="small" style={{ minHeight: 112, borderRadius: 11 }}>
                     <Skeleton active title={{ width: "55%" }} paragraph={{ rows: 1, width: "35%" }} />
                   </Card>
                 ))}
@@ -814,12 +814,12 @@ export default function AdminDashboardWorkspace() {
             </Card>
             <Row gutter={[16, 16]} align="stretch">
               <Col xs={24} xl={16}>
-                <Card title={<Skeleton.Input active size="small" style={{ width: 220 }} />} style={{ height: "100%" }}>
+                <Card title={<Skeleton.Input active size="small" style={{ width: 220 }} />} style={{ height: "100%", minHeight: 360 }}>
                   <Skeleton active paragraph={{ rows: 6 }} />
                 </Card>
               </Col>
               <Col xs={24} xl={8}>
-                <Card title={<Skeleton.Input active size="small" style={{ width: 160 }} />} style={{ height: "100%" }}>
+                <Card title={<Skeleton.Input active size="small" style={{ width: 160 }} />} style={{ height: "100%", minHeight: 360 }}>
                   <div style={{ minHeight: 300, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20 }}>
                     <Skeleton.Avatar active size={190} shape="circle" />
                     <Skeleton active title={false} paragraph={{ rows: 2, width: ["90%", "70%"] }} />
@@ -861,7 +861,7 @@ export default function AdminDashboardWorkspace() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 175px), 1fr))", gap: 12 }}>
                 {summaryCards.map((item) => (
                   <Card key={item.key} size="small" styles={{ body: { padding: "13px 14px" } }}
-                    style={{ height: "100%", border: "1px solid #e2e8f0", borderTop: "3px solid " + item.color, borderRadius: 11, boxShadow: "0 1px 2px rgba(15,23,42,.025)" }}>
+                    style={{ height: "100%", minHeight: 112, border: "1px solid #e2e8f0", borderTop: "3px solid " + item.color, borderRadius: 11, boxShadow: "0 1px 2px rgba(15,23,42,.025)" }}>
                     <div style={{ color: "#64748b", fontSize: 12, fontWeight: 500, minHeight: 18 }}>
                       {item.key === "not_started" ? <Tooltip title={t("notStartedDefinition")}>{t(item.label)}</Tooltip> : t(item.label)}
                     </div>
@@ -878,7 +878,7 @@ export default function AdminDashboardWorkspace() {
               title={<Typography.Text strong style={{ fontSize: 15 }}>{t("activeCycles")}</Typography.Text>}
               extra={<Tag color="blue" style={{ borderRadius: 20, paddingInline: 10 }}>{cycles.length} · {t("active")}</Tag>}
               style={{ borderRadius: 12, borderColor: "#e2e8f0", overflow: "hidden" }}
-              styles={{ header: { minHeight: 54, paddingInline: 18, borderBottomColor: "#e8edf3" }, body: { padding: 0 } }}
+              styles={{ header: { minHeight: 54, paddingInline: 18, borderBottomColor: "#e8edf3" }, body: { padding: 0, minHeight: 250 } }}
             >
               {cycles.length ? (
                 <DataTable
@@ -933,7 +933,9 @@ export default function AdminDashboardWorkspace() {
                   ]}
                 />
               ) : (
-                <Empty description={t("noActiveCycles")} />
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<Typography.Text type="secondary">{t("noActiveCycles")}</Typography.Text>} style={{ minHeight: 220, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
+                  <Button type="primary" onClick={() => router.push("/" + locale + "/admin/performance-cycles")}>{t("text048")}</Button>
+                </Empty>
               )}
             </Card>
 
@@ -954,7 +956,7 @@ export default function AdminDashboardWorkspace() {
                 </Button>
               }
               style={{ borderRadius: 12, borderColor: "#e2e8f0", overflow: "hidden" }}
-              styles={{ header: { minHeight: 58, paddingInline: 18, borderBottomColor: "#e8edf3" }, body: { padding: 0 } }}
+              styles={{ header: { minHeight: 58, paddingInline: 18, borderBottomColor: "#e8edf3" }, body: { padding: 0, minHeight: 360 } }}
             >
               <div style={{ padding: 14, background: "#f8fafc", borderBottom: "1px solid #e8edf3" }}>
               <Row gutter={[10, 10]}>
@@ -1024,7 +1026,7 @@ export default function AdminDashboardWorkspace() {
                 onRow={(row) => ({ onClick: () => setSelectedManagerId(row.managerId), style: { cursor: "pointer" } })}
                 scroll={{ x: 1250 }}
                 pagination={{ pageSize: 10, showSizeChanger: true, showTotal: (total) => t("managerCount", { count: total }) }}
-                locale={{ emptyText: t("noManagers") }}
+                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("noManagers")} style={{ padding: "28px 12px" }} /> }}
                 columns={[
                   {
                     title: t("managerName"),
@@ -1060,7 +1062,7 @@ export default function AdminDashboardWorkspace() {
                   title={<Typography.Text strong style={{ fontSize: 15 }}>{t("eligibilityExclusions")}</Typography.Text>}
                   extra={<Tag color="warning" style={{ borderRadius: 20 }}>{(data?.exclusions || []).length}</Tag>}
                   style={{ height: "100%", borderRadius: 12, borderColor: "#e2e8f0", overflow: "hidden" }}
-                  styles={{ header: { minHeight: 54, paddingInline: 18, borderBottomColor: "#e8edf3" }, body: { padding: 0 } }}
+                  styles={{ header: { minHeight: 54, paddingInline: 18, borderBottomColor: "#e8edf3" }, body: { padding: 0, minHeight: 280 } }}
                 >
                   {(data?.exclusions || []).length ? (
                     <DataTable<ExclusionRecord>
@@ -1078,21 +1080,24 @@ export default function AdminDashboardWorkspace() {
                         { title: t("eligibilityStatus"), render: () => <Tag color="warning">{t("underSixMonths")}</Tag> },
                       ]}
                     />
-                  ) : <Empty description={t("noExclusions")} />}
+                  ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("noExclusions")} style={{ minHeight: 250, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }} />}
                 </Card>
               </Col>
               <Col xs={24} xl={8}>
                 <Card
                   title={<Typography.Text strong style={{ fontSize: 15 }}>{t("eligibilityExclusions")}</Typography.Text>}
                   style={{ height: "100%", borderRadius: 12, borderColor: "#e2e8f0" }}
-                  styles={{ body: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 260 } }}
+                  styles={{ body: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 340 } }}
                 >
                   {(() => {
                     const total = planStatusBreakdown.reduce((sum, item) => sum + item.count, 0);
                     const circumference = 2 * Math.PI * 48;
                     let offset = 0;
+                    if (total === 0) {
+                      return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("noActiveCycles")} style={{ minHeight: 300, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }} />;
+                    }
                     return (
-                      <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+                      <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 16, minHeight: 300, justifyContent: "center" }}>
                         <svg viewBox="0 0 120 120" role="img" aria-label={t("activeCyclePlanStatus") + ": " + total} style={{ width: 190, maxWidth: "100%", overflow: "visible" }}>
                           <circle cx="60" cy="60" r="48" fill="none" stroke="#edf1f6" strokeWidth="18" />
                           {planStatusBreakdown.map((item) => {
