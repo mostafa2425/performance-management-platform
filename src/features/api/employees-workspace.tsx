@@ -377,8 +377,15 @@ export default function ApiEmployeesWorkspace() {
               {
                 title: t("Joined", "الالتحاق"),
                 dataIndex: "joining_date",
-                width: 120,
-                render: (v: string | null) => v || "—",
+                width: 140,
+                render: (v: string | null) =>
+                  v ? (
+                    <Tag style={{ marginInlineEnd: 0, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                      {v}
+                    </Tag>
+                  ) : (
+                    "—"
+                  ),
               },
               {
                 title: t("Status", "الحالة"),
