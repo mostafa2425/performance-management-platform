@@ -248,7 +248,7 @@ export default function ApiAdminFinalReviewWorkspace() {
             placeholder={ar ? "اختر دورة الأداء" : "Select performance cycle"}
             aria-label={ar ? "اختيار دورة الأداء" : "Select performance cycle"}
             style={{ width: 300, maxWidth: "100%", height: 42 }}
-            size="large"
+            size="middle"
           />
           {cycleId ? (
             <Typography.Text type="secondary">
@@ -352,11 +352,12 @@ export default function ApiAdminFinalReviewWorkspace() {
                         okText={translate("approve")}
                         cancelText={translate("cancel")}
                       >
-                        <Button type="primary" className="pmp-approve-button" icon={<CheckCircleFilled />} loading={approve.isPending}>
+                        <Button size="small" type="primary" className="pmp-approve-button" icon={<CheckCircleFilled />} loading={approve.isPending}>
                           {translate("approveGroup")}
                         </Button>
                       </Popconfirm>
                       <Button
+                        size="small"
                         danger
                         disabled={!reason.trim()}
                         loading={returnGroup.isPending}
