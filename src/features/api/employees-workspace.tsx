@@ -288,6 +288,7 @@ export default function ApiEmployeesWorkspace() {
           <Alert type="error" title={(list.error as Error).message} />
         ) : (
           <DataTable
+            className="employee-directory-table"
             rowKey="id"
             dataSource={allRows}
             pagination={{
@@ -407,6 +408,15 @@ export default function ApiEmployeesWorkspace() {
       </Drawer>
 
       <style>{`
+        .employee-directory-table .ant-table-thead > tr > th {
+          height: 44px;
+          padding-block: 8px !important;
+          line-height: 1.25;
+          white-space: nowrap;
+        }
+        .employee-directory-table .ant-table-thead > tr > th .ant-table-column-title {
+          white-space: nowrap;
+        }
         .employee-row { cursor: pointer; transition: background-color 0.15s ease; }
         .employee-row:hover > td { background: rgba(22, 119, 255, 0.06) !important; }
         .employee-row-selected > td { background: rgba(22, 119, 255, 0.1) !important; }
