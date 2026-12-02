@@ -42,12 +42,14 @@ export function PlanReadonlyTree({
   ar,
   contentVisible = true,
   showRatingScale = false,
+  showCategory = true,
 }: {
   objectives?: any[] | null;
   openComments?: OpenComments;
   ar: boolean;
   contentVisible?: boolean;
   showRatingScale?: boolean;
+  showCategory?: boolean;
 }) {
   const t = (en: string, arabic: string) => ar ? arabic : en;
 
@@ -81,7 +83,7 @@ export function PlanReadonlyTree({
       label: (
         <Space wrap size={8}>
           <Typography.Text strong>{objective.text || t("Untitled objective", "هدف بلا عنوان")}</Typography.Text>
-          <Tag>{categoryName}</Tag>
+          {showCategory ? <Tag>{categoryName}</Tag> : null}
           <Tag color="blue">{objectiveWeight.toFixed(2)}%</Tag>
           <Typography.Text type="secondary">{kpis.length} {t("KPIs", "مؤشرات")}</Typography.Text>
         </Space>
