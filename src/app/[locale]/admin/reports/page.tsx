@@ -1,3 +1,5 @@
-import { AdminSectionPage } from "@/features/admin/admin-section-page";
+import { AdminReportsWorkspace } from "@/features/admin/admin-reports-workspace";
 
-export default function Page() { return <AdminSectionPage section="reports" />; }
+export default function Page() {
+  return <AdminReportsWorkspace />;
+}
