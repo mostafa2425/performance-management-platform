@@ -128,7 +128,6 @@ type DashboardData = {
   results: AnyRecord[];
   exclusions: ExclusionRecord[];
   evaluationIncomplete: boolean;
-  eligibilityIncomplete: boolean;
 };
 
 const STATUS_KEYS: StatusKey[] = [
@@ -455,33 +454,15 @@ async function loadAdminDashboard(): Promise<DashboardData> {
     }
   }
 
-  let eligibilityIncomplete = false;
-  const exclusions = (
-    await mapConcurrent(exclusionCandidates, 6, async ({ cycle, employee }): Promise<ExclusionRecord | null> => {
-      try {
-        const referenceDate = String(cycle.activated_at).slice(0, 10);
-        const eligibility = await adminApi.employeeEligibility(Number(employee.id), referenceDate);
-        if (eligibility?.status !== "under_6_months") return null;
-        const reasonValue = eligibility.reason;
-        const reason = (Array.isArray(reasonValue)
-          ? reasonValue[0]
-          : reasonValue) as Record<string, unknown> | null | undefined;
-        return {
-          employee,
-          cycle,
-          joiningDate:
-            (typeof reason?.joining_date === "string" ? reason.joining_date : employee.joining_date) || "",
-          eligibleFrom:
-            typeof reason?.eligible_from === "string"
-              ? reason.eligible_from
-              : addMonths(employee.joining_date || referenceDate, 6),
-        };
-      } catch {
-        eligibilityIncomplete = true;
-        return null;
-      }
-    })
-  ).filter((row): row is ExclusionRecord => row !== null);
+  // Candidates are already filtered by the same six-month tenure window
+  // used for the dashboard's under-six-month exclusion summary. Build the
+  // display rows locally instead of issuing one eligibility request per employee.
+  const exclusions: ExclusionRecord[] = exclusionCandidates.map(({ cycle, employee }) => ({
+    employee,
+    cycle,
+    joiningDate: employee.joining_date || "",
+    eligibleFrom: addMonths(employee.joining_date || String(cycle.activated_at).slice(0, 10), 6),
+  }));
 
   return {
     employees,
@@ -489,7 +470,6 @@ async function loadAdminDashboard(): Promise<DashboardData> {
     results: rowsFrom<AnyRecord>(results),
     exclusions,
     evaluationIncomplete: cycleDetails.some((cycle) => cycle.evaluationRestricted || cycle.evaluationFailed),
-    eligibilityIncomplete,
   };
 }
 
@@ -838,7 +818,7 @@ export default function AdminDashboardWorkspace() {
           />
         ) : (
           <>
-            {(data?.evaluationIncomplete || data?.eligibilityIncomplete) && (
+            {data?.evaluationIncomplete && (
               <Alert
                 type="warning"
                 showIcon
@@ -846,7 +826,6 @@ export default function AdminDashboardWorkspace() {
                 description={
                   <Space orientation="vertical" size={2}>
                     {data?.evaluationIncomplete && <span>{t("evaluationPartial")}</span>}
-                    {data?.eligibilityIncomplete && <span>{t("eligibilityPartial")}</span>}
                   </Space>
                 }
               />
