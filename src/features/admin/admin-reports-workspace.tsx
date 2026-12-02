@@ -135,10 +135,10 @@ export function AdminReportsWorkspace() {
   }));
 
   const exportCsv = () => {
-    const headers = config.columns.map((c) => c.title);
+    const headers = columns.map((c: any) => String(c.title));
     const lines = filteredRows.map((row) => config.columns.map((c) => {
-      const raw = c.dataIndex === "employee" ? row.employee?.full_name ?? row.employee_name : c.dataIndex === "cycle" ? row.cycle?.name ?? row.cycle_name : row[c.dataIndex];
-      return csvCell(raw && typeof raw === "object" ? raw.label ?? raw.key ?? raw.name : raw);
+      const raw = c.render ? c.render(row[c.dataIndex], row) : row[c.dataIndex];
+      return csvCell(raw);
     }).join(","));
     const csv = "\uFEFF" + [headers.map(csvCell).join(","), ...lines].join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
