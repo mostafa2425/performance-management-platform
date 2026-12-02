@@ -674,3 +674,45 @@
     padding: 16px 18px;
   }
 }
+
+
+/* Objective workspace — neutral headers improve scanability and hierarchy */
+.plan-detail-workspace .plan-detail-objectives-collapse > .ant-collapse-item {
+  border: 0;
+  margin-bottom: 10px;
+}
+.plan-detail-workspace .plan-detail-objectives-collapse > .ant-collapse-item > .ant-collapse-header {
+  background: #f1f3f6;
+  border: 1px solid #e2e6ec;
+  border-radius: 10px;
+  color: #263445;
+  font-weight: 600;
+}
+.plan-detail-workspace .plan-content-editor .ant-collapse-item > .ant-collapse-header,
+.plan-detail-workspace .plan-readonly-tree > .ant-collapse > .ant-collapse-item > .ant-collapse-header {
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  color: #273449;
+}
+.plan-detail-workspace .plan-content-editor .ant-collapse-content,
+.plan-detail-workspace .plan-readonly-tree > .ant-collapse > .ant-collapse-item > .ant-collapse-content {
+  border-top: 0;
+  background: #fff;
+}
+.plan-detail-workspace .plan-content-editor .ant-card-head {
+  background: #f8fafc;
+  border-bottom-color: #e8edf3;
+}
+.plan-detail-workspace .plan-content-editor .ant-card {
+  border-color: #e3e8ef;
+}
+.plan-detail-workspace .plan-content-editor .ant-form-item-control-input-content > .ant-input,
+.plan-detail-workspace .plan-content-editor .ant-select-disabled .ant-select-selector {
+  background: #f5f6f8;
+}
+@media (max-width: 767px) {
+  .plan-detail-workspace .plan-detail-page-actions { width: 100%; }
+  .plan-detail-workspace .plan-detail-page-actions .ant-space { width: 100%; }
+  .plan-detail-workspace .plan-detail-page-actions .ant-btn { flex: 1 1 auto; }
+}
