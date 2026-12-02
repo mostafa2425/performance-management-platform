@@ -68,15 +68,15 @@ const reportConfig: Record<ReportKey, { en: string; ar: string; description: str
       { title: "Year", dataIndex: "performance_year", render: (_, r) => valueText(r.performance_year ?? r.year) },
       { title: "Start Date", dataIndex: "start_date", render: (v) => valueText(v) },
       { title: "End Date", dataIndex: "end_date", render: (v) => valueText(v) },
-      { title: "Stage", dataIndex: "current_stage", render: (v) => valueText(v) },
+      { title: "Stage", dataIndex: "current_stage", render: (v) => stageTag(v) },
       { title: "Status", dataIndex: "status", render: (v) => statusTag(v) },
     ],
   },
   plans: {
     en: "Employee Plans", ar: "خطط الموظفين", description: "Plan ownership, linked cycle and approval status.", arDescription: "الخطط والموظفون والدورة المرتبطة وحالة الاعتماد.",
     columns: [
-      { title: "Employee", dataIndex: "employee", render: (_, r) => valueText(r.employee?.full_name ?? r.employee?.name ?? r.employee_name) },
-      { title: "Cycle", dataIndex: "cycle", render: (_, r) => valueText(r.cycle?.name ?? r.cycle_name) },
+      { title: "Employee", dataIndex: "employee", render: (_, r) => <Typography.Text strong>{valueText(r.employee?.full_name ?? r.employee?.name ?? r.employee_name)}</Typography.Text> },
+      { title: "Cycle", dataIndex: "cycle", render: (_, r) => <Tag color="blue">{valueText(r.cycle?.name ?? r.cycle_name)}</Tag> },
       { title: "Plan ID", dataIndex: "id", render: (v) => valueText(v) },
       { title: "Status", dataIndex: "status", render: (v) => statusTag(v) },
       { title: "Updated", dataIndex: "updated_at", render: (v) => valueText(v) },
@@ -89,7 +89,7 @@ const reportConfig: Record<ReportKey, { en: string; ar: string; description: str
       { title: "Cycle", dataIndex: "cycle", render: (_, r) => valueText(r.cycle?.name ?? r.cycle_name) },
       { title: "Final Rating", dataIndex: "final_rating", render: (_, r) => <Tag color="geekblue">{valueText(r.final_rating ?? r.rating?.label ?? r.rating)}</Tag> },
       { title: "Finalized At", dataIndex: "finalized_at", render: (v) => valueText(v) },
-      { title: "Status", dataIndex: "status", render: (v) => statusText(v) },
+      { title: "Status", dataIndex: "status", render: (v) => statusTag(v) },
     ],
   },
 };
