@@ -11121,3 +11121,9 @@ textarea.ant-input {
 .cycle-scope-multi-select.ant-select-multiple .ant-select-selection-overflow-item {
   flex: 0 0 auto;
 }
+
+
+/* Dedicated styling for the four Performance Cycle scope multi-selects only. */
+.cycle-scope-panel .cycle-scope-multi-select.ant-select-multiple .ant-select-content {
+  height: stretch;
+}
