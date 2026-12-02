@@ -451,22 +451,14 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                   </Button>
                 ) : (
                   <Space wrap>
-                    {editing ? (
+                    {mode !== "manager" && editing ? (
                       <>
-                        <Button onClick={() => { setEditing(false); setAdminEditMode(false); }}>
-                          {t("Cancel editing", "إلغاء التعديل")}
-                        </Button>
-                        {categories.isSuccess && units.isSuccess ? (
-                          <Button type="primary" htmlType="submit" form="plan-content-editor-form" loading={save.isPending}>
-                            {t("Save draft", "حفظ المسودة")}
-                          </Button>
-                        ) : null}
+                        <Button onClick={() => { setEditing(false); setAdminEditMode(false); }}>{t("Cancel editing", "إلغاء التعديل")}</Button>
+                        {categories.isSuccess && units.isSuccess ? <Button type="primary" htmlType="submit" form="plan-content-editor-form" loading={save.isPending}>{t("Save draft", "حفظ المسودة")}</Button> : null}
                       </>
-                    ) : (
-                      <Button type="primary" icon={<EditOutlined />} onClick={() => setEditing(true)}>
-                        {t("Edit objectives", "تعديل الأهداف")}
-                      </Button>
-                    )}
+                    ) : mode !== "manager" ? (
+                      <Button type="primary" icon={<EditOutlined />} onClick={() => setEditing(true)}>{t("Edit objectives", "تعديل الأهداف")}</Button>
+                    ) : null}
                   </Space>
                 )
               ) : null,
