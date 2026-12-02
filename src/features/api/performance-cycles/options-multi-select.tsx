@@ -87,11 +87,11 @@ export function OptionsMultiSelect({
       showSearch={{
         filterOption: remoteSearch ? false : filterOption,
         optionFilterProp: "label",
+        onSearch,
       }}
-      onSearch={onSearch}
       onPopupScroll={onPopupScroll}
       style={{ width: "100%", minHeight: 42 }}
-      popupClassName="cycle-scope-multi-select-popup"
+      styles={{ selector: { minHeight: 42, alignItems: "center" } }}
       listHeight={280}
       virtual
       popupMatchSelectWidth
