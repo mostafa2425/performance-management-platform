@@ -413,11 +413,6 @@
 }
 .policy-preview-range { white-space: nowrap; font-size: 12px; }
 .policy-preview-range .ant-typography { font-size: 11px; font-weight: 400; }
-.policy-preview-range-track .ant-progress { line-height: 1; margin: 0; }
-.policy-preview-range-track .ant-progress-inner { background: #edf1f6; }
-.policy-preview-range-track .ant-progress-bg { background: #163366; }
-.policy-preview-range-track .ant-progress-success-bg { background: #7b9bc9; }
-.policy-preview-percent { display: flex; justify-content: flex-end; font-size: 11px; }
 @media (max-width: 767px) {
   .policy-preview-intro { align-items: flex-start; flex-direction: column; }
   .policy-preview-size-grid { grid-template-columns: minmax(0, 1fr); }
@@ -449,8 +444,6 @@
 .policy-preview-level-number { width: 22px; height: 22px; flex-basis: 22px; border-radius: 6px; font-size: 11px; }
 .policy-preview-range { font-size: 11px; }
 .policy-preview-range .ant-typography { font-size: 10px; }
-.policy-preview-range-track .ant-progress { margin: 0; }
-.policy-preview-percent { font-size: 10px; }
 @media (max-width: 767px) {
   .policy-preview-collapse > .ant-collapse-item > .ant-collapse-header { padding-inline: 10px !important; }
   .policy-preview-collapse .ant-collapse-content-box { padding-inline: 10px !important; }
