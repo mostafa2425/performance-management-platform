@@ -152,29 +152,7 @@ export function PlanReadonlyTree({
           ) : (
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("No KPIs under this objective.", "لا توجد مؤشرات أداء لهذا الهدف.")} />
           )}
-          {showRatingScale ? (
-            <Card
-              className="plan-rating-scale-card"
-              size="small"
-              title={t("Performance rating scale (1–5)", "مقياس تقييم الأداء (1–5)")}
-            >
-              <div className="plan-rating-scale">
-                {[
-                  { level: 1, en: "Below Expectations", ar: "أقل من التوقعات", range: "0–64%" },
-                  { level: 2, en: "Partially Meets", ar: "يلبي التوقعات جزئياً", range: "65–74%" },
-                  { level: 3, en: "Meets Expectations", ar: "يلبي التوقعات", range: "75–89%" },
-                  { level: 4, en: "Exceeds", ar: "يفوق التوقعات", range: "90–95%" },
-                  { level: 5, en: "Outstanding", ar: "متميز", range: "96–100%+" },
-                ].map((item) => (
-                  <div className="plan-rating-scale-row" key={item.level}>
-                    <Tag color="blue">{item.level}</Tag>
-                    <Typography.Text strong>{ar ? item.ar : item.en}</Typography.Text>
-                    <Typography.Text type="secondary">{item.range}</Typography.Text>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          ) : null}
+
         </Space>
       ),
     };
