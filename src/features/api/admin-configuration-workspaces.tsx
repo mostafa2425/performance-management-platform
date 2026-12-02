@@ -260,8 +260,8 @@ export function ApiPerformancePolicyWorkspace(){
  const ar=useLocale()==="ar";const router=useRouter();const [preview,setPreview]=useState<any>(null);
  const q=useQuery({queryKey:["admin","policy"],queryFn:adminApi.policy});
  const previewMutation=useMutation({mutationFn:(policy:any)=>adminApi.previewPolicy({sizes:[2,5,10,20],levels:(policy.levels||[]).map((level:any)=>({level:level.level,bell_min_bp:level.bell_min_bp,bell_max_bp:level.bell_max_bp}))}),onSuccess:setPreview});
- const t=(en:string,arabic:string)=>ar?arabic:en;const policy=q.data as any;const levels=policy?.levels||[];const previewRows=getPolicyPreviewRows(preview);
- const previewColumns=previewRows.length?Object.keys(previewRows[0]).map(key=>({title:key.replaceAll("_"," ").replace(/\b\w/g,(letter:string)=>letter.toUpperCase()),dataIndex:key,render:(value:any)=>value!==null&&typeof value==="object"?JSON.stringify(value):value??"—"})):[];
+ const t=(en:string,arabic:string)=>ar?arabic:en;const policy=q.data as any;const levels=(policy?.levels||[]).map((row:any,index:number)=>({...row,_tableKey:`rating-level-${row.level??row.id??index}`}));const previewRows=getPolicyPreviewRows(preview).map((row:any,index:number)=>({...row,_tableKey:`preview-row-${row.id??row.key??row.level??row.scenario??index}`}));
+ const previewColumns=previewRows.length?Object.keys(previewRows[0]).filter(key=>key!=="_tableKey").map(key=>({title:key.replaceAll("_"," ").replace(/\b\w/g,(letter:string)=>letter.toUpperCase()),dataIndex:key,render:(value:any)=>value!==null&&typeof value==="object"?JSON.stringify(value):value??"—"})):[];
  return <AppShell role="admin" title={t("Performance configuration","إعدادات الأداء")} subtitle={t("Review the current scoring policy and Bell Curve distribution before making changes.","راجع سياسة احتساب الأداء والتوزيع قبل إجراء أي تغييرات.")}>
   <Space orientation="vertical" size={16} style={{width:"100%"}}>
    {q.isLoading?<Card><Skeleton active/></Card>:q.isError?<Alert type="error" showIcon title={t("Unable to load scoring policy","تعذر تحميل سياسة احتساب الأداء")} description={(q.error as Error).message}/>:<>
