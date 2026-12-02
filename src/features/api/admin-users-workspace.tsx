@@ -1,261 +1,284 @@
 "use client";
 
-import { DataTable } from "@/components/ui/data-table";
 import { AppShell } from "@/components/layout/app-shell";
-import { adminApi } from "@/lib/api/endpoints";
-import { useAuthSession } from "@/lib/auth/session";
+import { DataTable } from "@/components/ui/data-table";
+import { adminApi, employeesApi } from "@/lib/api/endpoints";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Card, Input, Modal, Space, Tag, Typography, message } from "antd";
-import { ReloadOutlined, SearchOutlined, SafetyCertificateOutlined, UserDeleteOutlined, UserAddOutlined } from "@ant-design/icons";
+import { Alert, Button, Card, Input, Modal, Select, Space, Tag, Typography, message } from "antd";
+import { SearchOutlined, UserAddOutlined, UserDeleteOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
 import { useMemo, useState } from "react";
 import { useLocale } from "next-intl";
 
-type AdminUser = {
+type UserRecord = {
   id: string | number;
   name: string;
   email: string;
+  canLogIn?: boolean;
   isAdmin: boolean;
-  source: Record<string, any>;
 };
 
 function recordsFrom(payload: any): Record<string, any>[] {
   if (Array.isArray(payload)) return payload;
   const data = payload?.data ?? payload;
   if (Array.isArray(data)) return data;
-  for (const key of ["admins", "users", "items", "results"]) {
+  for (const key of ["admins", "users", "employees", "items", "results"]) {
     if (Array.isArray(data?.[key])) return data[key];
-  }
-  if (data && typeof data === "object" && (data.id != null || data.user_id != null || data.user?.id != null)) {
-    return [data];
   }
   return [];
 }
 
-function mapAdminUser(record: Record<string, any>): AdminUser | null {
-  // Do not treat key/value configuration records (especially secrets) as users.
-  const id = record.id ?? record.user_id ?? record.user?.id ?? record.employee?.user_id;
+function mapAdmin(record: Record<string, any>): UserRecord | null {
+  const id = record.user_id ?? record.user?.id ?? record.id;
   if (id == null || String(id).trim() === "") return null;
-
-  const name =
-    record.full_name ??
-    record.name ??
-    record.user?.name ??
-    record.user?.full_name ??
-    record.employee?.full_name ??
-    record.email ??
-    record.user?.email ??
-    `User #${id}`;
+  const name = record.full_name ?? record.name ?? record.user?.full_name ?? record.user?.name ?? record.employee?.full_name ?? record.email ?? record.user?.email ?? `User #${id}`;
   const email = record.email ?? record.user?.email ?? record.employee?.email ?? "";
-  const explicitAdmin =
-    record.is_admin ??
-    record.admin ??
-    record.admin_granted ??
-    record.roles?.admin ??
-    record.user?.roles?.admin;
-
+  const canLogIn = record.can_log_in ?? record.user?.can_log_in ?? record.employee?.can_log_in;
   return {
     id,
     name: String(name),
     email: String(email),
-    // /admin/admins is an admin directory. If the API also returns all users,
-    // explicit role flags identify users who can be granted admin access.
-    isAdmin: explicitAdmin == null ? true : Boolean(explicitAdmin),
-    source: record,
+    canLogIn: typeof canLogIn === "boolean" ? canLogIn : undefined,
+    isAdmin: true,
+  };
+}
+
+function mapEmployee(record: Record<string, any>): UserRecord | null {
+  const id = record.user_id ?? record.user?.id ?? record.id;
+  if (id == null || String(id).trim() === "") return null;
+  const canLogIn = record.can_log_in ?? record.user?.can_log_in;
+  if (canLogIn === false) return null;
+  return {
+    id,
+    name: String(record.full_name ?? record.name ?? record.user?.name ?? record.email ?? `User #${id}`),
+    email: String(record.email ?? record.user?.email ?? ""),
+    canLogIn: typeof canLogIn === "boolean" ? canLogIn : undefined,
+    isAdmin: false,
   };
 }
 
 export default function AdminUsersWorkspace() {
   const ar = useLocale() === "ar";
-  const { user: currentUser } = useAuthSession();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | number>();
   const [msg, contextHolder] = message.useMessage();
-  const query = useQuery({
+  const t = (en: string, arabic: string) => ar ? arabic : en;
+
+  const adminsQuery = useQuery({
     queryKey: ["admin", "admins"],
     queryFn: adminApi.admins,
   });
+  const employeesQuery = useQuery({
+    queryKey: ["admin", "users", "employee-options"],
+    queryFn: () => employeesApi.list({ per_page: 500 }),
+    enabled: addModalOpen,
+  });
+
+  const adminRows = useMemo(
+    () => recordsFrom(adminsQuery.data).map(mapAdmin).filter((row): row is UserRecord => row !== null),
+    [adminsQuery.data],
+  );
+  const adminIds = useMemo(() => new Set(adminRows.map((row) => String(row.id))), [adminRows]);
+
+  const employeeOptions = useMemo(() => {
+    return recordsFrom(employeesQuery.data)
+      .map(mapEmployee)
+      .filter((row): row is UserRecord => row !== null && !adminIds.has(String(row.id)))
+      .map((row) => ({
+        value: row.id,
+        label: row.email ? `${row.name} · ${row.email}` : row.name,
+      }));
+  }, [employeesQuery.data, adminIds]);
+
+  const filteredRows = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+    if (!term) return adminRows;
+    return adminRows.filter((row) => `${row.id} ${row.name} ${row.email}`.toLocaleLowerCase().includes(term));
+  }, [adminRows, search]);
 
   const grantMutation = useMutation({
     mutationFn: (id: string | number) => adminApi.grantAdmin(id),
     onSuccess: async () => {
-      msg.success(ar ? "تم منح صلاحية المسؤول بنجاح" : "Admin access granted successfully");
+      setAddModalOpen(false);
+      setSelectedEmployeeId(undefined);
+      msg.success(t("Successfully added", "تمت الإضافة بنجاح"));
       await queryClient.invalidateQueries({ queryKey: ["admin", "admins"] });
     },
-    onError: (error: Error) => msg.error(error.message || (ar ? "تعذر منح الصلاحية" : "Could not grant admin access")),
+    onError: (error: Error) => msg.error(error.message || t("Could not add admin", "تعذرت إضافة المسؤول")),
   });
+
   const revokeMutation = useMutation({
     mutationFn: (id: string | number) => adminApi.revokeAdmin(id),
     onSuccess: async () => {
-      msg.success(ar ? "تم إلغاء صلاحية المسؤول بنجاح" : "Admin access revoked successfully");
+      msg.success(t("Admin access revoked successfully", "تم إلغاء صلاحية المسؤول بنجاح"));
       await queryClient.invalidateQueries({ queryKey: ["admin", "admins"] });
     },
-    onError: (error: Error) => msg.error(error.message || (ar ? "تعذر إلغاء الصلاحية" : "Could not revoke admin access")),
+    onError: (error: Error) => msg.error(error.message || t("Could not revoke admin access", "تعذر إلغاء صلاحية المسؤول")),
   });
 
-  const raw = query.data as any;
-  const rows = useMemo(
-    () => recordsFrom(raw).map(mapAdminUser).filter((row): row is AdminUser => row !== null),
-    [raw],
-  );
-  const filteredRows = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase();
-    if (!term) return rows;
-    return rows.filter((row) => `${row.name} ${row.email} ${row.id}`.toLocaleLowerCase().includes(term));
-  }, [rows, search]);
-
-  const isUnrecognizedResponse =
-    !query.isLoading &&
-    !query.isError &&
-    raw != null &&
-    rows.length === 0 &&
-    !Array.isArray(raw?.data) &&
-    !Array.isArray(raw?.data?.admins) &&
-    !Array.isArray(raw?.data?.users) &&
-    !Array.isArray(raw?.admins) &&
-    !Array.isArray(raw?.users);
-
-  const confirmChange = (record: AdminUser) => {
-    const grant = !record.isAdmin;
+  const confirmRevoke = (record: UserRecord) => {
     Modal.confirm({
-      title: grant
-        ? (ar ? "منح صلاحية المسؤول" : "Grant admin access")
-        : (ar ? "إلغاء صلاحية المسؤول" : "Revoke admin access"),
-      content: grant
-        ? (ar ? `هل تريد منح صلاحية المسؤول إلى ${record.name}؟` : `Grant admin access to ${record.name}?`)
-        : (ar ? `هل تريد إلغاء صلاحية المسؤول من ${record.name}؟ لن يتم حذف حساب المستخدم.` : `Revoke admin access from ${record.name}? The user account will not be deleted.`),
-      okText: grant ? (ar ? "منح الصلاحية" : "Grant access") : (ar ? "إلغاء الصلاحية" : "Revoke access"),
-      cancelText: ar ? "إلغاء" : "Cancel",
-      okButtonProps: { danger: !grant, style: { height: 42, boxShadow: "none" } },
+      title: t("Revoke admin access?", "إلغاء صلاحية المسؤول؟"),
+      content: t(
+        `Revoke admin access from ${record.name}? The user account will not be deleted.`,
+        `هل تريد إلغاء صلاحية المسؤول من ${record.name}؟ لن يتم حذف حساب المستخدم.`,
+      ),
+      okText: t("Revoke admin", "إلغاء الصلاحية"),
+      cancelText: t("Cancel", "إلغاء"),
+      okButtonProps: { danger: true, style: { height: 42, boxShadow: "none" } },
       cancelButtonProps: { style: { height: 42, boxShadow: "none" } },
-      onOk: () => (grant ? grantMutation.mutateAsync(record.id) : revokeMutation.mutateAsync(record.id)),
+      onOk: () => revokeMutation.mutateAsync(record.id),
     });
   };
 
-  const t = (en: string, arabic: string) => ar ? arabic : en;
   const busy = grantMutation.isPending || revokeMutation.isPending;
+  const responseHasNoUsers =
+    !adminsQuery.isLoading &&
+    !adminsQuery.isError &&
+    adminsQuery.data != null &&
+    adminRows.length === 0;
 
   return (
-    <AppShell
-      role="admin"
-      title={t("Users as Employees", "المستخدمون كموظفين")}
-      subtitle={t("Manage administrator access for platform users.", "إدارة صلاحيات المسؤولين لمستخدمي المنصة.")}
-    >
+    <AppShell role="admin" title={t("Users Management", "إدارة المستخدمين")}>
       {contextHolder}
-      <Card styles={{ body: { padding: 18 } }}>
-        <Space orientation="vertical" size={14} style={{ width: "100%" }}>
+      <Card styles={{ body: { padding: 16 } }}>
+        <Space direction="vertical" size={14} style={{ width: "100%" }}>
           <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
-            <div>
-              <Typography.Title level={5} style={{ margin: 0 }}>
-                {t("User access", "صلاحيات المستخدمين")}
-              </Typography.Title>
-              <Typography.Text type="secondary">
-                {t("Grant or revoke admin access without deleting user accounts.", "يمكنك منح أو إلغاء صلاحية المسؤول دون حذف حساب المستخدم.")}
-              </Typography.Text>
-            </div>
+            <Input
+              allowClear
+              prefix={<SearchOutlined />}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t("Search users", "ابحث عن مستخدم")}
+              style={{ height: 42, maxWidth: 420 }}
+            />
             <Button
-              icon={<ReloadOutlined />}
-              onClick={() => query.refetch()}
-              loading={query.isFetching}
-              style={{ height: 42, boxShadow: "none" }}
+              type="primary"
+              icon={<UserAddOutlined />}
+              onClick={() => setAddModalOpen(true)}
+              style={{ height: 42, boxShadow: "none", background: "#163366" }}
             >
-              {t("Refresh", "تحديث")}
+              {t("Add admin", "إضافة مسؤول")}
             </Button>
           </Space>
 
-          <Input
-            allowClear
-            prefix={<SearchOutlined />}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("Search by name, email or user ID", "ابحث بالاسم أو البريد الإلكتروني أو رقم المستخدم")}
-            style={{ height: 42, maxWidth: 460 }}
-          />
-
-          {query.isError ? (
-            <Alert type="error" showIcon title={t("Unable to load users", "تعذر تحميل المستخدمين")} description={(query.error as Error).message} />
-          ) : isUnrecognizedResponse ? (
-            <Alert
-              type="warning"
-              showIcon
-              title={t("Unexpected API response", "استجابة API غير متوقعة")}
-              description={t(
-                "The response does not contain recognizable user records with an ID. Configuration key/value records are intentionally not displayed. Please share the actual /admin/admins response so the mapping can be aligned.",
-                "الاستجابة لا تحتوي على سجلات مستخدمين معرّفة برقم مستخدم. لن يتم عرض سجلات الإعدادات أو القيم السرية. يرجى مشاركة الاستجابة الفعلية من /admin/admins لضبط ربط البيانات.",
-              )}
-            />
+          {adminsQuery.isError ? (
+            <Alert type="error" showIcon title={t("Unable to load admins", "تعذر تحميل المسؤولين")} description={(adminsQuery.error as Error).message} />
+          ) : responseHasNoUsers ? (
+            <Alert type="info" showIcon title={t("No admins found", "لا يوجد مسؤولون")} />
           ) : (
-            <DataTable<AdminUser>
+            <DataTable<UserRecord>
               rowKey="id"
-              loading={query.isLoading}
+              loading={adminsQuery.isLoading}
               dataSource={filteredRows}
               pagination={filteredRows.length > 10 ? { pageSize: 10, showSizeChanger: false } : false}
-              scroll={{ x: 720 }}
-              locale={{ emptyText: query.isLoading ? " " : t("No users found", "لا يوجد مستخدمون") }}
+              scroll={{ x: 680 }}
+              locale={{ emptyText: t("No users found", "لا يوجد مستخدمون") }}
               columns={[
+                {
+                  title: t("User ID", "رقم المستخدم"),
+                  dataIndex: "id",
+                  width: 110,
+                },
                 {
                   title: t("User", "المستخدم"),
                   dataIndex: "name",
-                  render: (_: unknown, record: AdminUser) => (
-                    <Space orientation="vertical" size={0}>
+                  render: (_: unknown, record: UserRecord) => (
+                    <Space direction="vertical" size={0}>
                       <Typography.Text strong>{record.name}</Typography.Text>
-                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                        {record.email || t("Email not provided", "لم يتم توفير البريد الإلكتروني")}
-                      </Typography.Text>
+                      {record.email ? <Typography.Text type="secondary" style={{ fontSize: 12 }}>{record.email}</Typography.Text> : null}
                     </Space>
                   ),
                 },
                 {
-                  title: t("User ID", "رقم المستخدم"),
-                  dataIndex: "id",
+                  title: "can_log_in",
+                  dataIndex: "canLogIn",
                   width: 130,
+                  render: (enabled?: boolean) => enabled == null
+                    ? "—"
+                    : <Tag color={enabled ? "success" : "default"}>{enabled ? t("Yes", "نعم") : t("No", "لا")}</Tag>,
                 },
                 {
                   title: t("Admin access", "صلاحية المسؤول"),
-                  dataIndex: "isAdmin",
-                  width: 160,
-                  render: (enabled: boolean) => (
-                    <Tag color={enabled ? "success" : "default"} icon={enabled ? <SafetyCertificateOutlined /> : undefined}>
-                      {enabled ? t("Admin", "مسؤول") : t("Standard user", "مستخدم")}
-                    </Tag>
-                  ),
+                  width: 140,
+                  render: () => <Tag color="success" icon={<SafetyCertificateOutlined />}>{t("Admin", "مسؤول")}</Tag>,
                 },
                 {
                   title: t("Actions", "الإجراءات"),
                   key: "actions",
-                  width: 190,
+                  width: 150,
                   align: "right",
-                  render: (_: unknown, record: AdminUser) => {
-                    const isSelf = String(currentUser?.id) === String(record.id);
-                    const cannotRevokeSelf = record.isAdmin && isSelf;
-                    return record.isAdmin ? (
-                      <Button
-                        danger
-                        icon={<UserDeleteOutlined />}
-                        disabled={busy || cannotRevokeSelf}
-                        title={cannotRevokeSelf ? t("You cannot revoke your own admin access here", "لا يمكنك إلغاء صلاحية المسؤول الخاصة بك من هنا") : undefined}
-                        onClick={() => confirmChange(record)}
-                        style={{ height: 34, boxShadow: "none" }}
-                      >
-                        {t("Revoke admin", "إلغاء المسؤول")}
-                      </Button>
-                    ) : (
-                      <Button
-                        type="primary"
-                        icon={<UserAddOutlined />}
-                        disabled={busy}
-                        onClick={() => confirmChange(record)}
-                        style={{ height: 34, boxShadow: "none", background: "#163366" }}
-                      >
-                        {t("Make admin", "تعيين كمسؤول")}
-                      </Button>
-                    );
-                  },
+                  render: (_: unknown, record: UserRecord) => (
+                    <Button
+                      danger
+                      icon={<UserDeleteOutlined />}
+                      disabled={busy}
+                      onClick={() => confirmRevoke(record)}
+                      style={{ height: 34, boxShadow: "none" }}
+                    >
+                      {t("Revoke admin", "إلغاء المسؤول")}
+                    </Button>
+                  ),
                 },
               ]}
             />
           )}
         </Space>
       </Card>
+
+      <Modal
+        title={t("Add admin", "إضافة مسؤول")}
+        open={addModalOpen}
+        onCancel={() => {
+          if (grantMutation.isPending) return;
+          setAddModalOpen(false);
+          setSelectedEmployeeId(undefined);
+        }}
+        footer={[
+          <Button
+            key="cancel"
+            onClick={() => {
+              setAddModalOpen(false);
+              setSelectedEmployeeId(undefined);
+            }}
+            disabled={grantMutation.isPending}
+            style={{ height: 42, boxShadow: "none" }}
+          >
+            {t("Cancel", "إلغاء")}
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            icon={<UserAddOutlined />}
+            loading={grantMutation.isPending}
+            disabled={selectedEmployeeId == null}
+            onClick={() => selectedEmployeeId != null && grantMutation.mutate(selectedEmployeeId)}
+            style={{ height: 42, boxShadow: "none", background: "#163366" }}
+          >
+            {t("Submit", "إضافة")}
+          </Button>,
+        ]}
+        destroyOnHidden
+      >
+        <Select
+          showSearch
+          allowClear
+          optionFilterProp="label"
+          value={selectedEmployeeId}
+          onChange={setSelectedEmployeeId}
+          loading={employeesQuery.isLoading}
+          options={employeeOptions}
+          placeholder={t("Select an employee", "اختر موظفاً")}
+          style={{ width: "100%", height: 42 }}
+          notFoundContent={employeesQuery.isError
+            ? t("Could not load employees", "تعذر تحميل الموظفين")
+            : t("No available employees", "لا يوجد موظفون متاحون")}
+        />
+        {employeesQuery.isError && (
+          <Alert style={{ marginTop: 12 }} type="error" showIcon title={t("Unable to load employees", "تعذر تحميل الموظفين")} description={(employeesQuery.error as Error).message} />
+        )}
+      </Modal>
     </AppShell>
   );
 }
