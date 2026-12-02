@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Card, Col, Input, Row, Select, Space, Statistic, Table, Tag, Typography } from "antd";
+import { Alert, Button, Card, Input, Select, Space, Table, Tag, Typography } from "antd";
 import { DownloadOutlined, FilePdfOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import { useLocale } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -106,9 +106,20 @@ const reportConfig: Record<ReportKey, { en: string; ar: string; description: str
 export function AdminReportsWorkspace() {
   const locale = useLocale();
   const ar = locale === "ar";
-  const [report, setReport] = useState<ReportKey>("employees");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedReport = searchParams.get("type");
+  const [report, setReport] = useState<ReportKey>(requestedReport && requestedReport in reportConfig ? requestedReport as ReportKey : "employees");
   const [search, setSearch] = useState("");
   const [cycleFilter, setCycleFilter] = useState<string | undefined>();
+
+  useEffect(() => {
+    if (requestedReport && requestedReport in reportConfig) {
+      setReport(requestedReport as ReportKey);
+      setSearch("");
+      setCycleFilter(undefined);
+    }
+  }, [requestedReport]);
 
   const employeesQuery = useQuery({ queryKey: ["reports", "employees"], queryFn: () => employeesApi.list({ per_page: 500, sort: "id" }) });
   const cyclesQuery = useQuery({ queryKey: ["reports", "cycles"], queryFn: () => cyclesApi.adminList({ per_page: 500, sort: "id" }) });
@@ -164,7 +175,6 @@ export function AdminReportsWorkspace() {
     <AppShell role="admin" title={ar ? "التقارير والتحليلات" : "Reports & Analytics"} subtitle={ar ? "تقارير مباشرة من بيانات المنصة الحالية" : "Live reports built from the platform's available data"}>
       <div className="reports-workspace" dir={ar ? "rtl" : "ltr"}>
         <div className="reports-toolbar">
-          <Select value={report} onChange={(v) => { setReport(v); setSearch(""); setCycleFilter(undefined); router.replace(`/${locale}/admin/reports?type=${v}`); }} options={(Object.keys(reportConfig) as ReportKey[]).map((key) => ({ value: key, label: ar ? reportConfig[key].ar : reportConfig[key].en }))} style={{ minWidth: 220 }} />
           <Input allowClear prefix={<SearchOutlined />} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={ar ? "ابحث في التقرير..." : "Search report..."} />
           {(report === "plans" || report === "results") && <Select allowClear showSearch optionFilterProp="label" value={cycleFilter} onChange={setCycleFilter} options={cycleOptions} placeholder={ar ? "كل الدورات" : "All cycles"} style={{ minWidth: 190 }} />}
           <Space className="reports-actions">
@@ -176,11 +186,6 @@ export function AdminReportsWorkspace() {
 
         {usingSample && <Alert type="warning" showIcon message={ar ? "بيانات تجريبية" : "Sample data"} description={ar ? "لا توجد سجلات من الـ API لهذا التقرير حاليًا. البيانات المعروضة للتجربة فقط وليست بيانات فعلية." : "No records are currently returned by this report's API. The rows below are illustrative only, not real platform data."} />}
         {currentQuery.isError && <Alert type="error" showIcon message={ar ? "تعذر تحميل بيانات التقرير" : "Could not load report data"} description={ar ? "نعرض بيانات تجريبية مؤقتًا. تحقق من اتصال الـ API ثم أعد المحاولة." : "Temporary sample data is shown. Check the API connection and retry."} />}
-        <Row gutter={[12, 12]} className="reports-summary">
-          <Col xs={12} md={8}><Card><Statistic title={ar ? "عدد السجلات" : "Total records"} value={filteredRows.length} /></Card></Col>
-          <Col xs={12} md={8}><Card><Statistic title={ar ? "مصدر البيانات" : "Data source"} value={usingSample ? (ar ? "تجريبي" : "Sample") : (ar ? "API" : "Live API")} styles={{ content: { fontSize: 20, fontWeight: 600 } }} /></Card></Col>
-          <Col xs={24} md={8}><Card><Statistic title={ar ? "نوع التقرير" : "Report"} value={title} styles={{ content: { fontSize: 18, fontWeight: 600 } }} /></Card></Col>
-        </Row>
         <Card className="reports-table-card" title={<div><Typography.Title level={4} style={{ margin: 0 }}>{title}</Typography.Title><Typography.Text type="secondary">{ar ? config.arDescription : config.description}</Typography.Text></div>} extra={<Tag color={usingSample ? "warning" : "success"}>{usingSample ? (ar ? "بيانات تجريبية" : "Sample data") : (ar ? "بيانات فعلية" : "Live data")}</Tag>}>
           <Table rowKey={(row) => String(row.id ?? row.employee_id ?? row.code ?? row.jisr_id ?? row.email ?? `${row.cycle_id ?? "record"}-${row.plan_id ?? row.result_id ?? row.name ?? JSON.stringify(row)}`)} columns={columns as any} dataSource={filteredRows} loading={currentQuery.isLoading} scroll={{ x: 850 }} pagination={{ pageSize: 10, showSizeChanger: true, hideOnSinglePage: true, showTotal: (total) => ar ? `${total} سجل` : `${total} records` }} locale={{ emptyText: ar ? "لا توجد بيانات" : "No data available" }} />
         </Card>
@@ -197,7 +202,7 @@ export function AdminReportsWorkspace() {
         .reports-table-card .ant-card-head { min-height:72px; }
         .reports-footnote { font-size:12px; }
         @media(max-width:700px) { .reports-toolbar { align-items:stretch; } .reports-toolbar > * { width:100% !important; max-width:none !important; } .reports-actions { margin-inline-start:0; display:flex; } .reports-actions .ant-btn { flex:1; } }
-        @media print { body * { visibility:hidden !important; } .reports-table-card, .reports-table-card * { visibility:visible !important; } .reports-table-card { position:absolute !important; inset:0 !important; width:100% !important; border:0 !important; } .reports-table-card .ant-table-pagination, .reports-toolbar, .reports-summary, .reports-footnote, .ant-layout-sider { display:none !important; } }
+        @media print { body * { visibility:hidden !important; } .reports-table-card, .reports-table-card * { visibility:visible !important; } .reports-table-card { position:absolute !important; inset:0 !important; width:100% !important; border:0 !important; } .reports-table-card .ant-table-pagination, .reports-toolbar, .reports-footnote, .ant-layout-sider { display:none !important; } }
       `}</style>
     </AppShell>
   );
