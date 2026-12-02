@@ -338,10 +338,17 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           </div>
           <div className="plan-detail-page-actions">
             <Space wrap>
-              {mode === "manager" && isDraft && canEdit ? (
-                <Button type="primary" icon={<EditOutlined />} onClick={() => { setEditing(true); setAddObjectiveRequest((value) => value + 1); }}>
-                  {t("Add objective", "إضافة هدف")}
-                </Button>
+              {mode === "manager" && isDraft && canEdit && !editing ? (
+                <Space wrap>
+                  <Button type="primary" icon={<EditOutlined />} onClick={() => { setEditing(true); setAddObjectiveRequest((value) => value + 1); }}>{t("Add objective", "إضافة هدف")}</Button>
+                  <Button icon={<EditOutlined />} onClick={() => setEditing(true)}>{t("Edit objective", "تعديل الأهداف")}</Button>
+                </Space>
+              ) : null}
+              {mode === "manager" && editing && canEditContent ? (
+                <Space wrap>
+                  <Button onClick={() => setEditing(false)}>{t("Cancel", "إلغاء")}</Button>
+                  <Button type="primary" htmlType="submit" form="plan-content-editor-form" loading={save.isPending}>{t("Save draft", "حفظ المسودة")}</Button>
+                </Space>
               ) : null}
               <WorkflowActions plan={editing ? { ...plan, allowed_actions: (plan.allowed_actions || []).filter((action: string) => !["submit", "submit_plan"].includes(action)) } : plan} ar={ar} onAction={(action) => { setPendingAction(action); setActionDialog(true); }} />
             </Space>
