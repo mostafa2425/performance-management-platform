@@ -679,7 +679,6 @@
 /* Objective workspace — neutral headers improve scanability and hierarchy */
 .plan-detail-workspace .plan-detail-objectives-collapse > .ant-collapse-item {
   border: 0;
-  margin-bottom: 10px;
 }
 .plan-detail-workspace .plan-detail-objectives-collapse > .ant-collapse-item > .ant-collapse-header {
   background: #f1f3f6;
