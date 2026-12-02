@@ -83,6 +83,8 @@ export function OptionsMultiSelect({
       onChange={onChange}
       options={selectableOptions}
       disabled={disabled}
+      loading={loading}
+      placeholder={placeholder}
       allowClear
       showSearch={{
         filterOption: remoteSearch ? false : filterOption,
