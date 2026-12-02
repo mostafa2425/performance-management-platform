@@ -180,11 +180,14 @@ button {
   cursor: pointer;
 }
 .nav-group-chevron {
+  flex: 0 0 auto;
   margin-inline-start: auto;
-  color: #8294ae;
-  font-size: 17px;
-  line-height: 1;
-  transition: transform 0.18s ease;
+  color: #8fa2bd;
+  transition: color 0.18s ease, transform 0.22s ease;
+}
+.nav-group-trigger:hover .nav-group-chevron,
+.nav-group-trigger.active .nav-group-chevron {
+  color: #dce8f7;
 }
 .nav-group-chevron.is-expanded {
   transform: rotate(180deg);
