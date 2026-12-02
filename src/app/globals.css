@@ -11103,3 +11103,21 @@ textarea.ant-input {
     padding: 13px !important;
   }
 }
+
+
+/* Performance-cycle multi-select controls — consistent 42px field height */
+.cycle-scope-multi-select.ant-select {
+  min-height: 42px;
+}
+.cycle-scope-multi-select.ant-select .ant-select-selector {
+  min-height: 42px !important;
+  align-items: center;
+  padding-block: 4px !important;
+}
+.cycle-scope-multi-select.ant-select-multiple .ant-select-selection-overflow {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.cycle-scope-multi-select.ant-select-multiple .ant-select-selection-overflow-item {
+  flex: 0 0 auto;
+}
