@@ -680,8 +680,8 @@
 .plan-detail-workspace .plan-detail-objectives-collapse > .ant-collapse-item {
   border: 0;
 }
-.plan-detail-workspace .plan-detail-objectives-collapse > .ant-collapse-item > .ant-collapse-header {
-  background: #f1f3f6;
+ .plan-detail-workspace .plan-detail-objectives-collapse > .ant-collapse-item > .ant-collapse-header {
+  background: #fff;
   border: 1px solid #e2e6ec;
   border-radius: 10px;
   color: #263445;
@@ -714,4 +714,12 @@
   .plan-detail-workspace .plan-detail-page-actions { width: 100%; }
   .plan-detail-workspace .plan-detail-page-actions .ant-space { width: 100%; }
   .plan-detail-workspace .plan-detail-page-actions .ant-btn { flex: 1 1 auto; }
+}
+
+
+/* Objective category — neutral gray tag, distinct from status and KPI tags. */
+.plan-detail-workspace .objective-category-tag {
+  color: #4b5563;
+  background: #f3f4f6;
+  border-color: #d1d5db;
 }
