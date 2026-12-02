@@ -352,6 +352,7 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
                   },
                   {
                     title: t("Employee", "الموظف"),
+                    width: 180,
                     ellipsis: true,
                     render: (_: unknown, r: Plan) => (
                       <Typography.Text style={{ color: "#000", fontWeight: 500 }}>
