@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Alert, Card, Empty, List, Skeleton } from "antd";
+import { Alert, Card, Empty, Listy, Skeleton } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import { adminApi } from "@/lib/api/endpoints";
 import { queryKeys } from "@/lib/api/query-hooks";
@@ -56,29 +56,38 @@ export function ApiNotificationTemplatesWorkspace() {
       ) : (
         <div className="template-layout">
           <Card className="template-index" title={ar ? "القوالب" : "Templates"}>
-            <List
-              dataSource={templates}
-              renderItem={(item) => (
-                <List.Item
+            <Listy
+              items={templates}
+              rowKey="code"
+              itemRender={(item) => (
+                <button
+                  type="button"
                   onClick={() => setSelected(item.code)}
+                  aria-pressed={activeCode === item.code}
                   style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    width: "100%",
+                    gap: 4,
+                    padding: 12,
+                    border: 0,
+                    borderRadius: 8,
+                    textAlign: "start",
                     cursor: "pointer",
                     background:
                       activeCode === item.code
                         ? "rgba(22,51,102,.06)"
-                        : undefined,
-                    padding: 12,
+                        : "transparent",
                   }}
                 >
-                  <List.Item.Meta
-                    title={
-                      <span>
-                        {item.code} · {displayName(item)}
-                      </span>
-                    }
-                    description={item.recipient}
-                  />
-                </List.Item>
+                  <span style={{ fontWeight: 600 }}>
+                    {item.code} · {displayName(item)}
+                  </span>
+                  <span style={{ color: "var(--ant-color-text-secondary)", fontSize: 12 }}>
+                    {item.recipient}
+                  </span>
+                </button>
               )}
             />
           </Card>
