@@ -248,7 +248,7 @@ export default function ApiEmployeesWorkspace() {
           <Col xs={24} md={8}>
             <Input allowClear value={emailSearch} onChange={(e) => setEmailSearch(e.target.value)} placeholder={t("Search by email", "بحث بالبريد الإلكتروني")} />
           </Col>
-          <Col xs={24} md={8}>
+          <Col xs={12} md={4}>
             <Input allowClear value={codeSearch} onChange={(e) => setCodeSearch(e.target.value)} placeholder={t("Search by employee code", "بحث بالرقم الوظيفي")} />
           </Col>
           <Col xs={12} md={4}>
