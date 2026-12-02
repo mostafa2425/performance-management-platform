@@ -317,7 +317,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     <AppShell
       role={mode}
     >
-      <div className="plan-detail-workspace" style={{ width: "100%", maxWidth: "100%", marginInline: "auto" }}>
+      <div className={`plan-detail-workspace${mode === "employee" ? " employee-plan-detail" : ""}`} style={{ width: "100%", maxWidth: "100%", marginInline: "auto" }}>
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <div className="plan-detail-page-toolbar">
           <div className="plan-detail-page-heading">
