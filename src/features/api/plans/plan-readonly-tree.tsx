@@ -30,8 +30,10 @@ function formatKpiTarget(target: unknown) {
 }
 
 function scoreLabel(score: unknown) {
-  if (typeof score !== "number" || !Number.isFinite(score)) return null;
-  return score <= 100 ? score : score / 100;
+  if (score === null || score === undefined || score === "") return null;
+  const numericScore = Number(score);
+  if (!Number.isFinite(numericScore)) return null;
+  return numericScore <= 100 ? numericScore : numericScore / 100;
 }
 
 export function PlanReadonlyTree({
@@ -116,18 +118,31 @@ export function PlanReadonlyTree({
                           <Typography.Text type="secondary">{t("Direction", "اتجاه الاحتساب")}</Typography.Text>
                           <div>{kpi.direction === "lower" ? t("Lower is better", "الأقل أفضل") : t("Higher is better", "الأعلى أفضل")}</div>
                         </Col>
-                        {smartScore !== null ? (
-                          <Col xs={12}>
-                            <Typography.Text type="secondary">{t("SMART Score", "درجة SMART")}</Typography.Text>
-                            <div><Tag color={smartScore >= 70 ? "success" : "warning"}>{smartScore.toFixed(0)}%</Tag></div>
-                          </Col>
-                        ) : null}
+                        <Col xs={24}>
+                          <div className="plan-smart-score">
+                            <div className="plan-smart-score-heading">
+                              <Typography.Text strong>{t("SMART Score", "درجة SMART")}</Typography.Text>
+                              {smartScore !== null ? (
+                                <Tag color={smartScore >= 70 ? "success" : "warning"}>{smartScore.toFixed(0)}%</Tag>
+                              ) : (
+                                <Tag color="default">{t("Not available", "غير متاح")}</Tag>
+                              )}
+                            </div>
+                            {smartScore !== null ? (
+                              <>
+                                <Progress percent={Math.max(0, Math.min(100, smartScore))} size="small" status={smartScore >= 70 ? "success" : "normal"} />
+                                <Typography.Text type="secondary" className="plan-smart-score-hint">
+                                  {t("A score of 70% or higher is required for plan submission.", "يلزم الحصول على 70% أو أكثر لإرسال الخطة.")}
+                                </Typography.Text>
+                              </>
+                            ) : (
+                              <Typography.Text type="secondary" className="plan-smart-score-hint">
+                                {t("The SMART score has not been provided by the current plan data.", "لم يتم توفير درجة SMART ضمن بيانات الخطة الحالية.")}
+                              </Typography.Text>
+                            )}
+                          </div>
+                        </Col>
                       </Row>
-                      {smartScore !== null ? (
-                        <div style={{ marginTop: 12 }}>
-                          <Progress percent={Math.max(0, Math.min(100, smartScore))} size="small" />
-                        </div>
-                      ) : null}
                       <CommentList ar={ar} comments={commentsForTarget(openComments || null, "kpi", kpi.id)} />
                     </Card>
                   </Col>
@@ -138,33 +153,27 @@ export function PlanReadonlyTree({
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("No KPIs under this objective.", "لا توجد مؤشرات أداء لهذا الهدف.")} />
           )}
           {showRatingScale ? (
-            <Collapse
+            <Card
+              className="plan-rating-scale-card"
               size="small"
-              defaultActiveKey={["rating-scale"]}
-              items={[
-                {
-                  key: "rating-scale",
-                  label: t("Performance rating scale (1–5)", "مقياس تقييم الأداء (1–5)"),
-                  children: (
-                    <div className="plan-rating-scale">
-                      {[
-                        { level: 1, en: "Below Expectations", ar: "أقل من التوقعات", range: "0–64%" },
-                        { level: 2, en: "Partially Meets", ar: "يلبي التوقعات جزئياً", range: "65–74%" },
-                        { level: 3, en: "Meets Expectations", ar: "يلبي التوقعات", range: "75–89%" },
-                        { level: 4, en: "Exceeds", ar: "يفوق التوقعات", range: "90–95%" },
-                        { level: 5, en: "Outstanding", ar: "متميز", range: "96–100%+" },
-                      ].map((item) => (
-                        <div className="plan-rating-scale-row" key={item.level}>
-                          <Tag color="blue">{item.level}</Tag>
-                          <Typography.Text strong>{ar ? item.ar : item.en}</Typography.Text>
-                          <Typography.Text type="secondary">{item.range}</Typography.Text>
-                        </div>
-                      ))}
-                    </div>
-                  ),
-                },
-              ]}
-            />
+              title={t("Performance rating scale (1–5)", "مقياس تقييم الأداء (1–5)")}
+            >
+              <div className="plan-rating-scale">
+                {[
+                  { level: 1, en: "Below Expectations", ar: "أقل من التوقعات", range: "0–64%" },
+                  { level: 2, en: "Partially Meets", ar: "يلبي التوقعات جزئياً", range: "65–74%" },
+                  { level: 3, en: "Meets Expectations", ar: "يلبي التوقعات", range: "75–89%" },
+                  { level: 4, en: "Exceeds", ar: "يفوق التوقعات", range: "90–95%" },
+                  { level: 5, en: "Outstanding", ar: "متميز", range: "96–100%+" },
+                ].map((item) => (
+                  <div className="plan-rating-scale-row" key={item.level}>
+                    <Tag color="blue">{item.level}</Tag>
+                    <Typography.Text strong>{ar ? item.ar : item.en}</Typography.Text>
+                    <Typography.Text type="secondary">{item.range}</Typography.Text>
+                  </div>
+                ))}
+              </div>
+            </Card>
           ) : null}
         </Space>
       ),
@@ -205,6 +214,29 @@ export function PlanReadonlyTree({
         </Col>
       </Row>
 
+      {showRatingScale ? (
+            <Card
+              className="plan-rating-scale-card"
+              size="small"
+              title={t("Performance rating scale (1–5)", "مقياس تقييم الأداء (1–5)")}
+            >
+              <div className="plan-rating-scale">
+                {[
+                  { level: 1, en: "Below Expectations", ar: "أقل من التوقعات", range: "0–64%" },
+                  { level: 2, en: "Partially Meets", ar: "يلبي التوقعات جزئياً", range: "65–74%" },
+                  { level: 3, en: "Meets Expectations", ar: "يلبي التوقعات", range: "75–89%" },
+                  { level: 4, en: "Exceeds", ar: "يفوق التوقعات", range: "90–95%" },
+                  { level: 5, en: "Outstanding", ar: "متميز", range: "96–100%+" },
+                ].map((item) => (
+                  <div className="plan-rating-scale-row" key={item.level}>
+                    <Tag color="blue">{item.level}</Tag>
+                    <Typography.Text strong>{ar ? item.ar : item.en}</Typography.Text>
+                    <Typography.Text type="secondary">{item.range}</Typography.Text>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ) : null}
       <Typography.Text type="secondary">
         {t("Expand an objective to review its KPI cards and details.", "افتح الهدف لمراجعة بطاقات مؤشرات الأداء وتفاصيلها.")}
       </Typography.Text>
