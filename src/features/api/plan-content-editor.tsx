@@ -216,6 +216,10 @@ export function PlanContentEditor({
   }, [measurementTypes, objectiveForm]);
 
   useEffect(() => {
+    form.setFieldsValue({ objectives: initialObjectives || [] });
+  }, [form]);
+
+  useEffect(() => {
     if (addObjectiveRequest > 0) openObjectiveModal();
   }, [addObjectiveRequest, openObjectiveModal]);
 
@@ -283,6 +287,7 @@ export function PlanContentEditor({
                       label: (
                         <Space wrap size={8}>
                           <Typography.Text strong>{`${t("Objective", "الهدف")} ${field.name + 1}`}</Typography.Text>
+                          {objectiveId ? <Tag color="geekblue">{t("KPI editing", "تعديل المؤشرات")}</Tag> : <Tag color="success">{t("New", "جديد")}</Tag>}
                           {categoryLabel ? <Tag>{categoryLabel}</Tag> : null}
                           <Tag color="cyan">{kpiCount} {t("KPIs", "مؤشرات")}</Tag>
                         </Space>
@@ -310,6 +315,7 @@ export function PlanContentEditor({
                           <Form.Item
                             name={[field.name, "category_id"]}
                             label={t("Category", "التصنيف")}
+                            disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))}
                             rules={[{ required: true, message: t("Category is required", "التصنيف مطلوب") }]}
                           >
                             <Select
@@ -325,6 +331,7 @@ export function PlanContentEditor({
                           <Form.Item
                             name={[field.name, "text"]}
                             label={t("Objective text", "نص الهدف")}
+                            disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))}
                             rules={[{ required: true, message: t("Objective text is required", "نص الهدف مطلوب") }]}
                           >
                             <Input.TextArea rows={2} placeholder={t("Describe the objective", "اكتب وصف الهدف")} />
