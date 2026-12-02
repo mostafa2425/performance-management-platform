@@ -76,7 +76,7 @@ export default function AdminUsersWorkspace() {
   });
 
   const grantMutation = useMutation({
-    mutationFn: (id: string | number) => adminApi.grantAdmin(id as number),
+    mutationFn: (id: string | number) => adminApi.grantAdmin(id),
     onSuccess: async () => {
       msg.success(ar ? "تم منح صلاحية المسؤول بنجاح" : "Admin access granted successfully");
       await queryClient.invalidateQueries({ queryKey: ["admin", "admins"] });
@@ -84,7 +84,7 @@ export default function AdminUsersWorkspace() {
     onError: (error: Error) => msg.error(error.message || (ar ? "تعذر منح الصلاحية" : "Could not grant admin access")),
   });
   const revokeMutation = useMutation({
-    mutationFn: (id: string | number) => adminApi.revokeAdmin(id as number),
+    mutationFn: (id: string | number) => adminApi.revokeAdmin(id),
     onSuccess: async () => {
       msg.success(ar ? "تم إلغاء صلاحية المسؤول بنجاح" : "Admin access revoked successfully");
       await queryClient.invalidateQueries({ queryKey: ["admin", "admins"] });
@@ -223,7 +223,7 @@ export default function AdminUsersWorkspace() {
                   title: t("Actions", "الإجراءات"),
                   key: "actions",
                   width: 190,
-                  align: "end",
+                  align: "right",
                   render: (_: unknown, record: AdminUser) => {
                     const isSelf = String(currentUser?.id) === String(record.id);
                     const cannotRevokeSelf = record.isAdmin && isSelf;
