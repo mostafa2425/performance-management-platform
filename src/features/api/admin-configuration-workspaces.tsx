@@ -283,11 +283,8 @@ export function ApiPerformancePolicyWorkspace(){
       const sizeLevels=Array.isArray(size.levels)?size.levels:[];
       return {key:`team-size-${teamSize}-${sizeIndex}`,label:<div className="policy-preview-collapse-label"><Typography.Text strong>{t("Team size","حجم الفريق")} {teamSize}</Typography.Text><Tag>{t("{count} rating levels","{count} مستويات تقدير").replace("{count}",String(sizeLevels.length))}</Tag></div>,children:<div className="policy-preview-level-list">{sizeLevels.map((item:any,itemIndex:number)=>{
        const min=Math.max(0,Number(item.min)||0);const max=Math.max(min,Number(item.max)||0);
-       const minPercent=teamSize?Math.min(100,(min/teamSize)*100):0;const maxPercent=teamSize?Math.min(100,(max/teamSize)*100):0;
        return <div className="policy-preview-level" key={`team-${teamSize}-level-${item.level??itemIndex}`}>
         <div className="policy-preview-level-top"><div className="policy-preview-level-name"><span className="policy-preview-level-number">{item.level??itemIndex+1}</span><Typography.Text strong>{getRatingLabel(item.level??itemIndex+1)}</Typography.Text></div><Typography.Text className="policy-preview-range" strong>{min}–{max} <Typography.Text type="secondary">{t("employees","موظف")}</Typography.Text></Typography.Text></div>
-        <div className="policy-preview-range-track"><Progress percent={maxPercent} success={{percent:minPercent}} showInfo={false} size={6}/></div>
-        <div className="policy-preview-percent"><Typography.Text type="secondary">{minPercent.toFixed(0)}% – {maxPercent.toFixed(0)}%</Typography.Text></div>
        </div>;
       })}</div>};
      })}/>:<Alert type="info" showIcon title={t("Preview generated","تم إنشاء المعاينة")} description={t("The preview service did not return any team-size scenarios.","لم تُرجع خدمة المعاينة أي سيناريوهات لأحجام الفرق.")}/>}
