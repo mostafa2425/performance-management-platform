@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Card, Col, Input, Row, Select, Space, Statistic, Table, Tag, Typography } from "antd";
 import { DownloadOutlined, FilePdfOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
-import { useLocale } from "next-intl";
+import { useLocale } from "next-intl";\nimport { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { cyclesApi, employeesApi, plansApi, resultsApi } from "@/lib/api/endpoints";
 
@@ -26,7 +26,7 @@ function valueText(value: any): string {
   if (typeof value === "object") return String(value.name ?? value.full_name ?? value.label ?? value.key ?? "—");
   return String(value);
 }
-function csvCell(value: any) {
+function statusTag(value: any) {\n  const key = String(value?.key ?? value ?? "").toLowerCase();\n  const color = /approved|complete|finalized|active|published|success/.test(key) ? "success" : /pending|review|progress/.test(key) ? "processing" : /return|reject|fail|inactive|draft/.test(key) ? "warning" : "default";\n  return <Tag color={color}>{statusText(value)}</Tag>;\n}\nfunction stageTag(value: any) {\n  return <Tag color="blue">{valueText(value).replaceAll("_", " ")}</Tag>;\n}\nfunction csvCell(value: any) {
   const text = valueText(value).replace(/"/g, '""');
   return `"${text}"`;
 }
@@ -54,11 +54,11 @@ const reportConfig: Record<ReportKey, { en: string; ar: string; description: str
   employees: {
     en: "Employees Report", ar: "تقرير الموظفين", description: "Employee directory and organization details.", arDescription: "بيانات الموظفين وتفاصيلهم التنظيمية.",
     columns: [
-      { title: "Employee", dataIndex: "full_name", render: (_, r) => valueText(r.full_name ?? r.name ?? r.employee?.full_name) },
-      { title: "Email", dataIndex: "email", render: (_, r) => valueText(r.email ?? r.employee?.email) },
+      { title: "Employee", dataIndex: "full_name", render: (_, r) => <Typography.Text strong>{valueText(r.full_name ?? r.name ?? r.employee?.full_name)}</Typography.Text> },
+      { title: "Email", dataIndex: "email", render: (_, r) => <Typography.Text type="secondary">{valueText(r.email ?? r.employee?.email)}</Typography.Text> },
       { title: "Department", dataIndex: "department", render: (_, r) => valueText(r.department?.name ?? r.department ?? r.business_unit?.name) },
       { title: "Job Title", dataIndex: "job_title", render: (_, r) => valueText(r.job_title?.name ?? r.job_title ?? r.position?.name) },
-      { title: "Status", dataIndex: "status", render: (v) => statusText(v) },
+      { title: "Status", dataIndex: "status", render: (v) => statusTag(v) },
     ],
   },
   cycles: {
@@ -69,7 +69,7 @@ const reportConfig: Record<ReportKey, { en: string; ar: string; description: str
       { title: "Start Date", dataIndex: "start_date", render: (v) => valueText(v) },
       { title: "End Date", dataIndex: "end_date", render: (v) => valueText(v) },
       { title: "Stage", dataIndex: "current_stage", render: (v) => valueText(v) },
-      { title: "Status", dataIndex: "status", render: (v) => statusText(v) },
+      { title: "Status", dataIndex: "status", render: (v) => statusTag(v) },
     ],
   },
   plans: {
@@ -78,7 +78,7 @@ const reportConfig: Record<ReportKey, { en: string; ar: string; description: str
       { title: "Employee", dataIndex: "employee", render: (_, r) => valueText(r.employee?.full_name ?? r.employee?.name ?? r.employee_name) },
       { title: "Cycle", dataIndex: "cycle", render: (_, r) => valueText(r.cycle?.name ?? r.cycle_name) },
       { title: "Plan ID", dataIndex: "id", render: (v) => valueText(v) },
-      { title: "Status", dataIndex: "status", render: (v) => statusText(v) },
+      { title: "Status", dataIndex: "status", render: (v) => statusTag(v) },
       { title: "Updated", dataIndex: "updated_at", render: (v) => valueText(v) },
     ],
   },
@@ -87,7 +87,7 @@ const reportConfig: Record<ReportKey, { en: string; ar: string; description: str
     columns: [
       { title: "Employee", dataIndex: "employee", render: (_, r) => valueText(r.employee?.full_name ?? r.employee?.name ?? r.employee_name) },
       { title: "Cycle", dataIndex: "cycle", render: (_, r) => valueText(r.cycle?.name ?? r.cycle_name) },
-      { title: "Final Rating", dataIndex: "final_rating", render: (_, r) => valueText(r.final_rating ?? r.rating?.label ?? r.rating) },
+      { title: "Final Rating", dataIndex: "final_rating", render: (_, r) => <Tag color="geekblue">{valueText(r.final_rating ?? r.rating?.label ?? r.rating)}</Tag> },
       { title: "Finalized At", dataIndex: "finalized_at", render: (v) => valueText(v) },
       { title: "Status", dataIndex: "status", render: (v) => statusText(v) },
     ],
@@ -155,7 +155,7 @@ export function AdminReportsWorkspace() {
     <AppShell role="admin" title={ar ? "التقارير والتحليلات" : "Reports & Analytics"} subtitle={ar ? "تقارير مباشرة من بيانات المنصة الحالية" : "Live reports built from the platform's available data"}>
       <div className="reports-workspace" dir={ar ? "rtl" : "ltr"}>
         <div className="reports-toolbar">
-          <Select value={report} onChange={(v) => { setReport(v); setSearch(""); setCycleFilter(undefined); }} options={(Object.keys(reportConfig) as ReportKey[]).map((key) => ({ value: key, label: ar ? reportConfig[key].ar : reportConfig[key].en }))} style={{ minWidth: 220 }} />
+          <Select value={report} onChange={(v) => { setReport(v); setSearch(""); setCycleFilter(undefined); router.replace(`/${locale}/admin/reports?type=${v}`); }} options={(Object.keys(reportConfig) as ReportKey[]).map((key) => ({ value: key, label: ar ? reportConfig[key].ar : reportConfig[key].en }))} style={{ minWidth: 220 }} />
           <Input allowClear prefix={<SearchOutlined />} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={ar ? "ابحث في التقرير..." : "Search report..."} />
           {(report === "plans" || report === "results") && <Select allowClear showSearch optionFilterProp="label" value={cycleFilter} onChange={setCycleFilter} options={cycleOptions} placeholder={ar ? "كل الدورات" : "All cycles"} style={{ minWidth: 190 }} />}
           <Space className="reports-actions">
@@ -169,8 +169,8 @@ export function AdminReportsWorkspace() {
         {currentQuery.isError && <Alert type="error" showIcon message={ar ? "تعذر تحميل بيانات التقرير" : "Could not load report data"} description={ar ? "نعرض بيانات تجريبية مؤقتًا. تحقق من اتصال الـ API ثم أعد المحاولة." : "Temporary sample data is shown. Check the API connection and retry."} />}
         <Row gutter={[12, 12]} className="reports-summary">
           <Col xs={12} md={8}><Card><Statistic title={ar ? "عدد السجلات" : "Total records"} value={filteredRows.length} /></Card></Col>
-          <Col xs={12} md={8}><Card><Statistic title={ar ? "مصدر البيانات" : "Data source"} value={usingSample ? (ar ? "تجريبي" : "Sample") : (ar ? "API" : "Live API")} valueStyle={{ fontSize: 20 }} /></Card></Col>
-          <Col xs={24} md={8}><Card><Statistic title={ar ? "نوع التقرير" : "Report"} value={title} valueStyle={{ fontSize: 18 }} /></Card></Col>
+          <Col xs={12} md={8}><Card><Statistic title={ar ? "مصدر البيانات" : "Data source"} value={usingSample ? (ar ? "تجريبي" : "Sample") : (ar ? "API" : "Live API")} styles={{ content: { fontSize: 20, fontWeight: 600 } }} /></Card></Col>
+          <Col xs={24} md={8}><Card><Statistic title={ar ? "نوع التقرير" : "Report"} value={title} styles={{ content: { fontSize: 18, fontWeight: 600 } }} /></Card></Col>
         </Row>
         <Card className="reports-table-card" title={<div><Typography.Title level={4} style={{ margin: 0 }}>{title}</Typography.Title><Typography.Text type="secondary">{ar ? config.arDescription : config.description}</Typography.Text></div>} extra={<Tag color={usingSample ? "warning" : "success"}>{usingSample ? (ar ? "بيانات تجريبية" : "Sample data") : (ar ? "بيانات فعلية" : "Live data")}</Tag>}>
           <Table rowKey={(row, index) => String(row.id ?? row.employee_id ?? index)} columns={columns as any} dataSource={filteredRows} loading={currentQuery.isLoading} scroll={{ x: 850 }} pagination={{ pageSize: 10, showSizeChanger: true, hideOnSinglePage: true, showTotal: (total) => ar ? `${total} سجل` : `${total} records` }} locale={{ emptyText: ar ? "لا توجد بيانات" : "No data available" }} />
