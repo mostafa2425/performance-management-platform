@@ -288,7 +288,7 @@ export function ApiPerformancePolicyWorkspace(){
         const minPercent=teamSize?Math.min(100,(min/teamSize)*100):0;const maxPercent=teamSize?Math.min(100,(max/teamSize)*100):0;
         return <div className="policy-preview-level" key={`team-${teamSize}-level-${item.level??itemIndex}`}>
          <div className="policy-preview-level-top"><div className="policy-preview-level-name"><span className="policy-preview-level-number">{item.level??itemIndex+1}</span><Typography.Text strong>{getRatingLabel(item.level??itemIndex+1)}</Typography.Text></div><Typography.Text className="policy-preview-range" strong>{min}–{max} <Typography.Text type="secondary">{t("employees","موظف")}</Typography.Text></Typography.Text></div>
-         <div className="policy-preview-range-track"><Progress percent={maxPercent} success={{percent:minPercent}} showInfo={false} strokeWidth={8}/></div>
+         <div className="policy-preview-range-track"><Progress percent={maxPercent} success={{percent:minPercent}} showInfo={false} size={8}/></div>
          <div className="policy-preview-percent"><Typography.Text type="secondary">{minPercent.toFixed(0)}% – {maxPercent.toFixed(0)}%</Typography.Text></div>
         </div>;
        })}</div>
