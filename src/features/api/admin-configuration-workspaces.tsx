@@ -391,7 +391,7 @@ export function ApiCompetencyTemplateWorkspace(){
  const groupsCount=(r:any)=>(r.groups||[]).length;
  const competenciesCount=(r:any)=>(r.groups||[]).reduce((total:number,g:any)=>total+(g.competencies||[]).length,0);
  const columns=[
-  {title:t("Template","القالب"),render:(_:any,r:any)=><Space orientation="vertical" size={0}><Typography.Text strong>{r.name?.[ar?"ar":"en"]||r.name?.en||r.name?.ar||"—"}</Typography.Text><Typography.Text type="secondary" className="admin-template-key">{r.lineage_key}</Typography.Text></Space>},
+  {title:t("Template","القالب"),render:(_:any,r:any)=><Space orientation="vertical" size={0}><Typography.Text strong>{r.name?.[ar?"ar":"en"]||r.name?.en||r.name?.ar||"—"}</Typography.Text></Space>},
   {title:t("Version","الإصدار"),dataIndex:"version",width:95,render:(v:any)=><Typography.Text strong>{v??"—"}</Typography.Text>},
   {title:t("Groups","المجموعات"),width:100,render:(_:any,r:any)=>groupsCount(r)},
   {title:t("Competencies","الكفاءات"),width:115,render:(_:any,r:any)=>competenciesCount(r)},
