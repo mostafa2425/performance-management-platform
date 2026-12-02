@@ -232,7 +232,7 @@ export default function AdminUsersWorkspace() {
         okButtonProps={{ danger: true, loading: revokeMutation.isPending, style: { height: 42, boxShadow: "none" } }}
         cancelButtonProps={{ disabled: revokeMutation.isPending, style: { height: 42, boxShadow: "none" } }}
         closable={!revokeMutation.isPending}
-        maskClosable={!revokeMutation.isPending}
+        mask={{ closable: !revokeMutation.isPending }}
         destroyOnHidden
       >
         {revokeTarget
