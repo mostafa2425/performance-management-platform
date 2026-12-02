@@ -118,30 +118,20 @@ export function PlanReadonlyTree({
                           <Typography.Text type="secondary">{t("Direction", "اتجاه الاحتساب")}</Typography.Text>
                           <div>{kpi.direction === "lower" ? t("Lower is better", "الأقل أفضل") : t("Higher is better", "الأعلى أفضل")}</div>
                         </Col>
-                        <Col xs={24}>
-                          <div className="plan-smart-score">
-                            <div className="plan-smart-score-heading">
-                              <Typography.Text strong>{t("SMART Score", "درجة SMART")}</Typography.Text>
-                              {smartScore !== null ? (
+                        {smartScore !== null ? (
+                          <Col xs={24}>
+                            <div className="plan-smart-score">
+                              <div className="plan-smart-score-heading">
+                                <Typography.Text strong>{t("SMART Score", "درجة SMART")}</Typography.Text>
                                 <Tag color={smartScore >= 70 ? "success" : "warning"}>{smartScore.toFixed(0)}%</Tag>
-                              ) : (
-                                <Tag color="default">{t("Not available", "غير متاح")}</Tag>
-                              )}
-                            </div>
-                            {smartScore !== null ? (
-                              <>
-                                <Progress percent={Math.max(0, Math.min(100, smartScore))} size="small" status={smartScore >= 70 ? "success" : "normal"} />
-                                <Typography.Text type="secondary" className="plan-smart-score-hint">
-                                  {t("A score of 70% or higher is required for plan submission.", "يلزم الحصول على 70% أو أكثر لإرسال الخطة.")}
-                                </Typography.Text>
-                              </>
-                            ) : (
+                              </div>
+                              <Progress percent={Math.max(0, Math.min(100, smartScore))} size="small" status={smartScore >= 70 ? "success" : "normal"} />
                               <Typography.Text type="secondary" className="plan-smart-score-hint">
-                                {t("The SMART score has not been provided by the current plan data.", "لم يتم توفير درجة SMART ضمن بيانات الخطة الحالية.")}
+                                {t("A score of 70% or higher is required for plan submission.", "يلزم الحصول على 70% أو أكثر لإرسال الخطة.")}
                               </Typography.Text>
-                            )}
-                          </div>
-                        </Col>
+                            </div>
+                          </Col>
+                        ) : null}
                       </Row>
                       <CommentList ar={ar} comments={commentsForTarget(openComments || null, "kpi", kpi.id)} />
                     </Card>
