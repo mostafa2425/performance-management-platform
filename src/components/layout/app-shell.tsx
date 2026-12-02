@@ -12,6 +12,10 @@ import {
   CalendarDays,
   ClipboardCheck,
   FileCheck2,
+  FileSpreadsheet,
+  CalendarRange,
+  ClipboardList,
+  ChartNoAxesCombined,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -63,7 +67,7 @@ const adminNavItems = [
   { key: "competencies", href: "/admin/competency-templates", icon: ClipboardCheck },
   { key: "configuration", href: "/admin/performance-configuration", icon: SlidersHorizontal },
   { key: "notification-templates", href: "/admin/notification-templates", icon: FileCheck2 },
-  { key: "reports", href: "/admin/reports", icon: FileCheck2 },
+  { key: "reports", href: "/admin/reports", icon: FileSpreadsheet },
 ];
 
 const SIDEBAR_COLLAPSED_KEY = "pmp.sidebar.collapsed";
@@ -86,7 +90,7 @@ export function AppShell({ children, title, subtitle, backHref, role }: Props) {
   const locale = useLocale();
   const t = useTranslations("Shell");
   const isAr = locale === "ar";
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);\n  const [reportsExpanded, setReportsExpanded] = useState(pathname.includes("/admin/reports"));
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return typeof window !== "undefined" && window.sessionStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
@@ -206,14 +210,34 @@ export function AppShell({ children, title, subtitle, backHref, role }: Props) {
           {navItems.map((item) => {
             const Icon = item.icon;
             const label = t(`nav.${activeRole}.${item.key}`);
+            if (item.key === "reports" && activeRole === "admin") {
+              const reportLinks = [
+                { key: "employees", href: "/admin/reports?type=employees", label: isAr ? "تقرير الموظفين" : "Employees Report", icon: Users },
+                { key: "cycles", href: "/admin/reports?type=cycles", label: isAr ? "دورات الأداء" : "Performance Cycles", icon: CalendarRange },
+                { key: "plans", href: "/admin/reports?type=plans", label: isAr ? "خطط الموظفين" : "Employee Plans", icon: ClipboardList },
+                { key: "results", href: "/admin/reports?type=results", label: isAr ? "نتائج الأداء" : "Performance Results", icon: ChartNoAxesCombined },
+              ];
+              const reportsActive = normalizedPathname.startsWith(`/${locale}/admin/reports`);
+              return (
+                <div className="nav-group" key="reports">
+                  <button type="button" className={`nav-link nav-group-trigger ${reportsActive ? "active" : ""}`} onClick={() => setReportsExpanded((value) => !value)} aria-expanded={reportsExpanded}>
+                    <Icon size={16} strokeWidth={2} className="nav-link-icon" aria-hidden />
+                    <span className="nav-link-label">{isAr ? "التقارير" : "Reports"}</span>
+                    <span className={`nav-group-chevron ${reportsExpanded ? "is-expanded" : ""}`}>⌄</span>
+                  </button>
+                  {reportsExpanded && <div className="nav-submenu">{reportLinks.map((link) => {
+                    const SubIcon = link.icon;
+                    const selected = typeof window !== "undefined" && window.location.search.includes(`type=${link.key}`);
+                    return <Link key={link.key} href={`/${locale}${link.href}`} onClick={() => setMobileOpen(false)} className={`nav-sublink ${reportsActive && selected ? "active" : ""}`}>
+                      <SubIcon size={14} strokeWidth={2} aria-hidden />
+                      <span>{link.label}</span>
+                    </Link>;
+                  })}</div>}
+                </div>
+              );
+            }
             return (
-              <Link
-                key={item.key}
-                href={`/${locale}${item.href}`}
-                onClick={() => setMobileOpen(false)}
-                className={`nav-link ${active === item.key ? "active" : ""}`}
-                title={label}
-              >
+              <Link key={item.key} href={`/${locale}${item.href}`} onClick={() => setMobileOpen(false)} className={`nav-link ${active === item.key ? "active" : ""}`} title={label}>
                 <Icon size={16} strokeWidth={2} className="nav-link-icon" aria-hidden />
                 <span className="nav-link-label">{label}</span>
               </Link>
