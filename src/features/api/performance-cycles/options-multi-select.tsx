@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Divider, Empty, Select, Skeleton, Space, Typography } from "antd";
+import { Button, Divider, Empty, Select, Skeleton, Space, Spin, Typography } from "antd";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
@@ -8,6 +8,7 @@ export type SelectOption = {
   value: string | number;
   label: string;
   description?: string;
+  disabled?: boolean;
 };
 
 type Props = {
@@ -19,6 +20,10 @@ type Props = {
   disabledValues?: Array<string | number>;
   placeholder?: string;
   emptyText?: string;
+  remoteSearch?: boolean;
+  onSearch?: (value: string) => void;
+  onPopupScroll?: (event: React.UIEvent<HTMLDivElement>) => void;
+  loadingMore?: boolean;
 };
 
 export function OptionsMultiSelect({
@@ -30,6 +35,10 @@ export function OptionsMultiSelect({
   disabledValues = [],
   placeholder,
   emptyText,
+  remoteSearch = false,
+  onSearch,
+  onPopupScroll,
+  loadingMore = false,
 }: Props) {
   const t = useTranslations("PerformanceCycles");
   const disabledSet = useMemo(() => new Set(disabledValues.map(String)), [disabledValues]);
@@ -38,7 +47,7 @@ export function OptionsMultiSelect({
     () =>
       options.map((opt) => ({
         ...opt,
-        disabled: disabledSet.has(String(opt.value)),
+        disabled: Boolean(opt.disabled) || disabledSet.has(String(opt.value)),
       })),
     [options, disabledSet],
   );
@@ -50,17 +59,20 @@ export function OptionsMultiSelect({
 
   const selectedCount = value.length;
   const totalSelectable = selectableValues.length;
+  const valueSet = useMemo(() => new Set(value.map(String)), [value]);
   const allSelected =
-    totalSelectable > 0 && selectableValues.every((v) => value.map(String).includes(String(v)));
+    totalSelectable > 0 && selectableValues.every((v) => valueSet.has(String(v)));
 
   const filterOption = (input: string, option?: SelectOption) => {
     const q = input.trim().toLowerCase();
     if (!q) return true;
-    return `${String(option?.label ?? "")} ${String((option as SelectOption | undefined)?.description ?? "")}`.toLowerCase().includes(q);
+    return `${String(option?.label ?? "")} ${String(option?.description ?? "")}`
+      .toLowerCase()
+      .includes(q);
   };
 
-  if (loading) {
-    return <Skeleton.Input active block className="cycle-scope-select-loading" style={{ height: 54 }} />;
+  if (loading && options.length === 0) {
+    return <Skeleton.Input active block className="cycle-scope-select-loading" style={{ height: 42 }} />;
   }
 
   return (
@@ -72,10 +84,14 @@ export function OptionsMultiSelect({
       options={selectableOptions}
       disabled={disabled}
       allowClear
-      showSearch
-      filterOption={filterOption}
-      optionFilterProp="label"
-      placeholder={placeholder}
+      showSearch={{
+        filterOption: remoteSearch ? false : filterOption,
+        optionFilterProp: "label",
+      }}
+      onSearch={onSearch}
+      onPopupScroll={onPopupScroll}
+      style={{ width: "100%", minHeight: 42 }}
+      popupClassName="cycle-scope-multi-select-popup"
       listHeight={280}
       virtual
       popupMatchSelectWidth
@@ -85,7 +101,9 @@ export function OptionsMultiSelect({
         <Typography.Text type="secondary">+{omitted.length}</Typography.Text>
       )}
       notFoundContent={
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText ?? t("scope.noOptions")} />
+        loading ? <Spin size="small" /> : (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText ?? t("scope.noOptions")} />
+        )
       }
       optionLabelProp="label"
       optionRender={(option) => (
@@ -133,6 +151,11 @@ export function OptionsMultiSelect({
           </div>
           <Divider style={{ margin: "4px 0 8px" }} />
           {menu}
+          {loadingMore ? (
+            <div style={{ display: "flex", justifyContent: "center", padding: "10px 0" }}>
+              <Spin size="small" />
+            </div>
+          ) : null}
         </>
       )}
     />
