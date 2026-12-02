@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Alert, Button, Input, Modal, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Input, Modal, Select, Space, Typography } from "antd";
 import { CheckCircleFilled } from "@ant-design/icons";
 import { resolveActionLabel } from "./plan-shared";
 
@@ -165,21 +165,6 @@ function PlanActionModalContent({
               </Typography.Text>
             </div>
           </div>
-          <Alert
-            type="warning"
-            showIcon
-            title={t("Please review before confirming", "يرجى المراجعة قبل التأكيد")}
-            description={t(
-              "Make sure the objectives, KPI targets and weights are correct. This is an official workflow action.",
-              "تأكد من صحة الأهداف ومستهدفات مؤشرات الأداء وأوزانها. هذا إجراء رسمي ضمن سير العمل.",
-            )}
-          />
-          {plan?.status ? (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-              <Typography.Text type="secondary">{t("Current plan status", "الحالة الحالية للخطة")}</Typography.Text>
-              <Tag color="processing">{typeof plan.status === "object" ? (ar ? plan.status.label || plan.status.key : plan.status.label || plan.status.key) : String(plan.status)}</Tag>
-            </div>
-          ) : null}
         </Space>
       ) : needsReturnComments ? (
         <Space orientation="vertical" size={12} style={{ width: "100%" }}>
