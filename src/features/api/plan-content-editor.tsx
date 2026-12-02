@@ -285,7 +285,7 @@ export function PlanContentEditor({
                         <Space wrap size={8}>
                           <Typography.Text strong>{`${t("Objective", "الهدف")} ${field.name + 1}`}</Typography.Text>
                           {objectiveId ? <Tag color="geekblue">{t("KPI editing", "تعديل المؤشرات")}</Tag> : <Tag color="success">{t("New", "جديد")}</Tag>}
-                          {categoryLabel ? <Tag>{categoryLabel}</Tag> : null}
+                          {categoryLabel ? <Tag className="objective-category-tag">{categoryLabel}</Tag> : null}
                           <Tag color="cyan">{kpiCount} {t("KPIs", "مؤشرات")}</Tag>
                           <Tag color={Math.abs(objectiveWeights[field.name] - 100) < 0.01 ? "success" : "warning"}>
                             {t("KPI weight", "وزن المؤشرات")}: {(objectiveWeights[field.name] || 0).toLocaleString(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 2 })}%
