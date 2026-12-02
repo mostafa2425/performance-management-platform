@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Card, Input, Select, Space, Table, Tag, Typography } from "antd";
 import { DownloadOutlined, FilePdfOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import { useLocale } from "next-intl";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { cyclesApi, employeesApi, plansApi, resultsApi } from "@/lib/api/endpoints";
 
@@ -106,7 +106,6 @@ const reportConfig: Record<ReportKey, { en: string; ar: string; description: str
 export function AdminReportsWorkspace() {
   const locale = useLocale();
   const ar = locale === "ar";
-  const router = useRouter();
   const searchParams = useSearchParams();
   const requestedReport = searchParams.get("type");
   const [report, setReport] = useState<ReportKey>(requestedReport && requestedReport in reportConfig ? requestedReport as ReportKey : "employees");
