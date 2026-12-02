@@ -218,7 +218,7 @@ export function PlanReadonlyTree({
       <Typography.Text type="secondary">
         {t("Expand an objective to review its KPI cards and details.", "افتح الهدف لمراجعة بطاقات مؤشرات الأداء وتفاصيلها.")}
       </Typography.Text>
-      <Collapse items={objectiveItems} />
+      <Collapse items={objectiveItems} defaultActiveKey={objectiveItems.map((item) => item.key)} />
     </Space>
   );
 }
