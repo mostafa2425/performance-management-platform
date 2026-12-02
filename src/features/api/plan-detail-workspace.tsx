@@ -487,6 +487,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                       openComments={plan.open_comments}
                       contentVisible={plan.content_visible !== false}
                       showRatingScale={mode === "manager" || mode === "employee"}
+                      showCategory={mode !== "employee"}
                     />
                   )}
                 </div>
