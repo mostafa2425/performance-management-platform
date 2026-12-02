@@ -305,6 +305,17 @@ button {
   justify-content: center;
   padding-inline: 0;
 }
+.sidebar-collapsed .nav-group {
+  gap: 0;
+}
+.sidebar-collapsed .nav-group-chevron,
+.sidebar-collapsed .nav-submenu {
+  display: none;
+}
+.sidebar-collapsed .nav-group-trigger {
+  width: 100%;
+  min-width: 0;
+}
 .sidebar-collapsed .sidebar-profile {
   justify-content: center;
   padding-inline: 0;
