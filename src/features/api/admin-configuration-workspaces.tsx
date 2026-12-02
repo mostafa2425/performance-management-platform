@@ -275,7 +275,7 @@ export function ApiPerformancePolicyWorkspace(){
      <Button type="primary" icon={<EditOutlined/>} onClick={()=>router.push("/admin/performance-configuration/edit")}>{t("Edit scoring policy","تعديل سياسة الاحتساب")}</Button>
     </Space>}>
      <Typography.Paragraph type="secondary">{t("Review score thresholds and the allowed minimum and maximum distribution for each rating level.","راجع حدود الدرجات ونسب التوزيع الدنيا والعليا المسموح بها لكل مستوى تقدير.")}</Typography.Paragraph>
-     <DataTable rowKey={(row:any)=>row.level} dataSource={levels} pagination={false} columns={[
+     <DataTable rowKey="_tableKey" dataSource={levels} pagination={false} columns={[
       {title:t("Level","المستوى"),dataIndex:"level",width:90,render:(value:any)=><Typography.Text strong>{value??"—"}</Typography.Text>},
       {title:t("Rating","التقدير"),render:(_:any,row:any)=>row.label?.[ar?"ar":"en"]||row.label?.en||row.label?.ar||"—"},
       {title:t("Score threshold","حد النتيجة"),render:(_:any,row:any)=>row.threshold_bp!=null?(row.threshold_bp/100)+"%":"—"},
@@ -284,7 +284,7 @@ export function ApiPerformancePolicyWorkspace(){
      ]}/>
     </Card>
     {preview&&<Card className="policy-preview-card" title={t("Bell Curve preview results","نتائج معاينة التوزيع")} extra={<Button type="text" onClick={()=>setPreview(null)}>{t("Clear preview","مسح المعاينة")}</Button>}>
-     {previewRows.length?<DataTable rowKey={(_:any,index?:number)=>String(index)} dataSource={previewRows} pagination={false} columns={previewColumns}/>:<Alert type="info" showIcon title={t("Preview generated","تم إنشاء المعاينة")} description={t("The preview service returned no tabular rows. Review the configured distribution ranges above.","أعادت خدمة المعاينة نتيجة دون صفوف جدولية. راجع نطاقات التوزيع المحددة أعلاه.")}/>}
+     {previewRows.length?<DataTable rowKey="_tableKey" dataSource={previewRows} pagination={false} columns={previewColumns}/>:<Alert type="info" showIcon title={t("Preview generated","تم إنشاء المعاينة")} description={t("The preview service returned no tabular rows. Review the configured distribution ranges above.","أعادت خدمة المعاينة نتيجة دون صفوف جدولية. راجع نطاقات التوزيع المحددة أعلاه.")}/>}
     </Card>}
    </>}
   </Space>
