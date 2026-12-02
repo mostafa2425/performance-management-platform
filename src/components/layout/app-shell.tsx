@@ -3,7 +3,7 @@
 import { AppButton } from "@/components/ui-antd-primitives";
 import { Select, Spin } from "antd";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Activity,
@@ -83,7 +83,7 @@ function initials(name?: string | null, fallback = "EM") {
 }
 
 export function AppShell({ children, title, subtitle, backHref, role }: Props) {
-  const pathname = usePathname();
+  const pathname = usePathname();\n  const searchParams = useSearchParams();
   const router = useRouter();
   const { logout, user, activeRole, availableRoles, setActiveRole, isReady, isAuthenticated } = useAuthSession();
   const { cycleId, activeCycleLabel, options: cycleOptions, cycles, setCycleId } = usePerformanceCycle();
@@ -227,7 +227,7 @@ export function AppShell({ children, title, subtitle, backHref, role }: Props) {
                   </button>
                   {reportsExpanded && <div className="nav-submenu">{reportLinks.map((link) => {
                     const SubIcon = link.icon;
-                    const selected = typeof window !== "undefined" && window.location.search.includes(`type=${link.key}`);
+                    const selected = searchParams.get("type") === link.key;
                     return <Link key={link.key} href={`/${locale}${link.href}`} onClick={() => setMobileOpen(false)} className={`nav-sublink ${reportsActive && selected ? "active" : ""}`}>
                       <SubIcon size={14} strokeWidth={2} aria-hidden />
                       <span>{link.label}</span>
