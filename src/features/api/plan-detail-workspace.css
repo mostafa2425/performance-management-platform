@@ -599,3 +599,55 @@
   .plan-readonly-tree .plan-rating-scale-row { grid-template-columns: 30px minmax(0, 1fr); }
   .plan-readonly-tree .plan-rating-scale-row .ant-typography:last-child { grid-column: 2; }
 }
+
+
+/* Employee plan details — use the full available workspace width */
+.plan-detail-workspace { width: 100%; max-width: 100%; }
+.plan-detail-workspace .plan-smart-score {
+  padding: 12px 14px;
+  border: 1px solid #dbe5f1;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.plan-detail-workspace .plan-smart-score-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.plan-detail-workspace .plan-smart-score-heading .ant-tag { margin: 0; }
+.plan-detail-workspace .plan-smart-score .ant-progress { margin: 0; }
+.plan-detail-workspace .plan-smart-score-hint {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.plan-detail-workspace .plan-rating-scale-card { width: 100%; }
+.plan-detail-workspace .plan-rating-scale-card > .ant-card-head { min-height: 46px; }
+.plan-detail-workspace .plan-rating-scale-card > .ant-card-body { padding: 12px 14px; }
+.plan-detail-workspace .plan-rating-scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.plan-detail-workspace .plan-rating-scale-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-content: center;
+  gap: 6px;
+  min-height: 58px;
+  padding: 9px;
+  border: 1px solid #e8edf4;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+.plan-detail-workspace .plan-rating-scale-row .ant-tag { margin: 0; width: fit-content; }
+.plan-detail-workspace .plan-rating-scale-row .ant-typography:last-child { grid-column: 2; }
+@media (max-width: 900px) {
+  .plan-detail-workspace .plan-rating-scale { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .plan-detail-workspace .plan-rating-scale { grid-template-columns: minmax(0, 1fr); }
+}
