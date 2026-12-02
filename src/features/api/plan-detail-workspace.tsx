@@ -242,8 +242,22 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   });
 
   const transition = useMutation({
-    mutationFn: ({ action, payload }: { action: string; payload: any }) =>
-      plansApi.transition(planId, action, { version: plan.version, ...payload }),
+    mutationFn: ({ action, payload }: { action: string; payload: any }) => {
+      if (["submit", "submit_plan"].includes(action)) {
+        const objectives = plan.objectives || [];
+        const invalidObjectives = objectives.filter((objective: any) => {
+          const total = (objective.kpis || []).reduce((sum: number, kpi: any) => sum + Number(kpi.weight_bp || 0), 0);
+          return !objective.kpis?.length || total !== 10000;
+        });
+        if (!objectives.length || invalidObjectives.length) {
+          throw new Error(t(
+            "Every objective must have KPI weights totaling exactly 100% before the plan can be submitted.",
+            "يجب أن يكون مجموع أوزان مؤشرات كل هدف 100% بالضبط قبل إرسال الخطة.",
+          ));
+        }
+      }
+      return plansApi.transition(planId, action, { version: plan.version, ...payload });
+    },
     onSuccess: async (updated: any) => {
       message.success(t("Workflow action completed", "تم تنفيذ الإجراء بنجاح"));
       setActionDialog(false);
