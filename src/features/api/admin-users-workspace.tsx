@@ -61,6 +61,7 @@ export default function AdminUsersWorkspace() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [revokeTarget, setRevokeTarget] = useState<UserRecord | null>(null);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | number>();
   const [msg, contextHolder] = message.useMessage();
   const t = (en: string, arabic: string) => ar ? arabic : en;
@@ -111,26 +112,14 @@ export default function AdminUsersWorkspace() {
   const revokeMutation = useMutation({
     mutationFn: (id: string | number) => adminApi.revokeAdmin(id),
     onSuccess: async () => {
+      setRevokeTarget(null);
       msg.success(t("Admin access revoked successfully", "تم إلغاء صلاحية المسؤول بنجاح"));
       await queryClient.invalidateQueries({ queryKey: ["admin", "admins"] });
     },
     onError: (error: Error) => msg.error(error.message || t("Could not revoke admin access", "تعذر إلغاء صلاحية المسؤول")),
   });
 
-  const confirmRevoke = (record: UserRecord) => {
-    Modal.confirm({
-      title: t("Revoke admin access?", "إلغاء صلاحية المسؤول؟"),
-      content: t(
-        `Revoke admin access from ${record.name}? The user account will not be deleted.`,
-        `هل تريد إلغاء صلاحية المسؤول من ${record.name}؟ لن يتم حذف حساب المستخدم.`,
-      ),
-      okText: t("Revoke admin", "إلغاء الصلاحية"),
-      cancelText: t("Cancel", "إلغاء"),
-      okButtonProps: { danger: true, style: { height: 42, boxShadow: "none" } },
-      cancelButtonProps: { style: { height: 42, boxShadow: "none" } },
-      onOk: () => revokeMutation.mutateAsync(record.id),
-    });
-  };
+  const confirmRevoke = (record: UserRecord) => setRevokeTarget(record);
 
   const busy = grantMutation.isPending || revokeMutation.isPending;
   const responseHasNoUsers =
@@ -143,7 +132,7 @@ export default function AdminUsersWorkspace() {
     <AppShell role="admin" title={t("Users Management", "إدارة المستخدمين")}>
       {contextHolder}
       <Card styles={{ body: { padding: 16 } }}>
-        <Space direction="vertical" size={14} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={14} style={{ width: "100%" }}>
           <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
             <Input
               allowClear
@@ -185,7 +174,7 @@ export default function AdminUsersWorkspace() {
                   title: t("User", "المستخدم"),
                   dataIndex: "name",
                   render: (_: unknown, record: UserRecord) => (
-                    <Space direction="vertical" size={0}>
+                    <Space orientation="vertical" size={0}>
                       <Typography.Text strong>{record.name}</Typography.Text>
                       {record.email ? <Typography.Text type="secondary" style={{ fontSize: 12 }}>{record.email}</Typography.Text> : null}
                     </Space>
@@ -226,6 +215,33 @@ export default function AdminUsersWorkspace() {
           )}
         </Space>
       </Card>
+
+
+      <Modal
+        title={t("Revoke admin access?", "إلغاء صلاحية المسؤول؟")}
+        open={revokeTarget !== null}
+        onCancel={() => {
+          if (revokeMutation.isPending) return;
+          setRevokeTarget(null);
+        }}
+        onOk={() => {
+          if (revokeTarget) revokeMutation.mutate(revokeTarget.id);
+        }}
+        okText={t("Revoke admin", "إلغاء الصلاحية")}
+        cancelText={t("Cancel", "إلغاء")}
+        okButtonProps={{ danger: true, loading: revokeMutation.isPending, style: { height: 42, boxShadow: "none" } }}
+        cancelButtonProps={{ disabled: revokeMutation.isPending, style: { height: 42, boxShadow: "none" } }}
+        closable={!revokeMutation.isPending}
+        maskClosable={!revokeMutation.isPending}
+        destroyOnHidden
+      >
+        {revokeTarget
+          ? t(
+              `Revoke admin access from ${revokeTarget.name}? The user account will not be deleted.`,
+              `هل تريد إلغاء صلاحية المسؤول من ${revokeTarget.name}؟ لن يتم حذف حساب المستخدم.`,
+            )
+          : null}
+      </Modal>
 
       <Modal
         title={t("Add admin", "إضافة مسؤول")}
