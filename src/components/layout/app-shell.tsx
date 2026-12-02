@@ -350,6 +350,7 @@ export function AppShell({ children, title, subtitle, backHref, role }: Props) {
                   placeholder={isAr ? "اختر الدورة" : "Select cycle"}
                   showSearch
                   optionFilterProp="label"
+                  popupMatchSelectWidth={false}
                 />
               </div>
             ) : null}
