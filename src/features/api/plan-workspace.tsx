@@ -364,7 +364,7 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
                 ...(mode !== "manager" && mode !== "employee" ? [
                   {
                     title: t("Current manager", "المدير الحالي"),
-                    width: 190,
+                    width: 240,
                     render: (_: unknown, row: Plan) => {
                       const member = memberByPlanId.get(Number(row.id));
                       const manager = (row as any).current_manager || member?.current_manager;
