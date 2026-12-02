@@ -202,8 +202,7 @@ export function PlanContentEditor({
     (objective?.kpis || []).reduce((sum, kpi) => sum + (Number(kpi?.weight_pct) || 0), 0),
   );
   const validObjectiveCount = objectiveWeights.filter((weight) => Math.abs(weight - 100) < 0.01).length;
-  const invalidObjectiveCount = objectiveWeights.length - validObjectiveCount;
-  const allObjectiveWeightsReady = objectiveWeights.length > 0 && invalidObjectiveCount === 0;
+  const allObjectiveWeightsReady = objectiveWeights.length > 0 && validObjectiveCount === objectiveWeights.length;
 
   const openObjectiveModal = useCallback(() => {
     objectiveForm.resetFields();
