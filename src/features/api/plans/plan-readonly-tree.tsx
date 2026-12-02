@@ -69,9 +69,11 @@ export function PlanReadonlyTree({
 
   const planComments = commentsForTarget(openComments || null, "plan");
   const kpiCount = rows.reduce((sum: number, objective: any) => sum + (objective.kpis || []).length, 0);
-  const totalWeight = rows.reduce((sum: number, objective: any) =>
-    sum + (objective.kpis || []).reduce((part: number, kpi: any) => part + weightPct(kpi.weight_bp), 0), 0);
-  const weightReady = Math.abs(totalWeight - 100) < 0.01;
+  const objectiveWeights = rows.map((objective: any) =>
+    (objective.kpis || []).reduce((sum: number, kpi: any) => sum + weightPct(kpi.weight_bp), 0),
+  );
+  const validObjectiveCount = objectiveWeights.filter((weight: number) => Math.abs(weight - 100) < 0.01).length;
+  const allObjectiveWeightsReady = rows.length > 0 && validObjectiveCount === rows.length;
 
   const objectiveItems = rows.map((objective: any, index: number) => {
     const kpis = objective.kpis || [];
@@ -84,7 +86,7 @@ export function PlanReadonlyTree({
         <Space wrap size={8}>
           <Typography.Text strong>{objective.text || t("Untitled objective", "هدف بلا عنوان")}</Typography.Text>
           {showCategory ? <Tag>{categoryName}</Tag> : null}
-          <Tag color="blue">{objectiveWeight.toFixed(2)}%</Tag>
+          <Tag color={Math.abs(objectiveWeight - 100) < 0.01 ? "success" : "warning"}>{t("KPI weight", "وزن المؤشرات")}: {objectiveWeight.toFixed(2)}%</Tag>
           <Typography.Text type="secondary">{kpis.length} {t("KPIs", "مؤشرات")}</Typography.Text>
         </Space>
       ),
@@ -173,13 +175,13 @@ export function PlanReadonlyTree({
         <Col xs={24} md={8}>
           <Card className="plan-summary-card plan-summary-card-weight" size="small">
             <Statistic
-              title={t("Total KPI weight", "إجمالي أوزان المؤشرات")}
-              value={totalWeight}
-              precision={2}
-              suffix="%"
-              styles={{ content: { color: weightReady ? "#16a34a" : "#d97706" } }}
+              title={t("Objectives with 100% KPI weight", "الأهداف المكتملة بوزن مؤشرات 100%")}
+              value={validObjectiveCount}
+              precision={0}
+              suffix={`/${rows.length}`}
+              styles={{ content: { color: allObjectiveWeightsReady ? "#16a34a" : "#d97706" } }}
             />
-            <Progress percent={Math.min(totalWeight, 100)} showInfo={false} status={weightReady ? "success" : "active"} size="small" />
+            <Progress percent={rows.length ? (validObjectiveCount / rows.length) * 100 : 0} showInfo={false} status={allObjectiveWeightsReady ? "success" : "active"} size="small" />
           </Card>
         </Col>
       </Row>
