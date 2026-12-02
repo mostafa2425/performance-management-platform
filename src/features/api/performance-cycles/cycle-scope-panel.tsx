@@ -80,7 +80,7 @@ export function CycleScopePanel({
     queryFn: ({ pageParam = 1 }) =>
       employeesApi.list({
         page: pageParam,
-        per_page: 200,
+        per_page: 500,
         ...(employeeSearch.trim() ? { filter: { full_name: employeeSearch.trim() } } : {}),
       }),
     initialPageParam: 1,
