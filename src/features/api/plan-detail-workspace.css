@@ -651,3 +651,26 @@
 @media (max-width: 520px) {
   .plan-detail-workspace .plan-rating-scale { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Employee plan detail — expand the workspace and surface KPI scoring by default */
+.app-main:has(.employee-plan-detail) .page-content {
+  max-width: none;
+}
+.employee-plan-detail {
+  width: 100%;
+  max-width: none;
+}
+.employee-plan-detail .plan-detail-objectives-collapse,
+.employee-plan-detail .plan-detail-hero-card,
+.employee-plan-detail .plan-rating-scale-card {
+  width: 100%;
+}
+.employee-plan-detail .plan-readonly-tree > .ant-collapse {
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .employee-plan-detail .plan-readonly-tree .ant-collapse-content-box {
+    padding: 16px 18px;
+  }
+}
