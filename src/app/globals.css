@@ -11129,13 +11129,3 @@ textarea.ant-input {
 }
 
 
-/* Let Select dropdowns grow to fit long option labels across the app. */
-.ant-select-dropdown {
-  width: max-content !important;
-  min-width: 100%;
-  max-width: min(90vw, 560px);
-}
-.ant-select-dropdown .ant-select-item-option-content {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
