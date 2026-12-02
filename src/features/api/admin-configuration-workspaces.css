@@ -423,3 +423,35 @@
   .policy-preview-size-grid { grid-template-columns: minmax(0, 1fr); }
   .policy-preview-size-card > .ant-card-body { padding: 13px; }
 }
+
+
+/* Bell Curve preview: compact, expandable team-size scenarios */
+.policy-preview-intro { margin-bottom: 10px; }
+.policy-preview-collapse.ant-collapse { display: grid; gap: 7px; background: transparent; }
+.policy-preview-collapse > .ant-collapse-item {
+  overflow: hidden;
+  border: 1px solid #e5eaf1 !important;
+  border-radius: 9px !important;
+  background: #fff;
+}
+.policy-preview-collapse > .ant-collapse-item > .ant-collapse-header {
+  min-height: 42px;
+  align-items: center;
+  padding: 8px 12px !important;
+}
+.policy-preview-collapse-label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.policy-preview-collapse-label .ant-tag { margin: 0; font-size: 11px; line-height: 20px; }
+.policy-preview-collapse .ant-collapse-content-box { padding: 0 12px 10px !important; }
+.policy-preview-level-list { gap: 8px; padding-top: 3px; }
+.policy-preview-level { gap: 2px; padding: 6px 0; }
+.policy-preview-level + .policy-preview-level { border-top: 1px solid #f0f3f7; }
+.policy-preview-level-top, .policy-preview-level-name { gap: 6px; }
+.policy-preview-level-number { width: 22px; height: 22px; flex-basis: 22px; border-radius: 6px; font-size: 11px; }
+.policy-preview-range { font-size: 11px; }
+.policy-preview-range .ant-typography { font-size: 10px; }
+.policy-preview-range-track .ant-progress { margin: 0; }
+.policy-preview-percent { font-size: 10px; }
+@media (max-width: 767px) {
+  .policy-preview-collapse > .ant-collapse-item > .ant-collapse-header { padding-inline: 10px !important; }
+  .policy-preview-collapse .ant-collapse-content-box { padding-inline: 10px !important; }
+}
