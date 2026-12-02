@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeftOutlined, EditOutlined, CalculatorOutlined } from "@ant-design/icons";
 import { DeleteOutlined, EyeOutlined, LinkOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Card, Checkbox, Col, Collapse, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Space, Skeleton, Tag, Tooltip, Typography } from "antd";
+import { Alert, App, Button, Card, Checkbox, Col, Collapse, Empty, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Skeleton, Tag, Tooltip, Typography } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/lib/api/endpoints";
 import { useLocale } from "next-intl";
