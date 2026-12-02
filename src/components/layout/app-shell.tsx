@@ -63,6 +63,7 @@ const adminNavItems = [
   { key: "competencies", href: "/admin/competency-templates", icon: ClipboardCheck },
   { key: "configuration", href: "/admin/performance-configuration", icon: SlidersHorizontal },
   { key: "notification-templates", href: "/admin/notification-templates", icon: FileCheck2 },
+  { key: "reports", href: "/admin/reports", icon: FileCheck2 },
 ];
 
 const SIDEBAR_COLLAPSED_KEY = "pmp.sidebar.collapsed";
