@@ -15,7 +15,7 @@ import {
   Typography,
 } from "antd";
 import { CheckCircleFilled } from "@ant-design/icons";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { cyclesApi, employeesApi } from "@/lib/api/endpoints";
 import { queryKeys } from "@/lib/api/query-hooks";
@@ -66,6 +66,7 @@ export function CycleScopePanel({
   const qc = useQueryClient();
   const [form] = Form.useForm();
   const [editingState, setEditingState] = useState<{ cycleId: string; value: boolean | null }>({ cycleId, value: null });
+  const [employeeSearch, setEmployeeSearch] = useState("");
   const editing = editingState.cycleId === cycleId ? editingState.value : null;
   const setEditing = (value: boolean | null) => setEditingState({ cycleId, value });
 
@@ -74,12 +75,38 @@ export function CycleScopePanel({
   const departments = Form.useWatch("departments", form) as Array<string | number> | undefined;
   const jobTitles = Form.useWatch("job_titles", form) as Array<string | number> | undefined;
 
-  const employees = useQuery({
-    queryKey: [...queryKeys.employees, "scope-options"],
-    queryFn: () => employeesApi.list({ per_page: 200 }),
+  const employees = useInfiniteQuery({
+    queryKey: [...queryKeys.employees, "scope-options", employeeSearch],
+    queryFn: ({ pageParam = 1 }) =>
+      employeesApi.list({
+        page: pageParam,
+        per_page: 200,
+        ...(employeeSearch.trim() ? { filter: { full_name: employeeSearch.trim() } } : {}),
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage: any) => {
+      const meta = lastPage?.meta;
+      return meta && Number(meta.current_page) < Number(meta.last_page)
+        ? Number(meta.current_page) + 1
+        : undefined;
+    },
   });
 
-  const employeeRows = useMemo(() => (employees.data as any)?.data || [], [employees.data]);
+  const employeeRows = useMemo(
+    () => (employees.data?.pages || []).flatMap((page: any) => page?.data || []),
+    [employees.data],
+  );
+
+  const loadMoreEmployees = (event: React.UIEvent<HTMLDivElement>) => {
+    const target = event.currentTarget;
+    if (
+      target.scrollTop + target.clientHeight >= target.scrollHeight - 32 &&
+      employees.hasNextPage &&
+      !employees.isFetchingNextPage
+    ) {
+      void employees.fetchNextPage();
+    }
+  };
 
   const cachedPreview = useQuery({
     queryKey: previewQueryKey(cycleId),
@@ -437,6 +464,10 @@ export function CycleScopePanel({
                 <OptionsMultiSelect
                   options={employeeOptions}
                   loading={employees.isLoading}
+                  loadingMore={employees.isFetchingNextPage}
+                  remoteSearch
+                  onSearch={setEmployeeSearch}
+                  onPopupScroll={loadMoreEmployees}
                   disabledValues={[...(excluded || []), ...blockedIds]}
                   placeholder={t("placeholders.includeEmployees")}
                 />
@@ -462,6 +493,10 @@ export function CycleScopePanel({
                 <OptionsMultiSelect
                   options={employeeOptions}
                   loading={employees.isLoading}
+                  loadingMore={employees.isFetchingNextPage}
+                  remoteSearch
+                  onSearch={setEmployeeSearch}
+                  onPopupScroll={loadMoreEmployees}
                   disabledValues={included}
                   placeholder={t("placeholders.excludeEmployees")}
                 />
