@@ -278,7 +278,7 @@ export function ApiPerformancePolicyWorkspace(){
       <Typography.Text type="secondary">{t("The preview shows the allowed number of employees at each rating level for different team sizes.","توضح المعاينة عدد الموظفين المسموح به في كل مستوى تقدير حسب حجم الفريق.")}</Typography.Text>
       <Tag color="blue">{t("{count} team sizes","{count} أحجام للفرق").replace("{count}",String(previewSizes.length))}</Tag>
      </div>
-     {previewSizes.length?<Collapse className="policy-preview-collapse" bordered={false} expandIconPosition={ar?"end":"start"} items={previewSizes.map((size:any,sizeIndex:number)=>{
+     {previewSizes.length?<Collapse className="policy-preview-collapse" bordered={false} expandIconPlacement={ar?"end":"start"} items={previewSizes.map((size:any,sizeIndex:number)=>{
       const teamSize=Number(size.n)||0;
       const sizeLevels=Array.isArray(size.levels)?size.levels:[];
       return {key:`team-size-${teamSize}-${sizeIndex}`,label:<div className="policy-preview-collapse-label"><Typography.Text strong>{t("Team size","حجم الفريق")} {teamSize}</Typography.Text><Tag>{t("{count} rating levels","{count} مستويات تقدير").replace("{count}",String(sizeLevels.length))}</Tag></div>,children:<div className="policy-preview-level-list">{sizeLevels.map((item:any,itemIndex:number)=>{
