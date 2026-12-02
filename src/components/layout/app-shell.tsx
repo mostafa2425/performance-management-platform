@@ -220,7 +220,7 @@ export function AppShell({ children, title, subtitle, backHref, role }: Props) {
               const reportsActive = normalizedPathname.startsWith(`/${locale}/admin/reports`);
               return (
                 <div className="nav-group" key="reports">
-                  <button type="button" className={`nav-link nav-group-trigger ${reportsActive ? "active" : ""}`} onClick={() => setReportsExpanded((value) => !value)} aria-expanded={reportsExpanded}>
+                  <button type="button" className={`nav-link nav-group-trigger ${reportsActive ? "active" : ""}`} onClick={() => { if (collapsed) { setCollapsed(false); setReportsExpanded(true); } else { setReportsExpanded((value) => !value); } }} aria-expanded={reportsExpanded} title={collapsed ? (isAr ? "التقارير" : "Reports") : undefined}>
                     <Icon size={16} strokeWidth={2} className="nav-link-icon" aria-hidden />
                     <span className="nav-link-label">{isAr ? "التقارير" : "Reports"}</span>
                     <ChevronDown className={`nav-group-chevron ${reportsExpanded ? "is-expanded" : ""}`} size={16} strokeWidth={2.2} aria-hidden="true" />
