@@ -83,14 +83,16 @@ function initials(name?: string | null, fallback = "EM") {
 }
 
 export function AppShell({ children, title, subtitle, backHref, role }: Props) {
-  const pathname = usePathname();\n  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const { logout, user, activeRole, availableRoles, setActiveRole, isReady, isAuthenticated } = useAuthSession();
   const { cycleId, activeCycleLabel, options: cycleOptions, cycles, setCycleId } = usePerformanceCycle();
   const locale = useLocale();
   const t = useTranslations("Shell");
   const isAr = locale === "ar";
-  const [mobileOpen, setMobileOpen] = useState(false);\n  const [reportsExpanded, setReportsExpanded] = useState(pathname.includes("/admin/reports"));
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [reportsExpanded, setReportsExpanded] = useState(pathname.includes("/admin/reports"));
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return typeof window !== "undefined" && window.sessionStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
