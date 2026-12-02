@@ -177,7 +177,7 @@
   border-radius: 11px;
   box-shadow: none;
 }
-.plan-readonly-tree .plan-kpi-card .ant-card-head { min-height: 46px; padding-inline: 14px; }
+.plan-readonly-tree .plan-kpi-card .ant-card-head { min-height: 46px; padding-inline: 14px; background: #f3f4f6; }
 .plan-readonly-tree .plan-kpi-card .ant-card-head-title {
   overflow-wrap: anywhere;
   white-space: normal;
