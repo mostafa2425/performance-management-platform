@@ -190,13 +190,7 @@ button {
   transform: rotate(180deg);
 }
 .nav-submenu {
-  display: grid;
-  gap: 5px;
   margin-inline-start: 12px;
-  padding: 7px;
-  border: 1px solid #ffffff12;
-  border-radius: 11px;
-  background: #0c1d35;
 }
 .nav-sublink {
   display: flex;
@@ -215,10 +209,6 @@ button {
   color: #fff;
   background: #ffffff0d;
 }
-.nav-sublink:nth-child(1) { border-inline-start: 3px solid #60a5fa; }
-.nav-sublink:nth-child(2) { border-inline-start: 3px solid #a78bfa; }
-.nav-sublink:nth-child(3) { border-inline-start: 3px solid #34d399; }
-.nav-sublink:nth-child(4) { border-inline-start: 3px solid #fbbf24; }
 .nav-sublink.active {
   color: #fff;
   background: #24477b;
