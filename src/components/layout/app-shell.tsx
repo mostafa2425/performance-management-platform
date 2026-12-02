@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   BriefcaseBusiness,
   CalendarDays,
+  ChevronDown,
   ClipboardCheck,
   FileCheck2,
   FileSpreadsheet,
@@ -222,7 +223,7 @@ export function AppShell({ children, title, subtitle, backHref, role }: Props) {
                   <button type="button" className={`nav-link nav-group-trigger ${reportsActive ? "active" : ""}`} onClick={() => setReportsExpanded((value) => !value)} aria-expanded={reportsExpanded}>
                     <Icon size={16} strokeWidth={2} className="nav-link-icon" aria-hidden />
                     <span className="nav-link-label">{isAr ? "التقارير" : "Reports"}</span>
-                    <span className={`nav-group-chevron ${reportsExpanded ? "is-expanded" : ""}`}>⌄</span>
+                    <ChevronDown className={`nav-group-chevron ${reportsExpanded ? "is-expanded" : ""}`} size={16} strokeWidth={2.2} aria-hidden="true" />
                   </button>
                   {reportsExpanded && <div className="nav-submenu">{reportLinks.map((link) => {
                     const selected = searchParams.get("type") === link.key;
