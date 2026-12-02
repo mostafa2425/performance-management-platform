@@ -2,7 +2,7 @@
 
 import { DataTable } from "@/components/ui/data-table";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Button,
@@ -163,7 +163,18 @@ export default function ApiEmployeesWorkspace() {
   const ar = useLocale() === "ar";
   const t = (e: string, a: string) => (ar ? a : e);
 
-  const [search, setSearch] = useState("");
+  const [nameSearch, setNameSearch] = useState("");
+  const [emailSearch, setEmailSearch] = useState("");
+  const [codeSearch, setCodeSearch] = useState("");
+  const [filters, setFilters] = useState({ fullName: "", email: "", code: "" });
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setFilters({ fullName: nameSearch.trim(), email: emailSearch.trim(), code: codeSearch.trim() });
+      setCurrentPage(1);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [nameSearch, emailSearch, codeSearch]);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [status, setStatus] = useState<string>();
@@ -174,12 +185,13 @@ export default function ApiEmployeesWorkspace() {
   const listParams = useMemo(() => {
     const p: Record<string, unknown> = { page: currentPage, per_page: pageSize };
     if (status) p["filter[status]"] = status;
-    const query = search.trim();
-    if (query) p[query.includes("@") ? "filter[email]" : "filter[code]"] = query;
+    if (filters.fullName) p["filter[full_name]"] = filters.fullName;
+    if (filters.email) p["filter[email]"] = filters.email;
+    if (filters.code) p["filter[code]"] = filters.code;
     if (departmentId != null) p["filter[department_id]"] = departmentId;
     if (jobTitleId != null) p["filter[job_title_id]"] = jobTitleId;
     return p;
-  }, [status, currentPage, pageSize, search, departmentId, jobTitleId]);
+  }, [status, currentPage, pageSize, filters, departmentId, jobTitleId]);
 
   const list = useQuery({
     queryKey: [...queryKeys.employees, "directory", listParams],
@@ -201,13 +213,16 @@ export default function ApiEmployeesWorkspace() {
   const jobTitleOptions = useMemo(() => optionMap(allRows, (r) => r.job_title), [allRows]);
 
   const hasFilters =
-    Boolean(search) ||
+    Boolean(nameSearch || emailSearch || codeSearch) ||
     Boolean(status) ||
     departmentId != null ||
     jobTitleId != null;
 
   const clearFilters = () => {
-    setSearch("");
+    setNameSearch("");
+    setEmailSearch("");
+    setCodeSearch("");
+    setFilters({ fullName: "", email: "", code: "" });
     setStatus(undefined);
     setDepartmentId(undefined);
     setJobTitleId(undefined);
@@ -228,15 +243,13 @@ export default function ApiEmployeesWorkspace() {
       <Card>
         <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
           <Col xs={24} md={8}>
-            <Input.Search
-              allowClear
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-              placeholder={t(
-                "Search by email or employee code",
-                "بحث بالبريد الإلكتروني أو الرقم الوظيفي",
-              )}
-            />
+            <Input allowClear value={nameSearch} onChange={(e) => setNameSearch(e.target.value)} placeholder={t("Search by employee name", "بحث باسم الموظف")} />
+          </Col>
+          <Col xs={24} md={8}>
+            <Input allowClear value={emailSearch} onChange={(e) => setEmailSearch(e.target.value)} placeholder={t("Search by email", "بحث بالبريد الإلكتروني")} />
+          </Col>
+          <Col xs={24} md={8}>
+            <Input allowClear value={codeSearch} onChange={(e) => setCodeSearch(e.target.value)} placeholder={t("Search by employee code", "بحث بالرقم الوظيفي")} />
           </Col>
           <Col xs={12} md={4}>
             <Select
