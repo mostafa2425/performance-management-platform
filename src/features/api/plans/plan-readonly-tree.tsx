@@ -86,7 +86,7 @@ export function PlanReadonlyTree({
         <Space wrap size={8}>
           <Typography.Text strong>{objective.text || t("Untitled objective", "هدف بلا عنوان")}</Typography.Text>
           {showCategory ? <Tag>{categoryName}</Tag> : null}
-          <Tag color={Math.abs(objectiveWeight - 100) < 0.01 ? "success" : "warning"}>{t("KPI weight", "وزن المؤشرات")}: {objectiveWeight.toFixed(2)}%</Tag>
+          <Tag color={Math.abs(objectiveWeight - 100) < 0.01 ? "success" : "warning"}>{t("KPI weight", "وزن المؤشرات")}: {objectiveWeight.toFixed(0)}%</Tag>
           <Typography.Text type="secondary">{kpis.length} {t("KPIs", "مؤشرات")}</Typography.Text>
         </Space>
       ),
