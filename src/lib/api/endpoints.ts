@@ -36,5 +36,5 @@ export const adminApi={
  employeeEligibility:(id:number,as_of?:string)=>apiGet<any>(`/admin/eligibility/employees/${id}/eligibility`,as_of?{as_of}:undefined),
  groups:(c:number,p:any={})=>apiGetRaw<any>(`/admin/cycles/${c}/groups`,p),group:(id:number)=>apiGet<any>(`/admin/groups/${id}`),approveGroup:(id:number,v:number)=>apiSend<any>("post",`/admin/groups/${id}/approve`,{expected_version:v}),returnGroup:(id:number,b:any)=>apiSend<any>("post",`/admin/groups/${id}/return`,b),
  admins:()=>apiGetRaw<any>("/admin/admins"),
- syncRuns:(p:any={})=>apiGetRaw<any>("/admin/sync-runs",p),syncIssues:(id:number,p:any={})=>apiGetRaw<any>(`/admin/sync-runs/${id}/issues`,p),grantAdmin:(id:number)=>apiSend<void>("post",`/admin/users/${id}/admin-grant`),revokeAdmin:(id:number)=>apiSend<void>("delete",`/admin/users/${id}/admin-grant`)
+ syncRuns:(p:any={})=>apiGetRaw<any>("/admin/sync-runs",p),syncIssues:(id:number,p:any={})=>apiGetRaw<any>(`/admin/sync-runs/${id}/issues`,p),grantAdmin:(id:number|string)=>apiSend<void>("post",`/admin/users/${id}/admin-grant`),revokeAdmin:(id:number|string)=>apiSend<void>("delete",`/admin/users/${id}/admin-grant`)
 };
