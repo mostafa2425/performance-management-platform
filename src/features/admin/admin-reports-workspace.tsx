@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Card, Col, Input, Row, Select, Space, Statistic, Table, Tag, Typography } from "antd";
 import { DownloadOutlined, FilePdfOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
-import { useLocale } from "next-intl";\nimport { useRouter, useSearchParams } from "next/navigation";
+import { useLocale } from "next-intl";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { cyclesApi, employeesApi, plansApi, resultsApi } from "@/lib/api/endpoints";
 
