@@ -234,6 +234,7 @@ export function ManagerEmployeeDetailWorkspace({ employeeId }: Props) {
                         objectives={plan.data?.objectives}
                         openComments={plan.data?.open_comments}
                         contentVisible={plan.data?.content_visible !== false}
+                        showRatingScale
                       />
                     ),
                   },
@@ -408,7 +409,7 @@ export function ManagerEmployeeDetailWorkspace({ employeeId }: Props) {
                                 { key: "rating", label: t("Final rating", "التقدير النهائي"), children: bilingual(row.rating_label, ar) },
                               ]}
                             />
-                            <PlanReadonlyTree ar={ar} objectives={row.objectives || []} />
+                            <PlanReadonlyTree ar={ar} objectives={row.objectives || []} showRatingScale />
                           </Card>
                         ))}
                       </Space>
