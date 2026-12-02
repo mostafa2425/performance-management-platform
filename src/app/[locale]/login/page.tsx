@@ -118,7 +118,7 @@ export default function LoginPage() {
       <Link href={`/${locale}/forgot-password`} className="auth-link">
         {t("loginLink")}
       </Link>
-      <div className="demo-hint" style={{ marginTop: 18, flexDirection: "column", alignItems: "stretch", gap: 10 }}>
+      {/* <div className="demo-hint" style={{ marginTop: 18, flexDirection: "column", alignItems: "stretch", gap: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <ShieldCheck size={16} />
           <span>{translate("text020")}</span>
@@ -137,7 +137,7 @@ export default function LoginPage() {
             </Button>
           ))}
         </div>
-      </div>
+      </div> */}
     </AuthScreen>
   );
 }
