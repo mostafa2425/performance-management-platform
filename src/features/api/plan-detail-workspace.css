@@ -576,3 +576,26 @@
   .plan-detail-workspace .plan-return-notice-meta { flex-direction: column; align-items: flex-start; gap: 6px; }
   .plan-detail-workspace .plan-level-comments > .ant-card-body { padding: 12px; }
 }
+
+
+/* Objective rating scale — compact reference table */
+.plan-readonly-tree .plan-rating-scale {
+  display: grid;
+  gap: 4px;
+}
+.plan-readonly-tree .plan-rating-scale-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+.plan-readonly-tree .plan-rating-scale-row .ant-tag { margin: 0; text-align: center; }
+.plan-readonly-tree .plan-rating-scale-row .ant-typography { font-size: 12px; }
+@media (max-width: 520px) {
+  .plan-readonly-tree .plan-rating-scale-row { grid-template-columns: 30px minmax(0, 1fr); }
+  .plan-readonly-tree .plan-rating-scale-row .ant-typography:last-child { grid-column: 2; }
+}
