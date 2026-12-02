@@ -13,9 +13,6 @@ import {
   ClipboardCheck,
   FileCheck2,
   FileSpreadsheet,
-  CalendarRange,
-  ClipboardList,
-  ChartNoAxesCombined,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -214,10 +211,10 @@ export function AppShell({ children, title, subtitle, backHref, role }: Props) {
             const label = t(`nav.${activeRole}.${item.key}`);
             if (item.key === "reports" && activeRole === "admin") {
               const reportLinks = [
-                { key: "employees", href: "/admin/reports?type=employees", label: isAr ? "تقرير الموظفين" : "Employees Report", icon: Users },
-                { key: "cycles", href: "/admin/reports?type=cycles", label: isAr ? "دورات الأداء" : "Performance Cycles", icon: CalendarRange },
-                { key: "plans", href: "/admin/reports?type=plans", label: isAr ? "خطط الموظفين" : "Employee Plans", icon: ClipboardList },
-                { key: "results", href: "/admin/reports?type=results", label: isAr ? "نتائج الأداء" : "Performance Results", icon: ChartNoAxesCombined },
+                { key: "employees", href: "/admin/reports?type=employees", label: isAr ? "تقرير الموظفين" : "Employees Report" },
+                { key: "cycles", href: "/admin/reports?type=cycles", label: isAr ? "دورات الأداء" : "Performance Cycles" },
+                { key: "plans", href: "/admin/reports?type=plans", label: isAr ? "خطط الموظفين" : "Employee Plans" },
+                { key: "results", href: "/admin/reports?type=results", label: isAr ? "نتائج الأداء" : "Performance Results" },
               ];
               const reportsActive = normalizedPathname.startsWith(`/${locale}/admin/reports`);
               return (
@@ -228,10 +225,8 @@ export function AppShell({ children, title, subtitle, backHref, role }: Props) {
                     <span className={`nav-group-chevron ${reportsExpanded ? "is-expanded" : ""}`}>⌄</span>
                   </button>
                   {reportsExpanded && <div className="nav-submenu">{reportLinks.map((link) => {
-                    const SubIcon = link.icon;
                     const selected = searchParams.get("type") === link.key;
                     return <Link key={link.key} href={`/${locale}${link.href}`} onClick={() => setMobileOpen(false)} className={`nav-sublink ${reportsActive && selected ? "active" : ""}`}>
-                      <SubIcon size={14} strokeWidth={2} aria-hidden />
                       <span>{link.label}</span>
                     </Link>;
                   })}</div>}
