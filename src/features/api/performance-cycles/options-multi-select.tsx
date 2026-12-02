@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Divider, Empty, Select, Skeleton, Space, Spin, Typography } from "antd";
+import { Button, Divider, Empty, Select, Space, Spin, Typography } from "antd";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
@@ -70,10 +70,6 @@ export function OptionsMultiSelect({
       .toLowerCase()
       .includes(q);
   };
-
-  if (loading && options.length === 0) {
-    return <Skeleton.Input active block className="cycle-scope-select-loading" style={{ height: 42 }} />;
-  }
 
   return (
     <Select
