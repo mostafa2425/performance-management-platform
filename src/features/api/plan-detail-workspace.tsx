@@ -347,6 +347,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
               {mode === "manager" && editing && canEditContent ? (
                 <Space wrap>
                   <Button onClick={() => setEditing(false)}>{t("Cancel", "إلغاء")}</Button>
+                  <Button icon={<EditOutlined />} onClick={() => setAddObjectiveRequest((value) => value + 1)}>{t("Add another", "إضافة هدف آخر")}</Button>
                   <Button type="primary" htmlType="submit" form="plan-content-editor-form" loading={save.isPending}>{t("Save draft", "حفظ المسودة")}</Button>
                 </Space>
               ) : null}
