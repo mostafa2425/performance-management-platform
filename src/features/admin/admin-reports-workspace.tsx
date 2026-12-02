@@ -27,7 +27,15 @@ function valueText(value: any): string {
   if (typeof value === "object") return String(value.name ?? value.full_name ?? value.label ?? value.key ?? "—");
   return String(value);
 }
-function statusTag(value: any) {\n  const key = String(value?.key ?? value ?? "").toLowerCase();\n  const color = /approved|complete|finalized|active|published|success/.test(key) ? "success" : /pending|review|progress/.test(key) ? "processing" : /return|reject|fail|inactive|draft/.test(key) ? "warning" : "default";\n  return <Tag color={color}>{statusText(value)}</Tag>;\n}\nfunction stageTag(value: any) {\n  return <Tag color="blue">{valueText(value).replaceAll("_", " ")}</Tag>;\n}\nfunction csvCell(value: any) {
+function statusTag(value: any) {
+  const key = String(value?.key ?? value ?? "").toLowerCase();
+  const color = /approved|complete|finalized|active|published|success/.test(key) ? "success" : /pending|review|progress/.test(key) ? "processing" : /return|reject|fail|inactive|draft/.test(key) ? "warning" : "default";
+  return <Tag color={color}>{statusText(value)}</Tag>;
+}
+function stageTag(value: any) {
+  return <Tag color="blue">{valueText(value).replaceAll("_", " ")}</Tag>;
+}
+function csvCell(value: any) {
   const text = valueText(value).replace(/"/g, '""');
   return `"${text}"`;
 }
