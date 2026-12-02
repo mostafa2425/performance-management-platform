@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeftOutlined, EditOutlined, CalculatorOutlined } from "@ant-design/icons";
 import { DeleteOutlined, EyeOutlined, LinkOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Card, Checkbox, Col, Empty, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Skeleton, Tag, Tooltip, Typography } from "antd";
+import { Alert, App, Button, Card, Checkbox, Col, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Space, Skeleton, Tag, Tooltip, Typography } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/lib/api/endpoints";
 import { useLocale } from "next-intl";
@@ -246,22 +246,12 @@ export function ApiObjectiveCategoriesWorkspace() {
  );
 }
 
-function getPolicyPreviewRows(preview:any):any[] {
- if(Array.isArray(preview)) return preview;
- for(const key of ["rows","data","results","allocations"]) if(Array.isArray(preview?.[key])) return preview[key];
- if(preview && typeof preview==="object") {
-  const groups=Object.entries(preview).filter((entry)=>Array.isArray(entry[1]));
-  if(groups.length) return groups.flatMap(([scenario,items])=>(items as any[]).map(item=>({scenario,...item})));
- }
- return [];
-}
-
 export function ApiPerformancePolicyWorkspace(){
  const ar=useLocale()==="ar";const router=useRouter();const [preview,setPreview]=useState<any>(null);
  const q=useQuery({queryKey:["admin","policy"],queryFn:adminApi.policy});
  const previewMutation=useMutation({mutationFn:(policy:any)=>adminApi.previewPolicy({sizes:[2,5,10,20],levels:(policy.levels||[]).map((level:any)=>({level:level.level,bell_min_bp:level.bell_min_bp,bell_max_bp:level.bell_max_bp}))}),onSuccess:setPreview});
- const t=(en:string,arabic:string)=>ar?arabic:en;const policy=q.data as any;const levels=(policy?.levels||[]).map((row:any,index:number)=>({...row,_tableKey:`rating-level-${row.level??row.id??index}`}));const previewRows=getPolicyPreviewRows(preview).map((row:any,index:number)=>({...row,_tableKey:`preview-row-${row.id??row.key??row.level??row.scenario??index}`}));
- const previewColumns=previewRows.length?Object.keys(previewRows[0]).filter(key=>key!=="_tableKey").map(key=>({title:key.replaceAll("_"," ").replace(/\b\w/g,(letter:string)=>letter.toUpperCase()),dataIndex:key,render:(value:any)=>value!==null&&typeof value==="object"?JSON.stringify(value):value??"—"})):[];
+ const t=(en:string,arabic:string)=>ar?arabic:en;const policy=q.data as any;const levels=(policy?.levels||[]).map((row:any,index:number)=>({...row,_tableKey:`rating-level-${row.level??row.id??"row"}-${index}`}));const previewSizes=Array.isArray(preview?.sizes)?preview.sizes:[];
+ const getRatingLabel=(level:number)=>{const item=(policy?.levels||[]).find((entry:any)=>Number(entry.level)===Number(level));return item?.label?.[ar?"ar":"en"]||item?.label?.en||item?.label?.ar||t("Level {level}","المستوى {level}").replace("{level}",String(level));};
  return <AppShell role="admin" title={t("Performance configuration","إعدادات الأداء")} subtitle={t("Review the current scoring policy and Bell Curve distribution before making changes.","راجع سياسة احتساب الأداء والتوزيع قبل إجراء أي تغييرات.")}>
   <Space orientation="vertical" size={16} style={{width:"100%"}}>
    {q.isLoading?<Card><Skeleton active/></Card>:q.isError?<Alert type="error" showIcon title={t("Unable to load scoring policy","تعذر تحميل سياسة احتساب الأداء")} description={(q.error as Error).message}/>:<>
@@ -284,7 +274,26 @@ export function ApiPerformancePolicyWorkspace(){
      ]}/>
     </Card>
     {preview&&<Card className="policy-preview-card" title={t("Bell Curve preview results","نتائج معاينة التوزيع")} extra={<Button type="text" onClick={()=>setPreview(null)}>{t("Clear preview","مسح المعاينة")}</Button>}>
-     {previewRows.length?<DataTable rowKey="_tableKey" dataSource={previewRows} pagination={false} columns={previewColumns}/>:<Alert type="info" showIcon title={t("Preview generated","تم إنشاء المعاينة")} description={t("The preview service returned no tabular rows. Review the configured distribution ranges above.","أعادت خدمة المعاينة نتيجة دون صفوف جدولية. راجع نطاقات التوزيع المحددة أعلاه.")}/>}
+     <div className="policy-preview-intro">
+      <Typography.Text type="secondary">{t("The preview shows the allowed number of employees at each rating level for different team sizes.","توضح المعاينة عدد الموظفين المسموح به في كل مستوى تقدير حسب حجم الفريق.")}</Typography.Text>
+      <Tag color="blue">{t("{count} team sizes","{count} أحجام للفرق").replace("{count}",String(previewSizes.length))}</Tag>
+     </div>
+     {previewSizes.length?<div className="policy-preview-size-grid">{previewSizes.map((size:any,sizeIndex:number)=>{
+      const teamSize=Number(size.n)||0;
+      const sizeLevels=Array.isArray(size.levels)?size.levels:[];
+      return <Card size="small" className="policy-preview-size-card" key={`team-size-${teamSize}-${sizeIndex}`}>
+       <div className="policy-preview-size-heading"><div><Typography.Text type="secondary">{t("Team size","حجم الفريق")}</Typography.Text><Typography.Title level={3}>{teamSize}</Typography.Title></div><Tag>{t("{count} rating levels","{count} مستويات تقدير").replace("{count}",String(sizeLevels.length))}</Tag></div>
+       <div className="policy-preview-level-list">{sizeLevels.map((item:any,itemIndex:number)=>{
+        const min=Math.max(0,Number(item.min)||0);const max=Math.max(min,Number(item.max)||0);
+        const minPercent=teamSize?Math.min(100,(min/teamSize)*100):0;const maxPercent=teamSize?Math.min(100,(max/teamSize)*100):0;
+        return <div className="policy-preview-level" key={`team-${teamSize}-level-${item.level??itemIndex}`}>
+         <div className="policy-preview-level-top"><div className="policy-preview-level-name"><span className="policy-preview-level-number">{item.level??itemIndex+1}</span><Typography.Text strong>{getRatingLabel(item.level??itemIndex+1)}</Typography.Text></div><Typography.Text className="policy-preview-range" strong>{min}–{max} <Typography.Text type="secondary">{t("employees","موظف")}</Typography.Text></Typography.Text></div>
+         <div className="policy-preview-range-track"><Progress percent={maxPercent} success={{percent:minPercent}} showInfo={false} strokeWidth={8}/></div>
+         <div className="policy-preview-percent"><Typography.Text type="secondary">{minPercent.toFixed(0)}% – {maxPercent.toFixed(0)}%</Typography.Text></div>
+        </div>;
+       })}</div>
+      </Card>;
+     })}</div>:<Alert type="info" showIcon title={t("Preview generated","تم إنشاء المعاينة")} description={t("The preview service did not return any team-size scenarios.","لم تُرجع خدمة المعاينة أي سيناريوهات لأحجام الفرق.")}/>}
     </Card>}
    </>}
   </Space>
