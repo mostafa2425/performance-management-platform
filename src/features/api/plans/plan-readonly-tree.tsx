@@ -3,7 +3,7 @@
 import "../plan-detail-workspace.css";
 
 import { Alert, Button, Card, Collapse, Empty, Progress, Row, Col, Space, Statistic, Tag, Typography } from "antd";
-import { EditOutlined } from "@ant-design/icons";
+import { CheckCircleOutlined, EditOutlined } from "@ant-design/icons";
 import { bilingual, commentsForTarget, type OpenComments, weightPct } from "./plan-shared";
 
 function CommentList({ comments, ar }: { comments: Array<{ body: string }>; ar: boolean }) {
@@ -97,7 +97,7 @@ export function PlanReadonlyTree({
           </Space>
           <Space size={8} wrap>
             <Typography.Text type="secondary">{kpis.length} {t("KPIs", "مؤشرات")}</Typography.Text>
-            <Tag color={Math.abs(objectiveWeight - 100) < 0.01 ? "success" : "warning"}>{objectiveWeight.toFixed(0)}%</Tag>
+            <Tag color={Math.abs(objectiveWeight - 100) < 0.01 ? "success" : "warning"} icon={Math.abs(objectiveWeight - 100) < 0.01 ? <CheckCircleOutlined /> : undefined}>{objectiveWeight.toFixed(0)}%</Tag>
             {canEdit ? <Button type="text" size="small" icon={<EditOutlined />} aria-label={t("Edit objective", "تعديل الهدف")} title={t("Edit objective", "تعديل الهدف")} onClick={(event) => { event.stopPropagation(); onEditObjective?.(index); }} /> : null}
           </Space>
         </div>
