@@ -89,6 +89,7 @@ function PlanActionModalContent({
   };
 
   const isApprove = action === "approve" || action === "employee_approve" || action.endsWith("_approve");
+  const isSubmit = action === "submit" || action === "submit_plan";
   const modalTitle = isApprove
     ? t("Approve plan", "اعتماد الخطة")
     : resolveActionLabel(action, ar, plan);
@@ -165,6 +166,21 @@ function PlanActionModalContent({
               </Typography.Text>
             </div>
           </div>
+        </Space>
+      ) : isSubmit ? (
+        <Space orientation="vertical" size={10} style={{ width: "100%" }}>
+          <Alert
+            type="info"
+            showIcon
+            title={t("Ready to submit this performance plan?", "هل أنت مستعد لإرسال خطة الأداء؟")}
+            description={t(
+              "Submitting sends the plan and its objectives and KPIs to the next stage of the performance workflow for review. Make sure the objectives are complete, each objective has at least one KPI, and the KPI weights total exactly 100% for every objective. You can no longer treat this as an unsaved draft after submission.",
+              "سيؤدي الإرسال إلى نقل الخطة وأهدافها ومؤشرات أدائها إلى المرحلة التالية من سير عمل الأداء للمراجعة. تأكد من اكتمال الأهداف، ووجود مؤشر أداء واحد على الأقل لكل هدف، وأن يكون مجموع أوزان مؤشرات كل هدف 100% بالضبط. بعد الإرسال لن تظل الخطة مجرد مسودة غير مرسلة.",
+            )}
+          />
+          <Typography.Text type="secondary">
+            {t("Please review the plan details before continuing. The submission will be recorded in the workflow history.", "يرجى مراجعة تفاصيل الخطة قبل المتابعة. سيتم تسجيل عملية الإرسال في سجل سير العمل.")}
+          </Typography.Text>
         </Space>
       ) : needsReturnComments ? (
         <Space orientation="vertical" size={12} style={{ width: "100%" }}>
