@@ -371,7 +371,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                   <Button type="primary" htmlType="submit" form="plan-content-editor-form" loading={save.isPending}>{t("Save draft", "حفظ المسودة")}</Button>
                 </Space>
               ) : null}
-              <WorkflowActions plan={editing ? { ...plan, allowed_actions: (plan.allowed_actions || []).filter((action: string) => !["submit", "submit_plan"].includes(action)) } : plan} ar={ar} onAction={(action) => { setPendingAction(action); setActionDialog(true); }} />
+              <WorkflowActions plan={{ ...plan, allowed_actions: (plan.allowed_actions || []).filter((action: string) => !(editing && ["submit", "submit_plan"].includes(action)) && !(mode === "manager" && ["submit", "submit_plan"].includes(action) && !(plan.objectives || []).length) }} ar={ar} onAction={(action) => { setPendingAction(action); setActionDialog(true); }} />
             </Space>
           </div>
         </div>
