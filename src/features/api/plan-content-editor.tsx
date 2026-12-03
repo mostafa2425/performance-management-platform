@@ -215,7 +215,6 @@ export function PlanContentEditor({
       direction: "higher" as const,
       target: null,
       baseline: null,
-      weight_pct: 0,
     }],
   };
   const watchedObjectives = Form.useWatch("objectives", form) || [];
@@ -524,11 +523,36 @@ export function PlanContentEditor({
                         </Form.Item>
                       </Col>
                       <Col xs={24} md={12}><Form.Item name={[field.name, "target"]} label={t("Target", "المستهدف")} rules={[{ required: true }]}><InputNumber placeholder={t("Enter target", "أدخل المستهدف")} style={{ width: "100%" }} /></Form.Item></Col>
-                      <Col xs={24} md={12}><Form.Item name={[field.name, "weight_pct"]} label={t("Weight %", "الوزن %")} rules={[{ required: true }]}><InputNumber min={0} max={100} step={1} precision={0} placeholder={t("Enter whole number", "أدخل رقمًا صحيحًا")} style={{ width: "100%" }} /></Form.Item></Col>
+                      <Col xs={24} md={12}>
+                        <Form.Item
+                          name={[field.name, "weight_pct"]}
+                          label={t("Weight %", "الوزن %")}
+                          rules={[
+                            { required: true, message: t("Weight is required", "الوزن مطلوب") },
+                            {
+                              validator: async (_, value) => {
+                                if (value === undefined || value === null || value === "") return;
+                                const kpis = objectiveForm.getFieldValue("kpis") || [];
+                                const otherWeights = kpis.reduce((sum: number, kpi: any, kpiIndex: number) =>
+                                  kpiIndex === index ? sum : sum + (Number(kpi?.weight_pct) || 0), 0);
+                                const remaining = Math.max(0, 100 - otherWeights);
+                                if (Number(value) > remaining) {
+                                  throw new Error(t(
+                                    `Total KPI weight cannot exceed 100%. Maximum available for this KPI is ${remaining}%.`,
+                                    `إجمالي أوزان المؤشرات لا يمكن أن يتجاوز 100٪. الحد الأقصى المتاح لهذا المؤشر هو ${remaining}٪.`
+                                  ));
+                                }
+                              },
+                            },
+                          ]}
+                        >
+                          <InputNumber min={0} max={100} step={1} precision={0} placeholder={t("Enter whole number", "أدخل رقمًا صحيحًا")} style={{ width: "100%" }} />
+                        </Form.Item>
+                      </Col>
                     </Row>
                   </Card>
                 ))}
-                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => addKpi({ name: "", measurement_type: "number_amount", unit: measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count", direction: "higher", target: null, baseline: null, weight_pct: 0 })}>
+                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => addKpi({ name: "", measurement_type: "number_amount", unit: measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count", direction: "higher", target: null, baseline: null, weight_pct: undefined })}>
                   {t("Add KPI", "إضافة مؤشر")}
                 </Button>
               </Space>
