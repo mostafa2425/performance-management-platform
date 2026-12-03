@@ -304,14 +304,18 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   };
 
   const deletePlanItem = (type: "objective" | "kpi", objectiveIndex: number, kpiIndex?: number) => {
-    if (!itemEditor) return;
     const objectives = toDraftObjectives(plan.objectives || []);
-    if (itemEditor.type === "objective") {
-      objectives.splice(itemEditor.objectiveIndex, 1);
-    } else if (itemEditor.kpiIndex !== undefined) {
-      objectives[itemEditor.objectiveIndex].kpis.splice(itemEditor.kpiIndex, 1);
+    if (type === "objective") {
+      objectives.splice(objectiveIndex, 1);
+    } else if (kpiIndex !== undefined) {
+      objectives[objectiveIndex]?.kpis.splice(kpiIndex, 1);
     }
     save.mutate(objectives);
+  };
+
+  const deleteItemEditor = () => {
+    if (!itemEditor) return;
+    deletePlanItem(itemEditor.type, itemEditor.objectiveIndex, itemEditor.kpiIndex);
   };
 
   const transition = useMutation({
