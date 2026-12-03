@@ -303,7 +303,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     }
   };
 
-  const deleteItemEditor = () => {
+  const deletePlanItem = (type: "objective" | "kpi", objectiveIndex: number, kpiIndex?: number) => {
     if (!itemEditor) return;
     const objectives = toDraftObjectives(plan.objectives || []);
     if (itemEditor.type === "objective") {
@@ -603,6 +603,8 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                       canEdit={canEditContent}
                       onEditObjective={(index) => openItemEditor("objective", index)}
                       onEditKpi={(objectiveIndex, kpiIndex) => openItemEditor("kpi", objectiveIndex, kpiIndex)}
+                      onDeleteObjective={(objectiveIndex) => deletePlanItem("objective", objectiveIndex)}
+                      onDeleteKpi={(objectiveIndex, kpiIndex) => deletePlanItem("kpi", objectiveIndex, kpiIndex)}
                     />
                   )}
                 </div>
