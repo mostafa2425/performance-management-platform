@@ -437,7 +437,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
             <Space wrap>
               {mode === "manager" && isDraft && canEdit && !editing ? (
                 <Space wrap>
-                  <Button type="primary" icon={<EditOutlined />} onClick={() => { setEditing(true); setAddObjectiveRequest((value) => value + 1); }}>{t("Add objective", "إضافة هدف")}</Button>
+                  <Button type="primary" icon={<EditOutlined />} onClick={() => setEditing(true)}>{t("Edit objectives", "تعديل الأهداف")}</Button>
                 </Space>
               ) : null}
               {mode === "manager" && editing && canEditContent ? (
@@ -542,6 +542,15 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                   <Button type="primary" icon={<EditOutlined />} onClick={() => setAdminEditMode(true)}>
                     {t("Edit submitted plan", "تعديل الخطة المرسلة")}
                   </Button>
+                ) : mode === "manager" && editing && canEditContent ? (
+                  <Space wrap>
+                    <Button type="primary" ghost icon={<EditOutlined />} onClick={() => setAddObjectiveRequest((value) => value + 1)}>
+                      {t("Add objective", "إضافة هدف")}
+                    </Button>
+                    <Button type="primary" htmlType="submit" form="plan-content-editor-form" loading={save.isPending}>
+                      {t("Save draft", "حفظ المسودة")}
+                    </Button>
+                  </Space>
                 ) : (
                   <Space wrap>
                     {mode !== "manager" && adminEditMode ? (
