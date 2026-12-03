@@ -89,7 +89,7 @@ export function OptionsMultiSelect({
       }}
       onPopupScroll={onPopupScroll}
       style={{ width: "100%", minHeight: 42 }}
-      styles={{ selector: { minHeight: 42, alignItems: "center" } }}
+      styles={{ root: { minHeight: 42, alignItems: "center" } }}
       listHeight={280}
       virtual
       popupMatchSelectWidth

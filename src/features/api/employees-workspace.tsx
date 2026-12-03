@@ -167,6 +167,8 @@ export default function ApiEmployeesWorkspace() {
   const [emailSearch, setEmailSearch] = useState("");
   const [codeSearch, setCodeSearch] = useState("");
   const [filters, setFilters] = useState({ fullName: "", email: "", code: "" });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -175,8 +177,6 @@ export default function ApiEmployeesWorkspace() {
     }, 350);
     return () => window.clearTimeout(timer);
   }, [nameSearch, emailSearch, codeSearch]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
   const [status, setStatus] = useState<string>();
   const [departmentId, setDepartmentId] = useState<number>();
   const [jobTitleId, setJobTitleId] = useState<number>();

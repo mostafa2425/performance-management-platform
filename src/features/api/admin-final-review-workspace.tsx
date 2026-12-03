@@ -1,7 +1,7 @@
 "use client";
 
 import { DataTable } from "@/components/ui/data-table";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Alert,
   Skeleton,
@@ -76,6 +76,15 @@ export default function ApiAdminFinalReviewWorkspace() {
   const [selected, setSelected] = useState<ApprovalGroup | null>(null);
   const [reason, setReason] = useState("");
   const [affected, setAffected] = useState<number[]>([]);
+  const [selectionCycleId, setSelectionCycleId] = useState(cycleId);
+
+  // Reset review draft when the active cycle changes (adjust state during render).
+  if (cycleId !== selectionCycleId) {
+    setSelectionCycleId(cycleId);
+    setSelected(null);
+    setReason("");
+    setAffected([]);
+  }
 
   const groups = useQuery({
     queryKey: ["admin", "cycles", cycleId, "groups"],
@@ -125,12 +134,6 @@ export default function ApiAdminFinalReviewWorkspace() {
 
   const list = ((groups.data as any)?.data || []) as ApprovalGroup[];
   const members = detail.data?.members || [];
-
-  useEffect(() => {
-    setSelected(null);
-    setReason("");
-    setAffected([]);
-  }, [cycleId]);
   const pendingAdmin = selected?.status === "pending_admin";
   const columns: ColumnsType<ApprovalGroup> = [
     {

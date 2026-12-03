@@ -193,10 +193,27 @@ export function PlanContentEditor({
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
   const [objectiveModalOpen, setObjectiveModalOpen] = useState(false);
+  const [objectiveFormKey, setObjectiveFormKey] = useState(0);
+  const [handledAddRequest, setHandledAddRequest] = useState(addObjectiveRequest);
   const [activeObjectiveKeys, setActiveObjectiveKeys] = useState<string[]>([]);
   const [objectiveForm] = Form.useForm();
   const addObjectiveRef = useRef<((value: ObjectiveDraft) => void) | null>(null);
   const measurementTypes = (units as KpiUnitsMeta).measurement_types || [];
+  const defaultKpiUnit =
+    measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count";
+  const objectiveInitialValues = {
+    text: "",
+    category_id: undefined as number | undefined,
+    kpis: [{
+      name: "",
+      measurement_type: "number_amount",
+      unit: defaultKpiUnit,
+      direction: "higher" as const,
+      target: null,
+      baseline: null,
+      weight_pct: 0,
+    }],
+  };
   const watchedObjectives = Form.useWatch("objectives", form) || [];
   const objectiveWeights = watchedObjectives.map((objective: ObjectiveDraft) =>
     (objective?.kpis || []).reduce((sum, kpi) => sum + (Number(kpi?.weight_pct) || 0), 0),
@@ -205,22 +222,22 @@ export function PlanContentEditor({
   const allObjectiveWeightsReady = objectiveWeights.length > 0 && validObjectiveCount === objectiveWeights.length;
 
   const openObjectiveModal = useCallback(() => {
-    objectiveForm.resetFields();
-    objectiveForm.setFieldsValue({
-      text: "",
-      category_id: undefined,
-      kpis: [{ name: "", measurement_type: "number_amount", unit: measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count", direction: "higher", target: null, baseline: null, weight_pct: 0 }],
-    });
+    setObjectiveFormKey((key) => key + 1);
     setObjectiveModalOpen(true);
-  }, [measurementTypes, objectiveForm]);
+  }, []);
+
+  // Parent increments addObjectiveRequest to open the modal (adjust state during render).
+  if (addObjectiveRequest !== handledAddRequest) {
+    setHandledAddRequest(addObjectiveRequest);
+    if (addObjectiveRequest > 0) {
+      setObjectiveFormKey((key) => key + 1);
+      setObjectiveModalOpen(true);
+    }
+  }
 
   useEffect(() => {
     form.setFieldsValue({ objectives: initialObjectives || [] });
   }, [form]);
-
-  useEffect(() => {
-    if (addObjectiveRequest > 0) openObjectiveModal();
-  }, [addObjectiveRequest, openObjectiveModal]);
 
   return (
     <Form
@@ -326,11 +343,11 @@ export function PlanContentEditor({
                           <Form.Item
                             name={[field.name, "category_id"]}
                             label={t("Category", "التصنيف")}
-                            disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))}
                             rules={[{ required: true, message: t("Category is required", "التصنيف مطلوب") }]}
                           >
                             <Select
                               showSearch
+                              disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))}
                               placeholder={t("Select objective category", "اختر تصنيف الهدف")}
                               optionFilterProp="label"
                               options={categories.map((category) => ({
@@ -342,10 +359,13 @@ export function PlanContentEditor({
                           <Form.Item
                             name={[field.name, "text"]}
                             label={t("Objective text", "نص الهدف")}
-                            disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))}
                             rules={[{ required: true, message: t("Objective text is required", "نص الهدف مطلوب") }]}
                           >
-                            <Input.TextArea rows={2} placeholder={t("Describe the objective", "اكتب وصف الهدف")} />
+                            <Input.TextArea
+                              rows={2}
+                              disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))}
+                              placeholder={t("Describe the objective", "اكتب وصف الهدف")}
+                            />
                           </Form.Item>
                           <Form.List name={[field.name, "kpis"]}>
                             {(kpiFields, kpiOps) => (
@@ -415,8 +435,10 @@ export function PlanContentEditor({
         forceRender
       >
         <Form
+          key={objectiveFormKey}
           form={objectiveForm}
           layout="vertical"
+          initialValues={objectiveInitialValues}
           onFinish={(values) => {
             addObjectiveRef.current?.(values);
             setActiveObjectiveKeys([]);

@@ -212,7 +212,11 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     : employeeProfileQuery.data;
   const categories = useQuery({ queryKey: ["meta", "objective-categories"], queryFn: metaApi.objectiveCategories });
   const units = useQuery({ queryKey: ["meta", "kpi-units"], queryFn: metaApi.kpiUnits });
-  const cycle = useMemo(() => (cycles.data || []).find((item: any) => item.id === plan?.cycle_id), [cycles.data, plan?.cycle_id]);
+  const planCycleId = plan.cycle_id;
+  const cycle = useMemo(
+    () => (cycles.data || []).find((item: { id?: number }) => item.id === planCycleId),
+    [cycles.data, planCycleId],
+  );
   const canEdit = Boolean(plan?.allowed_actions?.includes("edit_content"));
   const isDraft = String(plan?.status?.key ?? plan?.status ?? "").toLowerCase() === "draft";
   const canEditContent = canEdit && (mode !== "admin" || adminEditMode);
