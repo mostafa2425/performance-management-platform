@@ -445,8 +445,23 @@ export function PlanContentEditor({
             <Button onClick={() => setObjectiveModalOpen(false)}>
               {t("Cancel", "إلغاء")}
             </Button>
-            <Button type="primary" loading={loading} onClick={() => { addAndSaveRef.current = true; objectiveForm.submit(); }}>
+            <Button
+              onClick={() => {
+                addAndSaveRef.current = false;
+                objectiveForm.submit();
+              }}
+            >
               {t("Add objective", "إضافة الهدف")}
+            </Button>
+            <Button
+              type="primary"
+              loading={loading}
+              onClick={() => {
+                addAndSaveRef.current = true;
+                objectiveForm.submit();
+              }}
+            >
+              {t("Add & Save Draft", "إضافة وحفظ كمسودة")}
             </Button>
           </Space>
         }
