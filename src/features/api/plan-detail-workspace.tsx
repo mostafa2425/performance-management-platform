@@ -426,9 +426,6 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
               {mode === "manager" && isDraft && canEdit && !editing ? (
                 <Space wrap>
                   <Button type="primary" icon={<EditOutlined />} onClick={() => { setEditing(true); setAddObjectiveRequest((value) => value + 1); }}>{t("Add objective", "إضافة هدف")}</Button>
-                  {(plan.objectives || []).length > 0 ? (
-                    <Button icon={<EditOutlined />} onClick={() => setEditing(true)}>{t("Edit objective", "تعديل الأهداف")}</Button>
-                  ) : null}
                 </Space>
               ) : null}
               {mode === "manager" && editing && canEditContent ? (
@@ -530,16 +527,13 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
               label: <Typography.Text strong>{t("Objectives & KPIs", "الأهداف ومؤشرات الأداء")}</Typography.Text>,
               extra: canEdit ? (
                 mode === "admin" && !adminEditMode ? (
-                  <Button type="primary" icon={<EditOutlined />} onClick={() => { setAdminEditMode(true); setEditing(true); }}>
+                  <Button type="primary" icon={<EditOutlined />} onClick={() => setAdminEditMode(true)}>
                     {t("Edit submitted plan", "تعديل الخطة المرسلة")}
                   </Button>
                 ) : (
                   <Space wrap>
-                    {mode !== "manager" && editing ? (
-                      <>
-                        <Button onClick={() => { setEditing(false); setAdminEditMode(false); }}>{t("Cancel editing", "إلغاء التعديل")}</Button>
-                        {categories.isSuccess && units.isSuccess ? <Button type="primary" htmlType="submit" form="plan-content-editor-form" loading={save.isPending}>{t("Save draft", "حفظ المسودة")}</Button> : null}
-                      </>
+                    {mode !== "manager" && adminEditMode ? (
+                      <Button onClick={() => setAdminEditMode(false)}>{t("Cancel editing", "إلغاء التعديل")}</Button>
                     ) : mode !== "manager" ? (
                       <Button type="primary" icon={<EditOutlined />} onClick={() => setEditing(true)}>{t("Edit objectives", "تعديل الأهداف")}</Button>
                     ) : null}
