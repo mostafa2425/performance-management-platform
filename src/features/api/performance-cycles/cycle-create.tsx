@@ -1,10 +1,11 @@
 "use client";
 
-import { App, Button, Card, Col, Form, Input, InputNumber, Row, Space, Typography } from "antd";
+import { App, Button, Card, Col, DatePicker, Form, Input, Row, Space, Typography } from "antd";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import dayjs, { type Dayjs } from "dayjs";
 import { FormDatePicker } from "@/components/form/form-date-picker";
 import { cyclesApi } from "@/lib/api/endpoints";
 import { queryKeys } from "@/lib/api/query-hooks";
@@ -107,6 +108,10 @@ export function CycleCreate() {
               <Form.Item
                 name="performance_year"
                 label={t("fields.performanceYear")}
+                getValueProps={(year?: number) => ({
+                  value: typeof year === "number" ? dayjs().year(year) : null,
+                })}
+                normalize={(value: Dayjs | null) => (value ? value.year() : null)}
                 rules={[
                   { required: true, message: t("validation.yearRequired") },
                   { type: "integer", message: t("validation.yearInteger") },
@@ -118,10 +123,12 @@ export function CycleCreate() {
                   },
                 ]}
               >
-                <InputNumber
-                  min={yearMin}
-                  max={yearMax}
-                  style={{ width: "100%" }}
+                <DatePicker
+                  picker="year"
+                  format="YYYY"
+                  minDate={dayjs().year(yearMin).startOf("year")}
+                  maxDate={dayjs().year(yearMax).endOf("year")}
+                  style={{ width: "100%", height: 42 }}
                   placeholder={t("placeholders.performanceYear")}
                 />
               </Form.Item>
