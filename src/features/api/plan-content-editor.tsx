@@ -198,6 +198,7 @@ export function PlanContentEditor({
   const [objectiveFormKey, setObjectiveFormKey] = useState(0);
   const [handledAddRequest, setHandledAddRequest] = useState(addObjectiveRequest);
   const [activeObjectiveKeys, setActiveObjectiveKeys] = useState<string[]>([]);
+  const [activeKpiKeys, setActiveKpiKeys] = useState<Record<string, string[]>>({});
   const [objectiveForm] = Form.useForm();
   const addAndSaveRef = useRef(false);
   const addObjectiveRef = useRef<((value: ObjectiveDraft) => void) | null>(null);
@@ -302,7 +303,7 @@ export function PlanContentEditor({
                     const categoryLabel = bilingual(categories.find((item) => item.id === objectiveCategoryId)?.name, ar);
                     const kpiCount = (form.getFieldValue(["objectives", field.name, "kpis"]) || []).length;
                     return {
-                      key: String(field.key),
+                      key: String(field.name),
                       label: (
                         <Space wrap size={8}>
                           <Typography.Text strong>{`${t("Objective", "الهدف")} ${field.name + 1}`}</Typography.Text>
@@ -377,9 +378,13 @@ export function PlanContentEditor({
                               <Space orientation="vertical" style={{ width: "100%" }} size={8}>
                                 <Collapse
                                   bordered={false}
-                                  defaultActiveKey={kpiFields.map((item) => String(item.key))}
+                                  activeKey={activeKpiKeys[String(field.name)] || []}
+                                  onChange={(keys) => setActiveKpiKeys((current) => ({
+                                    ...current,
+                                    [String(field.name)]: Array.isArray(keys) ? keys.map(String) : [String(keys)],
+                                  }))}
                                   items={kpiFields.map((kpiField, kpiIndex) => ({
-                                    key: String(kpiField.key),
+                                    key: String(kpiField.name),
                                     label: t("KPI", "مؤشر الأداء") + " " + (kpiIndex + 1),
                                     children: (
                                       <KpiFields
@@ -473,8 +478,14 @@ export function PlanContentEditor({
               const currentObjectives = Array.isArray(currentValues.objectives) ? currentValues.objectives : [];
               onSave([...currentObjectives, values]);
             } else {
+              const currentObjectives = form.getFieldValue("objectives") || [];
+              const newObjectiveIndex = currentObjectives.length;
               addObjectiveRef.current?.(values);
-              setActiveObjectiveKeys([]);
+              setActiveObjectiveKeys([String(newObjectiveIndex)]);
+              setActiveKpiKeys((current) => ({
+                ...current,
+                [String(newObjectiveIndex)]: ["0"],
+              }));
             }
             setObjectiveModalOpen(false);
             objectiveForm.resetFields();
