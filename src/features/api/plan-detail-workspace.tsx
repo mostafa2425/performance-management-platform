@@ -623,7 +623,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           confirmLoading={save.isPending}
           onOk={saveItemEditor}
           onCancel={() => setItemEditor(null)}
-          destroyOnHidden
+          forceRender
           footer={(_, { OkBtn, CancelBtn }) => (
             <Space style={{ width: "100%", justifyContent: "space-between" }}>
               <Popconfirm
