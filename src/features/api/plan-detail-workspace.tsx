@@ -435,11 +435,6 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           </div>
           <div className="plan-detail-page-actions">
             <Space wrap>
-              {mode === "manager" && isDraft && canEdit && !editing ? (
-                <Space wrap>
-                  <Button type="primary" icon={<EditOutlined />} onClick={() => setAddObjectiveRequest((value) => value + 1)}>{t("Add objective", "إضافة هدف")}</Button>
-                </Space>
-              ) : null}
               {mode === "manager" && editing && canEditContent ? (
                 <Button onClick={() => setEditing(false)}>{t("Cancel", "إلغاء")}</Button>
               ) : null}
@@ -556,21 +551,30 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
             {
               key: "objectives",
               label: <Typography.Text strong>{t("Objectives & KPIs", "الأهداف ومؤشرات الأداء")}</Typography.Text>,
-              extra: canEdit ? (
-                mode === "admin" && !adminEditMode ? (
-                  <Button type="primary" icon={<EditOutlined />} onClick={() => setAdminEditMode(true)}>
-                    {t("Edit submitted plan", "تعديل الخطة المرسلة")}
-                  </Button>
-                ) : (
-                  <Space wrap>
-                    {mode !== "manager" && adminEditMode ? (
-                      <Button onClick={() => setAdminEditMode(false)}>{t("Cancel editing", "إلغاء التعديل")}</Button>
-                    ) : mode !== "manager" ? (
-                      <Button type="primary" icon={<EditOutlined />} onClick={() => setEditing(true)}>{t("Edit objectives", "تعديل الأهداف")}</Button>
-                    ) : null}
-                  </Space>
-                )
-              ) : null,
+              extra: (
+                <Space wrap onClick={(event) => event.stopPropagation()}>
+                  {mode === "manager" && isDraft && canEdit ? (
+                    <>
+                      <Button type="primary" ghost icon={<PlusOutlined />} onClick={() => setAddObjectiveRequest((value) => value + 1)}>
+                        {t("Add objective", "إضافة هدف")}
+                      </Button>
+                      <Button type="primary" loading={save.isPending} onClick={() => save.mutate(toDraftObjectives(plan.objectives || []))}>
+                        {t("Save draft", "حفظ المسودة")}
+                      </Button>
+                    </>
+                  ) : null}
+                  {canEdit && mode === "admin" && !adminEditMode ? (
+                    <Button type="primary" icon={<EditOutlined />} onClick={() => setAdminEditMode(true)}>
+                      {t("Edit submitted plan", "تعديل الخطة المرسلة")}
+                    </Button>
+                  ) : null}
+                  {canEdit && mode !== "manager" && adminEditMode ? (
+                    <Button onClick={() => setAdminEditMode(false)}>{t("Cancel editing", "إلغاء التعديل")}</Button>
+                  ) : canEdit && mode !== "manager" && !adminEditMode ? (
+                    <Button type="primary" icon={<EditOutlined />} onClick={() => setEditing(true)}>{t("Edit objectives", "تعديل الأهداف")}</Button>
+                  ) : null}
+                </Space>
+              ),
               children: (
                 <div className="plan-detail-section plan-detail-objectives">
                   {editing && canEditContent ? (
