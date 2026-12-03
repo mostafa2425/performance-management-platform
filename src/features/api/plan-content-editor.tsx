@@ -259,6 +259,7 @@ export function PlanContentEditor({
       }}
     >
       {!modalOnly ? (
+        <>
       <InlineComments openComments={openComments} target="plan" ar={ar} />
       <div className="plan-content-editor-section-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
         <Typography.Title level={5} style={{ margin: 0 }}>
@@ -455,6 +456,7 @@ export function PlanContentEditor({
           );
         }}
       </Form.List>
+        </>
       ) : null}
       <Modal
         open={objectiveModalOpen}
