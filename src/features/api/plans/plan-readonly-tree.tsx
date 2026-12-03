@@ -83,8 +83,9 @@ export function PlanReadonlyTree({
   const objectiveWeights = rows.map((objective: any) =>
     (objective.kpis || []).reduce((sum: number, kpi: any) => sum + weightPct(kpi.weight_bp), 0),
   );
-  const validObjectiveCount = objectiveWeights.filter((weight: number) => Math.abs(weight - 100) < 0.01).length;
-  const allObjectiveWeightsReady = rows.length > 0 && validObjectiveCount === rows.length;
+  const totalObjectiveWeight = objectiveWeights.reduce((sum: number, weight: number) => sum + weight, 0);
+  const totalObjectiveWeightValid = Math.abs(totalObjectiveWeight - 100) < 0.01;
+  const totalObjectiveWeightExceeded = totalObjectiveWeight > 100.01;
 
   const objectiveItems = rows.map((objective: any, index: number) => {
     const kpis = objective.kpis || [];
@@ -101,7 +102,7 @@ export function PlanReadonlyTree({
           </Space>
           <Space size={8} wrap>
             <Typography.Text type="secondary">{kpis.length} {t("KPIs", "مؤشرات")}</Typography.Text>
-            <Tag color={Math.abs(objectiveWeight - 100) < 0.01 ? "success" : "warning"} icon={Math.abs(objectiveWeight - 100) < 0.01 ? <CheckCircleOutlined /> : undefined}>{objectiveWeight.toFixed(0)}%</Tag>
+            <Tag color="blue">{objectiveWeight.toLocaleString(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 2 })}%</Tag>
             {canEdit ? <><Button type="text" size="small" icon={<EditOutlined />} aria-label={t("Edit objective", "تعديل الهدف")} title={t("Edit objective", "تعديل الهدف")} onClick={(event) => { event.stopPropagation(); onEditObjective?.(index); }} /><Popconfirm title={t("Delete this objective?", "حذف هذا الهدف؟")} description={t("All KPIs under this objective will also be deleted.", "سيتم حذف جميع مؤشرات الأداء المرتبطة بهذا الهدف أيضاً.")} okText={t("Delete", "حذف")} cancelText={t("Cancel", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => onDeleteObjective?.(index)}><Button danger type="text" size="small" icon={<DeleteOutlined />} aria-label={t("Delete objective", "حذف الهدف")} title={t("Delete objective", "حذف الهدف")} onClick={(event) => event.stopPropagation()} /></Popconfirm></> : null}
           </Space>
         </div>
@@ -196,13 +197,25 @@ export function PlanReadonlyTree({
         <Col xs={24} md={8}>
           <Card className="plan-summary-card plan-summary-card-weight" size="small">
             <Statistic
-              title={t("Objectives with 100% KPI weight", "الأهداف المكتملة بوزن مؤشرات 100%")}
-              value={validObjectiveCount}
-              precision={0}
-              suffix={`/${rows.length}`}
-              styles={{ content: { color: allObjectiveWeightsReady ? "#16a34a" : "#d97706" } }}
+              title={t("Total objective weight", "إجمالي أوزان الأهداف")}
+              value={totalObjectiveWeight}
+              precision={2}
+              suffix="% / 100%"
+              styles={{ content: { color: totalObjectiveWeightExceeded ? "#dc2626" : totalObjectiveWeightValid ? "#16a34a" : "#163366" } }}
             />
-            <Progress percent={rows.length ? (validObjectiveCount / rows.length) * 100 : 0} showInfo={false} status={allObjectiveWeightsReady ? "success" : "active"} size="small" />
+            <Progress
+              percent={Math.max(0, Math.min(100, totalObjectiveWeight))}
+              showInfo={false}
+              status={totalObjectiveWeightExceeded ? "exception" : totalObjectiveWeightValid ? "success" : "active"}
+              size="small"
+            />
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {totalObjectiveWeightExceeded
+                ? t("Reduce the total to 100% before submission.", "قلل الإجمالي إلى 100% قبل الإرسال.")
+                : totalObjectiveWeightValid
+                  ? t("All objective weights add up to 100%.", "مجموع أوزان الأهداف يساوي 100%.")
+                  : t("All objectives must add up to 100%.", "يجب أن يساوي مجموع أوزان الأهداف 100%.")}
+            </Typography.Text>
           </Card>
         </Col>
       </Row>
