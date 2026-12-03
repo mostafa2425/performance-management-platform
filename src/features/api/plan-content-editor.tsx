@@ -31,6 +31,7 @@ type Props = {
   openComments?: OpenComments;
   onSave: (objectives: ObjectiveDraft[]) => void;
   addObjectiveRequest?: number;
+  showFooterActions?: boolean;
 };
 
 function InlineComments({
@@ -189,6 +190,7 @@ export function PlanContentEditor({
   openComments,
   onSave,
   addObjectiveRequest = 0,
+  showFooterActions = false,
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
@@ -274,11 +276,13 @@ export function PlanContentEditor({
               : t("Each objective must have KPI weights totaling exactly 100%.", "يجب أن يكون مجموع أوزان مؤشرات كل هدف 100% بالضبط.")}
           </Typography.Text>
         </div>
-        <Space className="plan-content-editor-actions" wrap>
-          <Button type="primary" ghost icon={<PlusOutlined />} onClick={openObjectiveModal}>
-            {t("Add objective", "إضافة هدف")}
-          </Button>
-        </Space>
+        {!showFooterActions ? (
+          <Space className="plan-content-editor-actions" wrap>
+            <Button type="primary" ghost icon={<PlusOutlined />} onClick={openObjectiveModal}>
+              {t("Add objective", "إضافة هدف")}
+            </Button>
+          </Space>
+        ) : null}
       </div>
 
       <Form.List name="objectives">
@@ -424,6 +428,18 @@ export function PlanContentEditor({
           );
         }}
       </Form.List>
+      {showFooterActions ? (
+        <div className="plan-content-editor-footer-actions">
+          <Space wrap>
+            <Button type="primary" ghost icon={<PlusOutlined />} onClick={openObjectiveModal}>
+              {t("Add objective", "إضافة هدف")}
+            </Button>
+            <Button type="primary" htmlType="submit" loading={loading}>
+              {t("Save draft", "حفظ المسودة")}
+            </Button>
+          </Space>
+        </div>
+      ) : null}
       <Modal
         open={objectiveModalOpen}
         title={t("Add objective", "إضافة هدف")}
