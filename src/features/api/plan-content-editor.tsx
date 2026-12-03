@@ -265,22 +265,7 @@ export function PlanContentEditor({
         <Typography.Title level={5} style={{ margin: 0 }}>
           {t("Objectives & KPIs", "الأهداف ومؤشرات الأداء")}
         </Typography.Title>
-        <Space wrap>
-          {showFooterActions ? (
-            <>
-              <Button type="primary" ghost icon={<PlusOutlined />} onClick={openObjectiveModal}>
-                {t("Add objective", "إضافة هدف")}
-              </Button>
-              <Button type="primary" htmlType="submit" loading={loading}>
-                {t("Save draft", "حفظ المسودة")}
-              </Button>
-            </>
-          ) : (
-            <Button type="primary" ghost icon={<PlusOutlined />} onClick={openObjectiveModal}>
-              {t("Add objective", "إضافة هدف")}
-            </Button>
-          )}
-        </Space>
+
       </div>
       <div className="plan-content-editor-toolbar">
         <div className="plan-content-editor-weight-progress">
