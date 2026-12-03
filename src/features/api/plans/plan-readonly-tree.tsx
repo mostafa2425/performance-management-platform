@@ -2,8 +2,8 @@
 
 import "../plan-detail-workspace.css";
 
-import { Alert, Button, Card, Collapse, Empty, Progress, Row, Col, Space, Statistic, Tag, Typography } from "antd";
-import { CheckCircleOutlined, EditOutlined } from "@ant-design/icons";
+import { Alert, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Typography } from "antd";
+import { CheckCircleOutlined, DeleteOutlined, EditOutlined } from "@ant-design/icons";
 import { bilingual, commentsForTarget, type OpenComments, weightPct } from "./plan-shared";
 
 function CommentList({ comments, ar }: { comments: Array<{ body: string }>; ar: boolean }) {
@@ -47,6 +47,8 @@ export function PlanReadonlyTree({
   canEdit = false,
   onEditObjective,
   onEditKpi,
+  onDeleteObjective,
+  onDeleteKpi,
 }: {
   objectives?: any[] | null;
   openComments?: OpenComments;
@@ -57,6 +59,8 @@ export function PlanReadonlyTree({
   canEdit?: boolean;
   onEditObjective?: (objectiveIndex: number) => void;
   onEditKpi?: (objectiveIndex: number, kpiIndex: number) => void;
+  onDeleteObjective?: (objectiveIndex: number) => void;
+  onDeleteKpi?: (objectiveIndex: number, kpiIndex: number) => void;
 }) {
   const t = (en: string, arabic: string) => ar ? arabic : en;
 
@@ -98,7 +102,7 @@ export function PlanReadonlyTree({
           <Space size={8} wrap>
             <Typography.Text type="secondary">{kpis.length} {t("KPIs", "مؤشرات")}</Typography.Text>
             <Tag color={Math.abs(objectiveWeight - 100) < 0.01 ? "success" : "warning"} icon={Math.abs(objectiveWeight - 100) < 0.01 ? <CheckCircleOutlined /> : undefined}>{objectiveWeight.toFixed(0)}%</Tag>
-            {canEdit ? <Button type="text" size="small" icon={<EditOutlined />} aria-label={t("Edit objective", "تعديل الهدف")} title={t("Edit objective", "تعديل الهدف")} onClick={(event) => { event.stopPropagation(); onEditObjective?.(index); }} /> : null}
+            {canEdit ? <><Button type="text" size="small" icon={<EditOutlined />} aria-label={t("Edit objective", "تعديل الهدف")} title={t("Edit objective", "تعديل الهدف")} onClick={(event) => { event.stopPropagation(); onEditObjective?.(index); }} /><Popconfirm title={t("Delete this objective?", "حذف هذا الهدف؟")} description={t("All KPIs under this objective will also be deleted.", "سيتم حذف جميع مؤشرات الأداء المرتبطة بهذا الهدف أيضاً.")} okText={t("Delete", "حذف")} cancelText={t("Cancel", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => onDeleteObjective?.(index)}><Button danger type="text" size="small" icon={<DeleteOutlined />} aria-label={t("Delete objective", "حذف الهدف")} title={t("Delete objective", "حذف الهدف")} onClick={(event) => event.stopPropagation()} /></Popconfirm></> : null}
           </Space>
         </div>
       ),
@@ -118,7 +122,7 @@ export function PlanReadonlyTree({
                       extra={
                         <Space size={4}>
                           <Tag color="blue">{weightPct(kpi.weight_bp).toFixed(2)}%</Tag>
-                          {canEdit ? <Button type="text" size="small" icon={<EditOutlined />} aria-label={t("Edit KPI", "تعديل مؤشر الأداء")} title={t("Edit KPI", "تعديل مؤشر الأداء")} onClick={(event) => { event.stopPropagation(); onEditKpi?.(index, kpiIndex); }} /> : null}
+                          {canEdit ? <><Button type="text" size="small" icon={<EditOutlined />} aria-label={t("Edit KPI", "تعديل مؤشر الأداء")} title={t("Edit KPI", "تعديل مؤشر الأداء")} onClick={(event) => { event.stopPropagation(); onEditKpi?.(index, kpiIndex); }} /><Popconfirm title={t("Delete this KPI?", "حذف مؤشر الأداء؟")} okText={t("Delete", "حذف")} cancelText={t("Cancel", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => onDeleteKpi?.(index, kpiIndex)}><Button danger type="text" size="small" icon={<DeleteOutlined />} aria-label={t("Delete KPI", "حذف مؤشر الأداء")} title={t("Delete KPI", "حذف مؤشر الأداء")} onClick={(event) => event.stopPropagation()} /></Popconfirm></> : null}
                         </Space>
                       }
                     >
