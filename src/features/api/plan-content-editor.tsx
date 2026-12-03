@@ -31,7 +31,6 @@ type Props = {
   openComments?: OpenComments;
   onSave: (objectives: ObjectiveDraft[]) => void;
   addObjectiveRequest?: number;
-  showFooterActions?: boolean;
   modalOnly?: boolean;
 };
 
@@ -191,7 +190,6 @@ export function PlanContentEditor({
   openComments,
   onSave,
   addObjectiveRequest = 0,
-  showFooterActions = false,
   modalOnly = false,
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
@@ -226,11 +224,6 @@ export function PlanContentEditor({
   );
   const validObjectiveCount = objectiveWeights.filter((weight) => Math.abs(weight - 100) < 0.01).length;
   const allObjectiveWeightsReady = objectiveWeights.length > 0 && validObjectiveCount === objectiveWeights.length;
-
-  const openObjectiveModal = useCallback(() => {
-    setObjectiveFormKey((key) => key + 1);
-    setObjectiveModalOpen(true);
-  }, []);
 
   // Parent increments addObjectiveRequest to open the modal (adjust state during render).
   if (addObjectiveRequest !== handledAddRequest) {
