@@ -221,8 +221,10 @@ export function PlanContentEditor({
   const objectiveWeights = watchedObjectives.map((objective: ObjectiveDraft) =>
     (objective?.kpis || []).reduce((sum, kpi) => sum + (Number(kpi?.weight_pct) || 0), 0),
   );
-  const validObjectiveCount = objectiveWeights.filter((weight) => Math.abs(weight - 100) < 0.01).length;
-  const allObjectiveWeightsReady = objectiveWeights.length > 0 && validObjectiveCount === objectiveWeights.length;
+  const totalObjectiveWeight = objectiveWeights.reduce((sum, weight) => sum + weight, 0);
+  const objectiveWeightProgress = Math.max(0, Math.min(100, totalObjectiveWeight));
+  const totalObjectiveWeightValid = Math.abs(totalObjectiveWeight - 100) < 0.01;
+  const totalObjectiveWeightExceeded = totalObjectiveWeight > 100.01;
 
   // Parent increments addObjectiveRequest to open the modal (adjust state during render).
   if (addObjectiveRequest !== handledAddRequest) {
@@ -262,22 +264,25 @@ export function PlanContentEditor({
       <div className="plan-content-editor-toolbar">
         <div className="plan-content-editor-weight-progress">
           <div className="plan-content-editor-weight-heading">
-            <Typography.Text strong>{t("Total KPI weight", "إجمالي وزن المؤشرات")}</Typography.Text>
-            <Typography.Text strong className={allObjectiveWeightsReady ? "is-complete" : "is-incomplete"}>
-              {validObjectiveCount}/{objectiveWeights.length} {t("objectives complete", "أهداف مكتملة")}
+            <Typography.Text strong>{t("Total objective weight", "إجمالي أوزان الأهداف")}</Typography.Text>
+            <Typography.Text strong className={totalObjectiveWeightValid ? "is-complete" : "is-incomplete"}>
+              {totalObjectiveWeight.toLocaleString(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 2 })}% / 100%
             </Typography.Text>
           </div>
           <Progress
-            percent={objectiveWeights.length ? (validObjectiveCount / objectiveWeights.length) * 100 : 0}
+            percent={objectiveWeightProgress}
             showInfo={false}
-            strokeColor={allObjectiveWeightsReady ? "#16a34a" : "#d97706"}
+            status={totalObjectiveWeightExceeded ? "exception" : totalObjectiveWeightValid ? "success" : "active"}
+            strokeColor={totalObjectiveWeightExceeded ? "#dc2626" : totalObjectiveWeightValid ? "#16a34a" : "#163366"}
             railColor="#e8edf4"
             size={{ height: 9 }}
           />
           <Typography.Text type="secondary" className="plan-content-editor-weight-hint">
-            {allObjectiveWeightsReady
-              ? t("Every objective has a KPI weight total of exactly 100%.", "مجموع أوزان مؤشرات كل هدف يساوي 100% بالضبط.")
-              : t("Each objective must have KPI weights totaling exactly 100%.", "يجب أن يكون مجموع أوزان مؤشرات كل هدف 100% بالضبط.")}
+            {totalObjectiveWeightExceeded
+              ? t("Objective weights exceed 100%. Reduce the total before submitting.", "إجمالي أوزان الأهداف تجاوز 100%. قلل الإجمالي قبل الإرسال.")
+              : totalObjectiveWeightValid
+                ? t("Objective weights are complete. The plan is ready for submission.", "اكتمل إجمالي أوزان الأهداف. الخطة جاهزة للإرسال.")
+                : t("The total weight of all objectives must equal 100% before submission.", "يجب أن يساوي مجموع أوزان جميع الأهداف 100% قبل الإرسال.")}
           </Typography.Text>
         </div>
       </div>
@@ -308,7 +313,7 @@ export function PlanContentEditor({
                           </Space>
                           <Space wrap size={8}>
                             <Tag color="cyan">{kpiCount} {t("KPIs", "مؤشرات")}</Tag>
-                            <Tag color={Math.abs(objectiveWeights[field.name] - 100) < 0.01 ? "success" : "warning"}>
+                            <Tag color="blue">
                               {(objectiveWeights[field.name] || 0).toLocaleString(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 2 })}%
                             </Tag>
                           </Space>
@@ -330,17 +335,7 @@ export function PlanContentEditor({
                       ),
                       children: (
                         <div style={{ padding: "4px 2px 8px" }}>
-                          {Math.abs(objectiveWeights[field.name] - 100) >= 0.01 ? (
-                            <Alert
-                              type="warning"
-                              showIcon
-                              title={t("Complete this objective's KPI weights", "استكمل أوزان مؤشرات هذا الهدف")}
-                              description={t(
-                                `KPI weights currently total ${(objectiveWeights[field.name] || 0).toLocaleString("en-US") }%. Adjust them to exactly 100% before submitting the plan.`,
-                                `مجموع أوزان المؤشرات حالياً ${(objectiveWeights[field.name] || 0).toLocaleString("ar-EG")}%. يجب تعديلها لتساوي 100% بالضبط قبل إرسال الخطة.`,
-                              )}
-                            />
-                          ) : null}
+
                           <InlineComments openComments={openComments} target="objective" id={objectiveId} ar={ar} />
                           <Form.Item name={[field.name, "id"]} hidden>
                             <Input />
