@@ -199,6 +199,7 @@ export function PlanContentEditor({
   const [handledAddRequest, setHandledAddRequest] = useState(addObjectiveRequest);
   const [activeObjectiveKeys, setActiveObjectiveKeys] = useState<string[]>([]);
   const [objectiveForm] = Form.useForm();
+  const addAndSaveRef = useRef(false);
   const addObjectiveRef = useRef<((value: ObjectiveDraft) => void) | null>(null);
   const measurementTypes = (units as KpiUnitsMeta).measurement_types || [];
   const defaultKpiUnit =
@@ -445,9 +446,19 @@ export function PlanContentEditor({
         title={t("Add objective", "إضافة هدف")}
         width={820}
         onCancel={() => setObjectiveModalOpen(false)}
-        onOk={() => objectiveForm.submit()}
-        okText={t("Add objective", "إضافة الهدف")}
-        cancelText={t("Cancel", "إلغاء")}
+        footer={
+          <Space wrap>
+            <Button onClick={() => setObjectiveModalOpen(false)}>
+              {t("Cancel", "إلغاء")}
+            </Button>
+            <Button onClick={() => { addAndSaveRef.current = false; objectiveForm.submit(); }}>
+              {t("Add objective", "إضافة الهدف")}
+            </Button>
+            <Button type="primary" loading={loading} onClick={() => { addAndSaveRef.current = true; objectiveForm.submit(); }}>
+              {t("Add & Save Draft", "إضافة وحفظ المسودة")}
+            </Button>
+          </Space>
+        }
         forceRender
       >
         <Form
@@ -456,8 +467,15 @@ export function PlanContentEditor({
           layout="vertical"
           initialValues={objectiveInitialValues}
           onFinish={(values) => {
-            addObjectiveRef.current?.(values);
-            setActiveObjectiveKeys([]);
+            if (addAndSaveRef.current) {
+              addAndSaveRef.current = false;
+              const currentValues = form.getFieldsValue(true);
+              const currentObjectives = Array.isArray(currentValues.objectives) ? currentValues.objectives : [];
+              onSave([...currentObjectives, values]);
+            } else {
+              addObjectiveRef.current?.(values);
+              setActiveObjectiveKeys([]);
+            }
             setObjectiveModalOpen(false);
             objectiveForm.resetFields();
           }}
