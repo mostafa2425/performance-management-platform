@@ -437,7 +437,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
             <Space wrap>
               {mode === "manager" && isDraft && canEdit && !editing ? (
                 <Space wrap>
-                  <Button type="primary" icon={<EditOutlined />} onClick={() => { setEditing(true); setAddObjectiveRequest((value) => value + 1); }}>{t("Add objective", "إضافة هدف")}</Button>
+                  <Button type="primary" icon={<EditOutlined />} onClick={() => setAddObjectiveRequest((value) => value + 1)}>{t("Add objective", "إضافة هدف")}</Button>
                 </Space>
               ) : null}
               {mode === "manager" && editing && canEditContent ? (
@@ -527,6 +527,25 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
             description={t("Your manager has not submitted your objectives for review yet. You cannot comment or approve until the plan is submitted.", "لم يرسل مديرك الأهداف للمراجعة بعد. لن تتمكن من التعليق أو الاعتماد قبل إرسال الخطة.")}
           />
           </div>
+        ) : null}
+
+        {mode === "manager" && isDraft && canEdit && !editing ? (
+          categories.isLoading || units.isLoading ? <Skeleton active /> : categories.isError || units.isError ? (
+            <Alert type="error" showIcon title={t("Could not load objective categories or KPI units.", "تعذر تحميل تصنيفات الأهداف أو وحدات المؤشرات.")} />
+          ) : (
+            <div style={{ display: "none" }}>
+              <PlanContentEditor
+                initialObjectives={toDraftObjectives(plan.objectives || [])}
+                categories={(categories.data || []) as any}
+                units={(units.data || {}) as KpiUnitsMeta}
+                ar={ar}
+                modalOnly
+                addObjectiveRequest={addObjectiveRequest}
+                loading={save.isPending}
+                onSave={(objectives) => save.mutate(objectives)}
+              />
+            </div>
+          )
         ) : null}
 
         <Collapse
