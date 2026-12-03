@@ -107,7 +107,7 @@ export function PlanHistoryPanel({
   return (
     <Timeline
       className="plan-workflow-timeline"
-      mode="left"
+      mode="alternate"
       items={rows.map((event, index) => {
         const meta = historyMeta(event.action || "");
         const actor = event.actor?.name || t("System", "النظام");
@@ -116,12 +116,12 @@ export function PlanHistoryPanel({
         const toStatus = historyStatus(event.to, ar);
         return {
           color: meta.color,
-          dot: (
+          icon: (
             <span style={{ display: "grid", placeItems: "center", width: 34, height: 34, borderRadius: "50%", color: meta.color, background: meta.background, border: `1px solid ${meta.color}22`, fontSize: 15 }}>
               {meta.icon}
             </span>
           ),
-          children: (
+          content: (
             <article key={event.id || `${event.action}-${index}`} style={{ width: "100%", minWidth: 0, padding: "14px 16px", border: "1px solid #e8edf4", borderRadius: 12, background: "#fff", boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)" }}>
               <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                 <Typography.Text strong style={{ color: "#163366", fontSize: 14 }}>{historyActionLabel(event.action, ar)}</Typography.Text>
@@ -135,7 +135,7 @@ export function PlanHistoryPanel({
                 <Space size={8}><Avatar size={26} icon={<UserOutlined />} style={{ background: "#eaf0f8", color: "#163366" }} /><Typography.Text type="secondary" style={{ fontSize: 12 }}>{actor}</Typography.Text></Space>
                 <Space size={8} style={{ color: "#64748b" }}>
                   <span style={{ fontSize: 12, fontWeight: 500 }}>{date.date}</span>
-                  {date.time ? <Tag bordered={false} style={{ margin: 0, color: "#475569", background: "#f1f5f9", fontVariantNumeric: "tabular-nums" }}>{date.time}</Tag> : null}
+                  {date.time ? <Tag variant="filled" style={{ margin: 0, color: "#475569", background: "#f1f5f9", fontVariantNumeric: "tabular-nums" }}>{date.time}</Tag> : null}
                 </Space>
               </div>
               {event.plan_version != null ? <Typography.Text type="secondary" style={{ display: "block", fontSize: 11, marginTop: 8 }}>{t("Version", "الإصدار")} #{event.plan_version}</Typography.Text> : null}
