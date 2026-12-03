@@ -322,14 +322,17 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     mutationFn: ({ action, payload }: { action: string; payload: any }) => {
       if (["submit", "submit_plan"].includes(action)) {
         const objectives = plan.objectives || [];
-        const invalidObjectives = objectives.filter((objective: any) => {
-          const total = (objective.kpis || []).reduce((sum: number, kpi: any) => sum + Number(kpi.weight_bp || 0), 0);
-          return !objective.kpis?.length || total !== 10000;
-        });
-        if (!objectives.length || invalidObjectives.length) {
+        const totalObjectiveWeightBp = objectives.reduce(
+          (sum: number, objective: any) => sum + (objective.kpis || []).reduce(
+            (objectiveSum: number, kpi: any) => objectiveSum + Number(kpi.weight_bp || 0),
+            0,
+          ),
+          0,
+        );
+        if (!objectives.length || Math.abs(totalObjectiveWeightBp - 10000) > 0) {
           throw new Error(t(
-            "Every objective must have KPI weights totaling exactly 100% before the plan can be submitted.",
-            "يجب أن يكون مجموع أوزان مؤشرات كل هدف 100% بالضبط قبل إرسال الخطة.",
+            `The total weight of all objectives must equal 100% before submission. Current total: ${(totalObjectiveWeightBp / 100).toFixed(2)}%.`,
+            `يجب أن يساوي مجموع أوزان جميع الأهداف 100% قبل الإرسال. الإجمالي الحالي: ${(totalObjectiveWeightBp / 100).toFixed(2)}%.`,
           ));
         }
       }
@@ -745,7 +748,31 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                     </Form.Item>
                   </Col>
                   <Col span={12}>
-                    <Form.Item name="weight_pct" label={t("Weight (%)", "الوزن (%)")} rules={[{ required: true }]}>
+                    <Form.Item
+                      name="weight_pct"
+                      label={t("Weight (%)", "الوزن (%)")}
+                      rules={[
+                        { required: true, message: t("Weight is required", "الوزن مطلوب") },
+                        {
+                          validator: async (_, value) => {
+                            if (value === undefined || value === null || value === "") return;
+                            const objective = (plan.objectives || [])[itemEditor?.objectiveIndex ?? -1];
+                            const otherWeight = (objective?.kpis || []).reduce(
+                              (sum: number, kpi: any, index: number) =>
+                                index === itemEditor?.kpiIndex ? sum : sum + Number(kpi.weight_bp || 0) / 100,
+                              0,
+                            );
+                            const remaining = Math.max(0, 100 - otherWeight);
+                            if (Number(value) > remaining) {
+                              throw new Error(t(
+                                `Total KPI weight for this objective cannot exceed 100%. Maximum available is ${remaining}%.`,
+                                `لا يمكن أن يتجاوز مجموع أوزان مؤشرات هذا الهدف 100%. الحد الأقصى المتاح هو ${remaining}%.`,
+                              ));
+                            }
+                          },
+                        },
+                      ]}
+                    >
                       <InputNumber min={0} max={100} precision={0} style={{ width: "100%" }} />
                     </Form.Item>
                   </Col>
