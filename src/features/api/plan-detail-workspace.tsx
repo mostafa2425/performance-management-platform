@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { App, Alert, Button, Card, Collapse, Col, Row, Space, Skeleton, Tag, Typography } from "antd";
+import { App, Alert, Button, Card, Collapse, Col, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Skeleton, Tag, Typography } from "antd";
 import { ArrowLeftOutlined, CheckCircleFilled, ClockCircleOutlined, EditOutlined, MessageOutlined, UserOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
@@ -187,6 +187,8 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   const { message } = App.useApp();
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [itemEditor, setItemEditor] = useState<{ type: "objective" | "kpi"; objectiveIndex: number; kpiIndex?: number } | null>(null);
+  const [itemForm] = Form.useForm();
   const [addObjectiveRequest, setAddObjectiveRequest] = useState(0);
   const [adminEditMode, setAdminEditMode] = useState(false);
   const [pendingAction, setPendingAction] = useState("");
@@ -236,6 +238,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
       message.success(t("Plan content saved", "تم حفظ محتوى الخطة"));
       setEditing(false);
       setAdminEditMode(false);
+      setItemEditor(null);
       await refresh(updated?.id || planId);
     },
     onError: (error: Error) => {
@@ -244,6 +247,60 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
       message.error(fieldError || apiError.message);
     },
   });
+
+  const openItemEditor = (type: "objective" | "kpi", objectiveIndex: number, kpiIndex?: number) => {
+    const objective = (plan.objectives || [])[objectiveIndex];
+    if (!objective) return;
+    const kpi = kpiIndex === undefined ? null : (objective.kpis || [])[kpiIndex];
+    setItemEditor({ type, objectiveIndex, ...(kpiIndex === undefined ? {} : { kpiIndex }) });
+    itemForm.setFieldsValue(type === "objective" ? {
+      text: objective.text || "",
+      category_id: objective.category_id ?? undefined,
+    } : {
+      name: kpi?.name || "",
+      measurement_type: kpi?.measurement_type || "number_amount",
+      unit: kpi?.unit || "count",
+      direction: kpi?.direction === "lower" ? "lower" : "higher",
+      target: kpi?.target == null ? null : Number(kpi.target),
+      baseline: kpi?.baseline == null ? null : Number(kpi.baseline),
+      weight_pct: Math.round(Number(kpi?.weight_bp || 0) / 100),
+    });
+  };
+
+  const saveItemEditor = async () => {
+    if (!itemEditor) return;
+    try {
+      const values = await itemForm.validateFields();
+      const objectives = toDraftObjectives(plan.objectives || []);
+      const objective = objectives[itemEditor.objectiveIndex];
+      if (itemEditor.type === "objective") {
+        objective.text = values.text;
+        objective.category_id = values.category_id ?? null;
+      } else if (itemEditor.kpiIndex !== undefined) {
+        objective.kpis[itemEditor.kpiIndex] = {
+          ...objective.kpis[itemEditor.kpiIndex],
+          ...values,
+          target: values.target ?? null,
+          baseline: values.baseline ?? null,
+          weight_pct: Number(values.weight_pct),
+        };
+      }
+      save.mutate(objectives);
+    } catch {
+      // Ant Design Form displays field validation errors inline.
+    }
+  };
+
+  const deleteItemEditor = () => {
+    if (!itemEditor) return;
+    const objectives = toDraftObjectives(plan.objectives || []);
+    if (itemEditor.type === "objective") {
+      objectives.splice(itemEditor.objectiveIndex, 1);
+    } else if (itemEditor.kpiIndex !== undefined) {
+      objectives[itemEditor.objectiveIndex].kpis.splice(itemEditor.kpiIndex, 1);
+    }
+    save.mutate(objectives);
+  };
 
   const transition = useMutation({
     mutationFn: ({ action, payload }: { action: string; payload: any }) => {
@@ -515,6 +572,9 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                       contentVisible={plan.content_visible !== false}
                       showRatingScale={mode === "manager" || mode === "employee"}
                       showCategory={mode !== "employee"}
+                      canEdit={canEditContent}
+                      onEditObjective={(index) => openItemEditor("objective", index)}
+                      onEditKpi={(objectiveIndex, kpiIndex) => openItemEditor("kpi", objectiveIndex, kpiIndex)}
                     />
                   )}
                 </div>
@@ -560,6 +620,85 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
             />
           </>
         ) : null}
+
+        <Modal
+          open={Boolean(itemEditor)}
+          title={itemEditor?.type === "objective" ? t("Edit objective", "تعديل الهدف") : t("Edit KPI", "تعديل مؤشر الأداء")}
+          okText={t("Save Changes", "حفظ التعديلات")}
+          cancelText={t("Cancel", "إلغاء")}
+          confirmLoading={save.isPending}
+          onOk={saveItemEditor}
+          onCancel={() => setItemEditor(null)}
+          destroyOnHidden
+          footer={(_, { OkBtn, CancelBtn }) => (
+            <Space style={{ width: "100%", justifyContent: "space-between" }}>
+              <Popconfirm
+                title={t("Delete this item?", "هل تريد حذف هذا العنصر؟")}
+                description={itemEditor?.type === "objective" ? t("This will also delete all KPIs under this objective.", "سيؤدي ذلك إلى حذف جميع المؤشرات المرتبطة بهذا الهدف.") : t("This KPI will be permanently removed from the plan.", "سيتم حذف مؤشر الأداء من الخطة نهائياً.")}
+                okText={t("Delete", "حذف")}
+                cancelText={t("Cancel", "إلغاء")}
+                okButtonProps={{ danger: true, loading: save.isPending }}
+                onConfirm={deleteItemEditor}
+              >
+                <Button danger disabled={save.isPending}>{t("Delete", "حذف")}</Button>
+              </Popconfirm>
+              <Space><CancelBtn /><OkBtn /></Space>
+            </Space>
+          )}
+        >
+          <Form form={itemForm} layout="vertical" preserve={false}>
+            {itemEditor?.type === "objective" ? (
+              <>
+                <Form.Item name="text" label={t("Objective text", "نص الهدف")} rules={[{ required: true, whitespace: true, message: t("Enter objective text", "أدخل نص الهدف") }]}>
+                  <Input.TextArea rows={4} maxLength={1000} showCount />
+                </Form.Item>
+                {categories.isSuccess ? (
+                  <Form.Item name="category_id" label={t("Category", "التصنيف")}>
+                    <Select allowClear options={(categories.data || []).map((item: any) => ({ value: item.id, label: typeof item.name === "object" ? (ar ? item.name.ar : item.name.en) : item.name }))} />
+                  </Form.Item>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Form.Item name="name" label={t("KPI name", "اسم مؤشر الأداء")} rules={[{ required: true, whitespace: true, message: t("Enter KPI name", "أدخل اسم المؤشر") }]}>
+                  <Input maxLength={500} />
+                </Form.Item>
+                <Row gutter={12}>
+                  <Col span={12}>
+                    <Form.Item name="measurement_type" label={t("Measurement type", "نوع القياس")} rules={[{ required: true }]}>
+                      <Input />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item name="unit" label={t("Unit", "الوحدة")} rules={[{ required: true }]}>
+                      <Input />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item name="direction" label={t("Direction", "اتجاه الاحتساب")} rules={[{ required: true }]}>
+                      <Select options={[{ value: "higher", label: t("Higher is better", "الأعلى أفضل") }, { value: "lower", label: t("Lower is better", "الأقل أفضل") }]} />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item name="target" label={t("Target", "المستهدف")} rules={[{ required: true }]}>
+                      <InputNumber style={{ width: "100%" }} />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item name="baseline" label={t("Baseline", "خط الأساس")}>
+                      <InputNumber style={{ width: "100%" }} />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item name="weight_pct" label={t("Weight (%)", "الوزن (%)")} rules={[{ required: true }]}>
+                      <InputNumber min={0} max={100} precision={0} style={{ width: "100%" }} />
+                    </Form.Item>
+                  </Col>
+                </Row>
+              </>
+            )}
+          </Form>
+        </Modal>
 
         <PlanActionModal
           open={actionDialog}
