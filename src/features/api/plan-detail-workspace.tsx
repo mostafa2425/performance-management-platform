@@ -680,7 +680,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
             {itemEditor?.type === "objective" ? (
               <>
                 <Form.Item name="text" label={t("Objective text", "نص الهدف")} rules={[{ required: true, whitespace: true, message: t("Enter objective text", "أدخل نص الهدف") }]}>
-                  <Input.TextArea rows={4} maxLength={1000} showCount />
+                  <Input maxLength={1000} />
                 </Form.Item>
                 {categories.isSuccess ? (
                   <Form.Item name="category_id" label={t("Category", "التصنيف")}>
@@ -691,7 +691,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
             ) : (
               <>
                 <Form.Item name="name" label={t("KPI name", "اسم مؤشر الأداء")} rules={[{ required: true, whitespace: true, message: t("Enter KPI name", "أدخل اسم المؤشر") }]}>
-                  <Input.TextArea autoSize={{ minRows: 2, maxRows: 4 }} maxLength={500} showCount />
+                  <Input maxLength={500} />
                 </Form.Item>
                 <Row gutter={12}>
                   <Col span={12}>
