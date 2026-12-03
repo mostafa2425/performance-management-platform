@@ -586,7 +586,6 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                         categories={(categories.data || []) as any}
                         units={(units.data || {}) as KpiUnitsMeta}
                         ar={ar}
-                        showFooterActions={mode === "manager"}
                         loading={save.isPending}
                         addObjectiveRequest={addObjectiveRequest}
                         openComments={plan.open_comments}
