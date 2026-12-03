@@ -359,7 +359,9 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
               {mode === "manager" && isDraft && canEdit && !editing ? (
                 <Space wrap>
                   <Button type="primary" icon={<EditOutlined />} onClick={() => { setEditing(true); setAddObjectiveRequest((value) => value + 1); }}>{t("Add objective", "إضافة هدف")}</Button>
-                  <Button icon={<EditOutlined />} onClick={() => setEditing(true)}>{t("Edit objective", "تعديل الأهداف")}</Button>
+                  {(plan.objectives || []).length > 0 ? (
+                    <Button icon={<EditOutlined />} onClick={() => setEditing(true)}>{t("Edit objective", "تعديل الأهداف")}</Button>
+                  ) : null}
                 </Space>
               ) : null}
               {mode === "manager" && editing && canEditContent ? (
