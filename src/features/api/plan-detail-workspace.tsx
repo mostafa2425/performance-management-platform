@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { App, Alert, Button, Card, Collapse, Col, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Skeleton, Tag, Typography } from "antd";
 import { ArrowLeftOutlined, CheckCircleFilled, ClockCircleOutlined, EditOutlined, MessageOutlined, UserOutlined } from "@ant-design/icons";
@@ -252,20 +252,33 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     const objective = (plan.objectives || [])[objectiveIndex];
     if (!objective) return;
     const kpi = kpiIndex === undefined ? null : (objective.kpis || [])[kpiIndex];
+    itemForm.resetFields();
     setItemEditor({ type, objectiveIndex, ...(kpiIndex === undefined ? {} : { kpiIndex }) });
-    itemForm.setFieldsValue(type === "objective" ? {
-      text: objective.text || "",
-      category_id: objective.category_id ?? undefined,
-    } : {
-      name: kpi?.name || "",
-      measurement_type: kpi?.measurement_type || "number_amount",
-      unit: kpi?.unit || "count",
-      direction: kpi?.direction === "lower" ? "lower" : "higher",
-      target: kpi?.target == null ? null : Number(kpi.target),
-      baseline: kpi?.baseline == null ? null : Number(kpi.baseline),
-      weight_pct: Math.round(Number(kpi?.weight_bp || 0) / 100),
-    });
   };
+
+  useEffect(() => {
+    if (!itemEditor) return;
+    const objective = (plan.objectives || [])[itemEditor.objectiveIndex];
+    if (!objective) return;
+    if (itemEditor.type === "objective") {
+      itemForm.setFieldsValue({
+        text: objective.text || "",
+        category_id: objective.category_id ?? undefined,
+      });
+      return;
+    }
+    const kpi = objective.kpis?.[itemEditor.kpiIndex ?? -1];
+    if (!kpi) return;
+    itemForm.setFieldsValue({
+      name: kpi.name || "",
+      measurement_type: kpi.measurement_type || "number_amount",
+      unit: kpi.unit || "count",
+      direction: kpi.direction === "lower" ? "lower" : "higher",
+      target: kpi.target == null ? null : Number(kpi.target),
+      baseline: kpi.baseline == null ? null : Number(kpi.baseline),
+      weight_pct: Math.round(Number(kpi.weight_bp || 0) / 100),
+    });
+  }, [itemEditor, plan.objectives, itemForm]);
 
   const saveItemEditor = async () => {
     if (!itemEditor) return;
@@ -640,7 +653,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
             </Space>
           )}
         >
-          <Form form={itemForm} layout="vertical" preserve={false}>
+          <Form form={itemForm} layout="vertical">
             {itemEditor?.type === "objective" ? (
               <>
                 <Form.Item name="text" label={t("Objective text", "نص الهدف")} rules={[{ required: true, whitespace: true, message: t("Enter objective text", "أدخل نص الهدف") }]}>
