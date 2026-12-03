@@ -375,11 +375,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                 </Space>
               ) : null}
               {mode === "manager" && editing && canEditContent ? (
-                <Space wrap>
-                  <Button onClick={() => setEditing(false)}>{t("Cancel", "إلغاء")}</Button>
-                  <Button icon={<EditOutlined />} onClick={() => setAddObjectiveRequest((value) => value + 1)}>{t("Add another", "إضافة هدف آخر")}</Button>
-                  <Button type="primary" htmlType="submit" form="plan-content-editor-form" loading={save.isPending}>{t("Save draft", "حفظ المسودة")}</Button>
-                </Space>
+                <Button onClick={() => setEditing(false)}>{t("Cancel", "إلغاء")}</Button>
               ) : null}
               <WorkflowActions plan={workflowPlan} ar={ar} onAction={(action) => { setPendingAction(action); setActionDialog(true); }} />
             </Space>
@@ -504,6 +500,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                         categories={(categories.data || []) as any}
                         units={(units.data || {}) as KpiUnitsMeta}
                         ar={ar}
+                        showFooterActions={mode === "manager"}
                         loading={save.isPending}
                         addObjectiveRequest={addObjectiveRequest}
                         openComments={plan.open_comments}
