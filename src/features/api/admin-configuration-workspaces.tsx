@@ -351,8 +351,8 @@ export function ApiCompetencyTemplateWorkspace(){
   }),
   onSuccess:async()=>{
    message.success(t("Template created successfully","تم إنشاء القالب بنجاح"));
-   setCreateOpen(false);
    createForm.resetFields();
+   setCreateOpen(false);
    await qc.invalidateQueries({queryKey:["admin","competency-templates"]});
   }
  });
@@ -406,16 +406,16 @@ export function ApiCompetencyTemplateWorkspace(){
  ];
  return <AppShell role="admin" title={t("Competency templates","قوالب الكفاءات")} subtitle={t("Manage competency templates and their job-title assignments.","إدارة قوالب الكفاءات وربطها بالمسميات الوظيفية.")}>
   <Space className="admin-competency-templates-workspace" orientation="vertical" style={{width:"100%"}} size={16}>
-   <Card className="admin-competency-list-card" title={t("Template list","قائمة القوالب")} extra={<Button type="primary" icon={<PlusOutlined/>} onClick={()=>{createForm.resetFields();setCreateOpen(true);}}>{t("Add template","إضافة قالب")}</Button>}>
+   <Card className="admin-competency-list-card" title={t("Template list","قائمة القوالب")} extra={<Button type="primary" icon={<PlusOutlined/>} onClick={()=>setCreateOpen(true)}>{t("Add template","إضافة قالب")}</Button>}>
     <div className="admin-template-toolbar">
      <Input allowClear prefix={<SearchOutlined/>} value={search} onChange={e=>setSearch(e.target.value)} placeholder={t("Search by template, group or competency name...","ابحث باسم القالب أو المجموعة أو الكفاءة...")} />
      <Typography.Text type="secondary">{t("{count} templates","{count} قالب").replace("{count}",String(filteredRows.length))}</Typography.Text>
     </div>
-    {q.isLoading?<Skeleton active/>:q.isError?<Alert type="error" showIcon title={t("Unable to load competency templates","تعذر تحميل قوالب الكفاءات")} description={(q.error as Error).message} action={<Button size="small" onClick={()=>q.refetch()}>{t("Retry","إعادة المحاولة")}</Button>}/>:<DataTable rowKey={(r:any)=>r.lineage_key} dataSource={filteredRows} columns={columns} locale={{emptyText:<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<div className="admin-template-empty-copy"><Typography.Text strong>{search?t("No matching templates","لا توجد قوالب مطابقة"):t("No competency templates yet","لا توجد قوالب كفاءات بعد")}</Typography.Text><Typography.Text type="secondary">{search?t("Try another search term or clear your search.","جرّب كلمات بحث أخرى أو امسح البحث."):t("Create your first template to organize competencies and assign them to job titles.","أنشئ أول قالب لتنظيم الكفاءات وربطها بالمسميات الوظيفية.")}</Typography.Text></div>}>{!search?<Button type="primary" icon={<PlusOutlined/>} onClick={()=>{createForm.resetFields();setCreateOpen(true);}}>{t("Add competency template","إضافة قالب كفاءات")}</Button>:<Button onClick={()=>setSearch("")}>{t("Clear search","مسح البحث")}</Button>}</Empty>}} />}
+    {q.isLoading?<Skeleton active/>:q.isError?<Alert type="error" showIcon title={t("Unable to load competency templates","تعذر تحميل قوالب الكفاءات")} description={(q.error as Error).message} action={<Button size="small" onClick={()=>q.refetch()}>{t("Retry","إعادة المحاولة")}</Button>}/>:<DataTable rowKey={(r:any)=>r.lineage_key} dataSource={filteredRows} columns={columns} locale={{emptyText:<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<div className="admin-template-empty-copy"><Typography.Text strong>{search?t("No matching templates","لا توجد قوالب مطابقة"):t("No competency templates yet","لا توجد قوالب كفاءات بعد")}</Typography.Text><Typography.Text type="secondary">{search?t("Try another search term or clear your search.","جرّب كلمات بحث أخرى أو امسح البحث."):t("Create your first template to organize competencies and assign them to job titles.","أنشئ أول قالب لتنظيم الكفاءات وربطها بالمسميات الوظيفية.")}</Typography.Text></div>}>{!search?<Button type="primary" icon={<PlusOutlined/>} onClick={()=>setCreateOpen(true)}>{t("Add competency template","إضافة قالب كفاءات")}</Button>:<Button onClick={()=>setSearch("")}>{t("Clear search","مسح البحث")}</Button>}</Empty>}} />}
    </Card>
   </Space>
-  <Modal className="admin-competency-template-modal" width={820} open={createOpen} title={t("Add competency template","إضافة قالب كفاءات")} okText={t("Create template","إنشاء القالب")} cancelText={t("Cancel","إلغاء")} onCancel={()=>{setCreateOpen(false);createForm.resetFields();}} onOk={()=>createForm.submit()} confirmLoading={create.isPending} destroyOnHidden>
-   <Form form={createForm} layout="vertical" onFinish={v=>create.mutate(v)}>
+  <Modal className="admin-competency-template-modal" width={820} open={createOpen} title={t("Add competency template","إضافة قالب كفاءات")} okText={t("Create template","إنشاء القالب")} cancelText={t("Cancel","إلغاء")} onCancel={()=>{createForm.resetFields();setCreateOpen(false);}} onOk={()=>createForm.submit()} confirmLoading={create.isPending} destroyOnHidden>
+   <Form form={createForm} layout="vertical" preserve={false} onFinish={v=>create.mutate(v)}>
     <Row gutter={[16,0]}>
      <Col xs={24} md={12}><Form.Item name="name_en" label={t("Template name (English)","اسم القالب بالإنجليزية")} rules={[{required:true}]}><Input placeholder={t("e.g. Engineering Competencies","مثال: الكفاءات الهندسية")} /></Form.Item></Col>
      <Col xs={24} md={12}><Form.Item name="name_ar" label={t("Template name (Arabic)","اسم القالب بالعربية")} rules={[{required:true}]}><Input dir="rtl" placeholder={t("e.g. الكفاءات الهندسية","مثال: الكفاءات الهندسية")} /></Form.Item></Col>
