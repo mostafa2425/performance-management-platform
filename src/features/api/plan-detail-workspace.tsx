@@ -304,6 +304,16 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     [t("Created at", "تاريخ الإنشاء"), formatInstant(plan.created_at, ar)],
     [t("Last updated", "آخر تحديث"), formatInstant(plan.updated_at, ar)],
   ];
+  const workflowPlan = {
+    ...plan,
+    allowed_actions: (plan.allowed_actions || []).filter((action: string) => {
+      const isSubmitAction = action === "submit" || action === "submit_plan";
+      const hasNoObjectives = (plan.objectives || []).length === 0;
+
+      return !(editing && isSubmitAction) &&
+        !(mode === "manager" && isSubmitAction && hasNoObjectives);
+    }),
+  };
   const renderInfoCards = (items: Array<[string, React.ReactNode]>) => (
     <Row gutter={[10, 10]}>
       {items.map(([label, value]) => (
@@ -371,7 +381,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                   <Button type="primary" htmlType="submit" form="plan-content-editor-form" loading={save.isPending}>{t("Save draft", "حفظ المسودة")}</Button>
                 </Space>
               ) : null}
-              <WorkflowActions plan={{ ...plan, allowed_actions: (plan.allowed_actions || []).filter((action: string) => !(editing && ["submit", "submit_plan"].includes(action)) && !(mode === "manager" && ["submit", "submit_plan"].includes(action) && !(plan.objectives || []).length) }} ar={ar} onAction={(action) => { setPendingAction(action); setActionDialog(true); }} />
+              <WorkflowActions plan={workflowPlan} ar={ar} onAction={(action) => { setPendingAction(action); setActionDialog(true); }} />
             </Space>
           </div>
         </div>
