@@ -257,6 +257,27 @@ export function PlanContentEditor({
       }}
     >
       <InlineComments openComments={openComments} target="plan" ar={ar} />
+      <div className="plan-content-editor-section-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
+        <Typography.Title level={5} style={{ margin: 0 }}>
+          {t("Objectives & KPIs", "الأهداف ومؤشرات الأداء")}
+        </Typography.Title>
+        <Space wrap>
+          {showFooterActions ? (
+            <>
+              <Button type="primary" ghost icon={<PlusOutlined />} onClick={openObjectiveModal}>
+                {t("Add objective", "إضافة هدف")}
+              </Button>
+              <Button type="primary" htmlType="submit" loading={loading}>
+                {t("Save draft", "حفظ المسودة")}
+              </Button>
+            </>
+          ) : (
+            <Button type="primary" ghost icon={<PlusOutlined />} onClick={openObjectiveModal}>
+              {t("Add objective", "إضافة هدف")}
+            </Button>
+          )}
+        </Space>
+      </div>
       <div className="plan-content-editor-toolbar">
         <div className="plan-content-editor-weight-progress">
           <div className="plan-content-editor-weight-heading">
@@ -278,13 +299,6 @@ export function PlanContentEditor({
               : t("Each objective must have KPI weights totaling exactly 100%.", "يجب أن يكون مجموع أوزان مؤشرات كل هدف 100% بالضبط.")}
           </Typography.Text>
         </div>
-        {!showFooterActions ? (
-          <Space className="plan-content-editor-actions" wrap>
-            <Button type="primary" ghost icon={<PlusOutlined />} onClick={openObjectiveModal}>
-              {t("Add objective", "إضافة هدف")}
-            </Button>
-          </Space>
-        ) : null}
       </div>
 
       <Form.List name="objectives">
@@ -305,15 +319,19 @@ export function PlanContentEditor({
                     return {
                       key: String(field.name),
                       label: (
-                        <Space wrap size={8}>
-                          <Typography.Text strong>{`${t("Objective", "الهدف")} ${field.name + 1}`}</Typography.Text>
-                          {objectiveId ? <Tag color="geekblue">{t("KPI editing", "تعديل المؤشرات")}</Tag> : <Tag color="success">{t("New", "جديد")}</Tag>}
-                          {categoryLabel ? <Tag className="objective-category-tag">{categoryLabel}</Tag> : null}
-                          <Tag color="cyan">{kpiCount} {t("KPIs", "مؤشرات")}</Tag>
-                          <Tag color={Math.abs(objectiveWeights[field.name] - 100) < 0.01 ? "success" : "warning"}>
-                            {t("KPI weight", "وزن المؤشرات")}: {(objectiveWeights[field.name] || 0).toLocaleString(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 2 })}%
-                          </Tag>
-                        </Space>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", flexWrap: "wrap" }}>
+                          <Space wrap size={8}>
+                            <Typography.Text strong>{`${t("Objective", "الهدف")} ${field.name + 1}`}</Typography.Text>
+                            {objectiveId ? <Tag color="geekblue">{t("KPI editing", "تعديل المؤشرات")}</Tag> : <Tag color="success">{t("New", "جديد")}</Tag>}
+                            {categoryLabel ? <Tag className="objective-category-tag">{categoryLabel}</Tag> : null}
+                          </Space>
+                          <Space wrap size={8}>
+                            <Tag color="cyan">{kpiCount} {t("KPIs", "مؤشرات")}</Tag>
+                            <Tag color={Math.abs(objectiveWeights[field.name] - 100) < 0.01 ? "success" : "warning"}>
+                              {(objectiveWeights[field.name] || 0).toLocaleString(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 2 })}%
+                            </Tag>
+                          </Space>
+                        </div>
                       ),
                       extra: (
                         <Popconfirm
@@ -434,18 +452,6 @@ export function PlanContentEditor({
           );
         }}
       </Form.List>
-      {showFooterActions ? (
-        <div className="plan-content-editor-footer-actions">
-          <Space wrap>
-            <Button type="primary" ghost icon={<PlusOutlined />} onClick={openObjectiveModal}>
-              {t("Add objective", "إضافة هدف")}
-            </Button>
-            <Button type="primary" htmlType="submit" loading={loading}>
-              {t("Save draft", "حفظ المسودة")}
-            </Button>
-          </Space>
-        </div>
-      ) : null}
       <Modal
         open={objectiveModalOpen}
         title={t("Add objective", "إضافة هدف")}
