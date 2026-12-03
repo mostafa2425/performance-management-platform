@@ -3,7 +3,7 @@
 import "../plan-detail-workspace.css";
 
 import { Alert, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Typography } from "antd";
-import { CheckCircleOutlined, DeleteOutlined, EditOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
 import { bilingual, commentsForTarget, type OpenComments, weightPct } from "./plan-shared";
 
 function CommentList({ comments, ar }: { comments: Array<{ body: string }>; ar: boolean }) {
