@@ -198,9 +198,9 @@ export function PlanReadonlyTree({
           <Card className="plan-summary-card plan-summary-card-weight" size="small">
             <Statistic
               title={t("Total objective weight", "إجمالي أوزان الأهداف")}
-              value={totalObjectiveWeight}
-              precision={2}
-              suffix="% / 100%"
+              value={Math.round(totalObjectiveWeight)}
+              precision={0}
+              suffix="%"
               styles={{ content: { color: totalObjectiveWeightExceeded ? "#dc2626" : totalObjectiveWeightValid ? "#16a34a" : "#163366" } }}
             />
             <Progress
