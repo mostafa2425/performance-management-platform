@@ -275,7 +275,6 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
       unit: kpi.unit || "count",
       direction: kpi.direction === "lower" ? "lower" : "higher",
       target: kpi.target == null ? null : Number(kpi.target),
-      baseline: kpi.baseline == null ? null : Number(kpi.baseline),
       weight_pct: Math.round(Number(kpi.weight_bp || 0) / 100),
     });
   }, [itemEditor, plan.objectives, itemForm]);
@@ -631,6 +630,8 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
         <Modal
           open={Boolean(itemEditor)}
           title={itemEditor?.type === "objective" ? t("Edit objective", "تعديل الهدف") : t("Edit KPI", "تعديل مؤشر الأداء")}
+          width={760}
+          style={{ maxWidth: "calc(100vw - 32px)" }}
           okText={t("Save Changes", "حفظ التعديلات")}
           cancelText={t("Cancel", "إلغاء")}
           confirmLoading={save.isPending}
@@ -688,11 +689,6 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                   </Col>
                   <Col span={12}>
                     <Form.Item name="target" label={t("Target", "المستهدف")} rules={[{ required: true }]}>
-                      <InputNumber style={{ width: "100%" }} />
-                    </Form.Item>
-                  </Col>
-                  <Col span={12}>
-                    <Form.Item name="baseline" label={t("Baseline", "خط الأساس")}>
                       <InputNumber style={{ width: "100%" }} />
                     </Form.Item>
                   </Col>
