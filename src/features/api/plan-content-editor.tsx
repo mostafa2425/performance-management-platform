@@ -32,6 +32,7 @@ type Props = {
   onSave: (objectives: ObjectiveDraft[]) => void;
   addObjectiveRequest?: number;
   showFooterActions?: boolean;
+  modalOnly?: boolean;
 };
 
 function InlineComments({
@@ -191,6 +192,7 @@ export function PlanContentEditor({
   onSave,
   addObjectiveRequest = 0,
   showFooterActions = false,
+  modalOnly = false,
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
@@ -256,6 +258,7 @@ export function PlanContentEditor({
         onSave(Array.isArray(values.objectives) ? values.objectives : []);
       }}
     >
+      {!modalOnly ? (
       <InlineComments openComments={openComments} target="plan" ar={ar} />
       <div className="plan-content-editor-section-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
         <Typography.Title level={5} style={{ margin: 0 }}>
@@ -452,6 +455,7 @@ export function PlanContentEditor({
           );
         }}
       </Form.List>
+      ) : null}
       <Modal
         open={objectiveModalOpen}
         title={t("Add objective", "إضافة هدف")}
@@ -462,11 +466,8 @@ export function PlanContentEditor({
             <Button onClick={() => setObjectiveModalOpen(false)}>
               {t("Cancel", "إلغاء")}
             </Button>
-            <Button onClick={() => { addAndSaveRef.current = false; objectiveForm.submit(); }}>
-              {t("Add objective", "إضافة الهدف")}
-            </Button>
             <Button type="primary" loading={loading} onClick={() => { addAndSaveRef.current = true; objectiveForm.submit(); }}>
-              {t("Add & Save Draft", "إضافة وحفظ المسودة")}
+              {t("Add objective", "إضافة الهدف")}
             </Button>
           </Space>
         }
@@ -478,7 +479,7 @@ export function PlanContentEditor({
           layout="vertical"
           initialValues={objectiveInitialValues}
           onFinish={(values) => {
-            if (addAndSaveRef.current) {
+            if (modalOnly || addAndSaveRef.current) {
               addAndSaveRef.current = false;
               const currentValues = form.getFieldsValue(true);
               const currentObjectives = Array.isArray(currentValues.objectives) ? currentValues.objectives : [];
