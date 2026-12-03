@@ -2,7 +2,8 @@
 
 import "../plan-detail-workspace.css";
 
-import { Alert, Card, Collapse, Empty, Progress, Row, Col, Space, Statistic, Tag, Typography } from "antd";
+import { Alert, Button, Card, Collapse, Empty, Progress, Row, Col, Space, Statistic, Tag, Typography } from "antd";
+import { EditOutlined } from "@ant-design/icons";
 import { bilingual, commentsForTarget, type OpenComments, weightPct } from "./plan-shared";
 
 function CommentList({ comments, ar }: { comments: Array<{ body: string }>; ar: boolean }) {
@@ -43,6 +44,9 @@ export function PlanReadonlyTree({
   contentVisible = true,
   showRatingScale = false,
   showCategory = true,
+  canEdit = false,
+  onEditObjective,
+  onEditKpi,
 }: {
   objectives?: any[] | null;
   openComments?: OpenComments;
@@ -50,6 +54,9 @@ export function PlanReadonlyTree({
   contentVisible?: boolean;
   showRatingScale?: boolean;
   showCategory?: boolean;
+  canEdit?: boolean;
+  onEditObjective?: (objectiveIndex: number) => void;
+  onEditKpi?: (objectiveIndex: number, kpiIndex: number) => void;
 }) {
   const t = (en: string, arabic: string) => ar ? arabic : en;
 
@@ -83,12 +90,17 @@ export function PlanReadonlyTree({
     return {
       key: String(objective.id ?? index),
       label: (
-        <Space wrap size={8}>
-          <Typography.Text strong>{objective.text || t("Untitled objective", "هدف بلا عنوان")}</Typography.Text>
-          {showCategory ? <Tag>{categoryName}</Tag> : null}
-          <Tag color={Math.abs(objectiveWeight - 100) < 0.01 ? "success" : "warning"}>{t("KPI weight", "وزن المؤشرات")}: {objectiveWeight.toFixed(0)}%</Tag>
-          <Typography.Text type="secondary">{kpis.length} {t("KPIs", "مؤشرات")}</Typography.Text>
-        </Space>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", flexWrap: "wrap" }}>
+          <Space wrap size={8}>
+            <Typography.Text strong>{objective.text || t("Untitled objective", "هدف بلا عنوان")}</Typography.Text>
+            {showCategory ? <Tag>{categoryName}</Tag> : null}
+          </Space>
+          <Space size={8} wrap>
+            <Typography.Text type="secondary">{kpis.length} {t("KPIs", "مؤشرات")}</Typography.Text>
+            <Tag color={Math.abs(objectiveWeight - 100) < 0.01 ? "success" : "warning"}>{objectiveWeight.toFixed(0)}%</Tag>
+            {canEdit ? <Button type="text" size="small" icon={<EditOutlined />} aria-label={t("Edit objective", "تعديل الهدف")} title={t("Edit objective", "تعديل الهدف")} onClick={(event) => { event.stopPropagation(); onEditObjective?.(index); }} /> : null}
+          </Space>
+        </div>
       ),
       children: (
         <Space orientation="vertical" size={12} style={{ width: "100%" }}>
@@ -103,7 +115,12 @@ export function PlanReadonlyTree({
                       className="plan-kpi-card"
                       size="small"
                       title={kpi.name || t("Untitled KPI", "مؤشر بلا اسم")}
-                      extra={<Tag color="blue">{weightPct(kpi.weight_bp).toFixed(2)}%</Tag>}
+                      extra={
+                        <Space size={4}>
+                          <Tag color="blue">{weightPct(kpi.weight_bp).toFixed(2)}%</Tag>
+                          {canEdit ? <Button type="text" size="small" icon={<EditOutlined />} aria-label={t("Edit KPI", "تعديل مؤشر الأداء")} title={t("Edit KPI", "تعديل مؤشر الأداء")} onClick={(event) => { event.stopPropagation(); onEditKpi?.(index, kpiIndex); }} /> : null}
+                        </Space>
+                      }
                     >
                       <Row gutter={[12, 12]}>
                         <Col xs={12}>
@@ -212,7 +229,7 @@ export function PlanReadonlyTree({
       <Typography.Text type="secondary">
         {t("Expand an objective to review its KPI cards and details.", "افتح الهدف لمراجعة بطاقات مؤشرات الأداء وتفاصيلها.")}
       </Typography.Text>
-      <Collapse items={objectiveItems} defaultActiveKey={objectiveItems.map((item) => item.key)} />
+      <Collapse items={objectiveItems} defaultActiveKey={[]} />
     </Space>
   );
 }
