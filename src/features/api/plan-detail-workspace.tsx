@@ -691,17 +691,41 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
             ) : (
               <>
                 <Form.Item name="name" label={t("KPI name", "اسم مؤشر الأداء")} rules={[{ required: true, whitespace: true, message: t("Enter KPI name", "أدخل اسم المؤشر") }]}>
-                  <Input maxLength={500} />
+                  <Input.TextArea autoSize={{ minRows: 2, maxRows: 4 }} maxLength={500} showCount />
                 </Form.Item>
                 <Row gutter={12}>
                   <Col span={12}>
                     <Form.Item name="measurement_type" label={t("Measurement type", "نوع القياس")} rules={[{ required: true }]}>
-                      <Input />
+                      <Select
+                        placeholder={t("Select measurement type", "اختر نوع القياس")}
+                        options={((units.data as KpiUnitsMeta | undefined)?.measurement_types || []).map((item) => ({
+                          value: item.value,
+                          label: typeof item.label === "object" ? (ar ? item.label.ar : item.label.en) : item.label,
+                        }))}
+                        onChange={(value) => {
+                          const firstUnit = (units.data as KpiUnitsMeta | undefined)?.measurement_types.find((item) => item.value === value)?.units?.[0]?.value;
+                          itemForm.setFieldValue("unit", firstUnit);
+                        }}
+                      />
                     </Form.Item>
                   </Col>
                   <Col span={12}>
-                    <Form.Item name="unit" label={t("Unit", "الوحدة")} rules={[{ required: true }]}>
-                      <Input />
+                    <Form.Item noStyle shouldUpdate={(previous, current) => previous.measurement_type !== current.measurement_type}>
+                      {() => {
+                        const selectedType = itemForm.getFieldValue("measurement_type");
+                        const unitOptions = (units.data as KpiUnitsMeta | undefined)?.measurement_types.find((item) => item.value === selectedType)?.units || [];
+                        return (
+                          <Form.Item name="unit" label={t("Unit", "الوحدة")} rules={[{ required: true }]}>
+                            <Select
+                              placeholder={t("Select unit", "اختر الوحدة")}
+                              options={unitOptions.map((item) => ({
+                                value: item.value,
+                                label: typeof item.label === "object" ? (ar ? item.label.ar : item.label.en) : item.label,
+                              }))}
+                            />
+                          </Form.Item>
+                        );
+                      }}
                     </Form.Item>
                   </Col>
                   <Col span={12}>
