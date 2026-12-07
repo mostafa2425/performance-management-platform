@@ -636,6 +636,8 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                 units={(units.data || {}) as KpiUnitsMeta}
                 ar={ar}
                 modalOnly
+                planId={planId}
+                canUseObjectiveBank={mode === "manager" && canEdit}
                 addObjectiveRequest={addObjectiveRequest}
                 loading={save.isPending}
                 saveAsDraft={mode === "manager"}
