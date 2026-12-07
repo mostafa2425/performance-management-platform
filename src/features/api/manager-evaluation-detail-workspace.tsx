@@ -216,6 +216,7 @@ export default function ApiManagerEvaluationWorkspace() {
                         <Card size="small" className="evaluation-kpi-card" key={kpi.plan_kpi_id}>
                           <div className="evaluation-kpi-heading">
                             <div>
+                              {kpi.objective_text ? <Typography.Text type="secondary" style={{ display: "block", marginBottom: 4 }}>{bilingual(kpi.objective_text, ar)}</Typography.Text> : null}
                               <Typography.Text strong>{bilingual(kpi.name, ar)}</Typography.Text>
                               <Typography.Text type="secondary">
                                 {t("KPI", "مؤشر الأداء")} {index + 1}
