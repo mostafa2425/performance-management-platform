@@ -806,12 +806,28 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                   </Col>
                   <Col span={12}>
                     <Form.Item name="direction" label={t("Direction", "اتجاه الاحتساب")} rules={[{ required: true }]}>
-                      <Select options={[{ value: "higher", label: t("Higher is better", "الأعلى أفضل") }, { value: "lower", label: t("Lower is better", "الأقل أفضل") }]} />
+                      <Select options={((units.data as KpiUnitsMeta | undefined)?.directions || ["higher", "lower"]).map((direction) => ({ value: direction, label: direction === "higher" ? t("Higher is better", "الأعلى أفضل") : t("Lower is better", "الأقل أفضل") }))} />
                     </Form.Item>
                   </Col>
                   <Col span={12}>
-                    <Form.Item name="target" label={t("Target", "المستهدف")} rules={[{ required: true }]}>
-                      <InputNumber style={{ width: "100%" }} />
+                    <Form.Item
+                      name="target"
+                      label={t("Target", "المستهدف")}
+                      rules={[
+                        { required: true },
+                        { validator: async (_, value) => {
+                          const maxTarget = Number((units.data as KpiUnitsMeta | undefined)?.max_percentage_target ?? 1000);
+                          if (itemForm.getFieldValue("measurement_type") === "percentage" && value != null && Number(value) > maxTarget) {
+                            throw new Error(t(`Percentage target cannot exceed ${maxTarget}.`, `لا يمكن أن يتجاوز مستهدف النسبة المئوية ${maxTarget}.`));
+                          }
+                        } },
+                      ]}
+                    >
+                      <InputNumber
+                        min={0}
+                        max={itemForm.getFieldValue("measurement_type") === "percentage" ? Number((units.data as KpiUnitsMeta | undefined)?.max_percentage_target ?? 1000) : undefined}
+                        style={{ width: "100%" }}
+                      />
                     </Form.Item>
                   </Col>
                   <Col span={12}>
