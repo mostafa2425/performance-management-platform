@@ -23,10 +23,10 @@ function toDraftObjectives(objectives: any[] = []) {
   return objectives.map((objective) => ({
     id: objective.id,
     category_id: objective.category_id,
-    text: objective.text || "",
+    text: objective.text || { en: "", ar: "" },
     kpis: (objective.kpis || []).map((kpi: any) => ({
       id: kpi.id,
-      name: kpi.name || "",
+      name: kpi.name || { en: "", ar: "" },
       measurement_type: kpi.measurement_type || "number_amount",
       unit: kpi.unit || "count",
       direction: kpi.direction === "lower" ? "lower" : "higher",
@@ -262,7 +262,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     if (!objective) return;
     if (itemEditor.type === "objective") {
       itemForm.setFieldsValue({
-        text: objective.text || "",
+        text: objective.text || { en: "", ar: "" },
         category_id: objective.category_id ?? undefined,
       });
       return;
@@ -270,7 +270,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     const kpi = objective.kpis?.[itemEditor.kpiIndex ?? -1];
     if (!kpi) return;
     itemForm.setFieldsValue({
-      name: kpi.name || "",
+      name: kpi.name || { en: "", ar: "" },
       measurement_type: kpi.measurement_type || "number_amount",
       unit: kpi.unit || "count",
       direction: kpi.direction === "lower" ? "lower" : "higher",
@@ -688,8 +688,11 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           <Form form={itemForm} layout="vertical">
             {itemEditor?.type === "objective" ? (
               <>
-                <Form.Item name="text" label={t("Objective text", "نص الهدف")} rules={[{ required: true, whitespace: true, message: t("Enter objective text", "أدخل نص الهدف") }]}>
-                  <Input maxLength={1000} />
+                <Form.Item name={["text", "en"]} label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
+                  <Input.TextArea rows={2} dir="ltr" maxLength={2000} showCount />
+                </Form.Item>
+                <Form.Item name={["text", "ar"]} label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
+                  <Input.TextArea rows={2} dir="rtl" maxLength={2000} showCount />
                 </Form.Item>
                 {categories.isSuccess ? (
                   <Form.Item name="category_id" label={t("Category", "التصنيف")}>
@@ -699,8 +702,11 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
               </>
             ) : (
               <>
-                <Form.Item name="name" label={t("KPI name", "اسم مؤشر الأداء")} rules={[{ required: true, whitespace: true, message: t("Enter KPI name", "أدخل اسم المؤشر") }]}>
-                  <Input maxLength={500} />
+                <Form.Item name={["name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}>
+                  <Input dir="ltr" maxLength={1000} showCount />
+                </Form.Item>
+                <Form.Item name={["name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}>
+                  <Input dir="rtl" maxLength={1000} showCount />
                 </Form.Item>
                 <Row gutter={12}>
                   <Col span={12}>
