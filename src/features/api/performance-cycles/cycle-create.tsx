@@ -64,11 +64,6 @@ export function CycleCreate() {
       form={form}
       layout="vertical"
       initialValues={{ performance_year: new Date().getFullYear() }}
-      onValuesChange={(changed) => {
-        if ("start_date" in changed || stageKeys.some((k) => k in changed)) {
-          void form.validateFields([...stageKeys]).catch(() => undefined);
-        }
-      }}
       onFinish={(v) => {
         create.mutate({
           name: { ar: String(v.name_ar).trim(), en: String(v.name_en).trim() },
@@ -160,7 +155,7 @@ export function CycleCreate() {
                   name={key}
                   label={`${t(`stages.${key}.label`)} — ${t("fields.deadline")}`}
                   tooltip={t(`stages.${key}.hint`)}
-                  dependencies={["start_date", ...stageKeys.slice(0, i)]}
+                  dependencies={stageKeys.slice(0, i)}
                   rules={stageDeadlineRules(key, i)}
                 >
                   <FormDatePicker placeholder={t("placeholders.stageDeadline")} />
