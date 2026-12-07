@@ -23,10 +23,14 @@ function toDraftObjectives(objectives: any[] = []) {
   return objectives.map((objective) => ({
     id: objective.id,
     category_id: objective.category_id,
-    text: objective.text || "",
+    text: objective.text && typeof objective.text === "object"
+      ? { en: objective.text.en || "", ar: objective.text.ar || "" }
+      : { en: objective.text || "", ar: objective.text || "" },
     kpis: (objective.kpis || []).map((kpi: any) => ({
       id: kpi.id,
-      name: kpi.name || "",
+      name: kpi.name && typeof kpi.name === "object"
+        ? { en: kpi.name.en || "", ar: kpi.name.ar || "" }
+        : { en: kpi.name || "", ar: kpi.name || "" },
       measurement_type: kpi.measurement_type || "number_amount",
       unit: kpi.unit || "count",
       direction: kpi.direction === "lower" ? "lower" : "higher",
@@ -190,6 +194,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   const [itemEditor, setItemEditor] = useState<{ type: "objective" | "kpi"; objectiveIndex: number; kpiIndex?: number } | null>(null);
   const [itemForm] = Form.useForm();
   const [addObjectiveRequest, setAddObjectiveRequest] = useState(0);
+  const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string[]>>({});
   const [pendingAction, setPendingAction] = useState("");
   const [actionDialog, setActionDialog] = useState(false);
   const t = (en: string, arabic: string) => ar ? arabic : en;
@@ -254,12 +259,30 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     onSuccess: async (updated: any) => {
       message.success(t("Plan content saved", "تم حفظ محتوى الخطة"));
       setEditing(false);
+      setServerFieldErrors({});
       setItemEditor(null);
       await refresh(updated?.id || planId);
     },
     onError: (error: Error) => {
       const apiError = error as ApiRequestError;
-      const fieldError = apiError.fields ? Object.values(apiError.fields)[0]?.[0] : undefined;
+      const fields = apiError.fields || {};
+      setServerFieldErrors(fields);
+      if (itemEditor) {
+        const itemErrors = Object.entries(fields).flatMap(([fieldPath, errors]) => {
+          const parts = fieldPath.split(".");
+          const objectiveIndex = Number(parts[1]);
+          if (!Number.isInteger(objectiveIndex) || objectiveIndex !== itemEditor.objectiveIndex) return [];
+          if (itemEditor.type === "objective" && parts[2] === "text" && (parts[3] === "en" || parts[3] === "ar")) {
+            return [{ name: ["text", parts[3]], errors }];
+          }
+          if (itemEditor.type === "kpi" && parts[2] === "kpis" && Number(parts[3]) === itemEditor.kpiIndex && parts[4] === "name" && (parts[5] === "en" || parts[5] === "ar")) {
+            return [{ name: ["name", parts[5]], errors }];
+          }
+          return [];
+        });
+        if (itemErrors.length) itemForm.setFields(itemErrors);
+      }
+      const fieldError = Object.values(fields)[0]?.[0];
       message.error(fieldError || apiError.message);
     },
   });
@@ -278,7 +301,9 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     if (!objective) return;
     if (itemEditor.type === "objective") {
       itemForm.setFieldsValue({
-        text: objective.text || "",
+        text: objective.text && typeof objective.text === "object"
+          ? objective.text
+          : { en: objective.text || "", ar: objective.text || "" },
         category_id: objective.category_id ?? undefined,
       });
       return;
@@ -286,7 +311,9 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     const kpi = objective.kpis?.[itemEditor.kpiIndex ?? -1];
     if (!kpi) return;
     itemForm.setFieldsValue({
-      name: kpi.name || "",
+      name: kpi.name && typeof kpi.name === "object"
+        ? kpi.name
+        : { en: kpi.name || "", ar: kpi.name || "" },
       measurement_type: kpi.measurement_type || "number_amount",
       unit: kpi.unit || "count",
       direction: kpi.direction === "lower" ? "lower" : "higher",
@@ -719,8 +746,11 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           <Form form={itemForm} layout="vertical">
             {itemEditor?.type === "objective" ? (
               <>
-                <Form.Item name="text" label={t("Objective text", "نص الهدف")} rules={[{ required: true, whitespace: true, message: t("Enter objective text", "أدخل نص الهدف") }]}>
-                  <Input maxLength={1000} />
+                <Form.Item name={["text", "en"]} label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
+                  <Input dir="ltr" maxLength={2000} showCount />
+                </Form.Item>
+                <Form.Item name={["text", "ar"]} label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
+                  <Input dir="rtl" maxLength={2000} showCount />
                 </Form.Item>
                 {categories.isSuccess ? (
                   <Form.Item name="category_id" label={t("Category", "التصنيف")}>
@@ -730,8 +760,11 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
               </>
             ) : (
               <>
-                <Form.Item name="name" label={t("KPI name", "اسم مؤشر الأداء")} rules={[{ required: true, whitespace: true, message: t("Enter KPI name", "أدخل اسم المؤشر") }]}>
-                  <Input maxLength={500} />
+                <Form.Item name={["name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}>
+                  <Input dir="ltr" maxLength={1000} showCount />
+                </Form.Item>
+                <Form.Item name={["name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}>
+                  <Input dir="rtl" maxLength={1000} showCount />
                 </Form.Item>
                 <Row gutter={12}>
                   <Col span={12}>
