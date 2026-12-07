@@ -80,6 +80,11 @@ export function CycleScopePanel({
     queryFn: adminApi.jobTitles,
   });
 
+  const departmentsQuery = useQuery({
+    queryKey: ["config", "departments"],
+    queryFn: adminApi.departments,
+  });
+
   const employees = useInfiniteQuery({
     queryKey: [...queryKeys.employees, "scope-options", employeeSearch],
     queryFn: ({ pageParam = 1 }) =>
@@ -149,24 +154,17 @@ export function CycleScopePanel({
     [employeeRows],
   );
 
-  const departmentOptions = useMemo(() => {
-    const map = new Map<number, { label: string; count: number }>();
-    for (const row of employeeRows) {
-      const d = row.department;
-      if (d?.id != null) {
-        const id = Number(d.id);
-        const current = map.get(id);
-        map.set(id, { label: String(d.name || `#${id}`), count: (current?.count || 0) + 1 });
-      }
-    }
-    return Array.from(map.entries())
-      .map(([value, item]) => ({
-        value,
-        label: item.label,
-        description: `${item.count} ${item.count === 1 ? "employee" : "employees"}`,
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  }, [employeeRows]);
+  const departmentOptions = useMemo(
+    () =>
+      (Array.isArray(departmentsQuery.data) ? departmentsQuery.data : [])
+        .map((item: any) => ({
+          value: Number(item.id),
+          label: String(item.name || `#${item.id}`),
+        }))
+        .filter((item: { value: number; label: string }) => Number.isFinite(item.value))
+        .sort((a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label)),
+    [departmentsQuery.data],
+  );
 
   const jobTitleOptions = useMemo(
     () =>
