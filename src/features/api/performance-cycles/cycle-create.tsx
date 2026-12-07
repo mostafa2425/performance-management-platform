@@ -103,7 +103,7 @@ export function CycleCreate() {
                 <Input dir="rtl" placeholder={t("placeholders.nameAr")} maxLength={120} showCount />
               </Form.Item>
             </Col>
-            <Col xs={24} md={12}>
+            <Col xs={24} md={8}>
               <Form.Item
                 name="performance_year"
                 label={t("fields.performanceYear")}
@@ -132,7 +132,7 @@ export function CycleCreate() {
                 />
               </Form.Item>
             </Col>
-            <Col xs={24} md={12}>
+            <Col xs={24} md={8}>
               <Form.Item
                 name="start_date"
                 label={t("fields.startDate")}
@@ -141,7 +141,7 @@ export function CycleCreate() {
                 <FormDatePicker placeholder={t("placeholders.startDate")} />
               </Form.Item>
             </Col>
-            <Col xs={24} md={12}>
+            <Col xs={24} md={8}>
               <Form.Item label={t("fields.endDate")}>
                 <FormDatePicker
                   value={calculatedEndDate}
