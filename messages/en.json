@@ -103,7 +103,8 @@
         "dashboard": "Overview",
         "cycles": "Performance cycles",
         "competencies": "Competency templates",
-        "categories": "Objective categories",
+        "categories": "Objective categories",,
+        "objective-bank": "Objective bank"
         "configuration": "Performance settings",
         "employees": "Employees",
         "approvals": "Group approvals",
