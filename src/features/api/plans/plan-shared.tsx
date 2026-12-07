@@ -63,6 +63,7 @@ export function resolveActionLabel(
 const HISTORY_ACTION_LABELS: Record<string, [string, string]> = {
   plan_created: ["Plan created", "تم إنشاء الخطة"],
   plan_content_saved: ["Content saved", "تم حفظ المحتوى"],
+  objective_bank_filled: ["Objective bank updated", "تم تحديث مكتبة الأهداف"],
   plan_submitted: ["Submitted", "تم الإرسال"],
   plan_approved_by_admin: ["Approved by admin", "اعتمدتها الإدارة"],
   plan_returned: ["Returned", "أُعيدت"],
