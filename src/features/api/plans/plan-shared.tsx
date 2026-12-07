@@ -141,9 +141,9 @@ export function weightPct(bp?: number | null) {
 
 function commentItemId(comment: OpenComment, target: "objective" | "kpi") {
   if (target === "objective") {
-    return comment.objective_id ?? (comment.target === target ? comment.target_id : null);
+    return comment.objective_id ?? (comment.target === target ? comment.target_id ?? comment.id : null);
   }
-  return comment.kpi_id ?? (comment.target === target ? comment.target_id : null);
+  return comment.kpi_id ?? (comment.target === target ? comment.target_id ?? comment.id : null);
 }
 
 export function commentsForTarget(
