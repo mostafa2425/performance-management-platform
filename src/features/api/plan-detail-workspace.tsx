@@ -338,7 +338,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
       target: kpi.target == null ? null : Number(kpi.target),
       weight_pct: Math.round(Number(kpi.weight_bp || 0) / 100),
     });
-  }, [itemEditor, plan.objectives, itemForm]);
+  }, [itemEditor, plan.objectives, itemForm, units.data]);
 
   const saveItemEditor = async () => {
     if (!itemEditor) return;
