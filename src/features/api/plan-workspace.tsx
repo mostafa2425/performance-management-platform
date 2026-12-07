@@ -8,6 +8,7 @@ import { useLocale } from "next-intl";
 import {
   Alert,
   App,
+  Avatar,
   Button,
   Card,
   Col,
@@ -306,7 +307,38 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
                   else if (record.cycle_member_id != null) create.mutate(Number(record.cycle_member_id));
                 } })}
                 columns={[
-                  { title: t("Employee", "الموظف"), render: (_: unknown, record: any) => <Typography.Text strong>{record.employee?.name || record.employee?.full_name || "—"}</Typography.Text> },
+                  {
+                    title: t("Employee", "الموظف"),
+                    width: 260,
+                    render: (_: unknown, record: any) => {
+                      const employeeName = record.employee?.name || record.employee?.full_name || "—";
+                      const initials = employeeName === "—"
+                        ? "—"
+                        : employeeName.trim().split(/\\s+/).slice(0, 2).map((part: string) => part[0]).join("").toLocaleUpperCase();
+                      return (
+                        <Space size={10} align="center">
+                          <Avatar
+                            size={38}
+                            style={{
+                              flexShrink: 0,
+                              backgroundColor: "#e8eef8",
+                              color: "#163366",
+                              fontWeight: 600,
+                            }}
+                          >
+                            {initials}
+                          </Avatar>
+                          <Typography.Text
+                            strong
+                            ellipsis={{ tooltip: employeeName }}
+                            style={{ maxWidth: 190, color: "var(--ant-color-text)" }}
+                          >
+                            {employeeName}
+                          </Typography.Text>
+                        </Space>
+                      );
+                    },
+                  },
                   { title: t("Employee code", "الرقم الوظيفي"), width: 150, render: (_: unknown, record: any) => record.employee?.code || "—" },
                   { title: t("Job title", "المسمى الوظيفي"), width: 190, render: (_: unknown, record: any) => record.employee?.job_title?.name || "—" },
                   { title: t("Department", "الإدارة"), width: 190, render: (_: unknown, record: any) => record.employee?.department?.name || "—" },
