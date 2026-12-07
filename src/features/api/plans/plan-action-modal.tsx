@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Alert, Button, Input, Modal, Select, Space, Typography } from "antd";
 import { CheckCircleFilled } from "@ant-design/icons";
-import { resolveActionLabel } from "./plan-shared";
+import { bilingual, resolveActionLabel } from "./plan-shared";
 
 type CommentDraft = {
   target: "objective" | "kpi";
@@ -51,14 +51,14 @@ function PlanActionModalContent({
       if (objective?.id != null) {
         options.push({
           value: `objective:${objective.id}`,
-          label: `${t("Objective", "هدف")}: ${objective.text || `#${objective.id}`}`,
+          label: `${t("Objective", "هدف")}: ${bilingual(objective.text, ar) || `#${objective.id}`}`,
         });
       }
       for (const kpi of objective?.kpis || []) {
         if (kpi?.id != null) {
           options.push({
             value: `kpi:${kpi.id}`,
-            label: `${t("KPI", "مؤشر")}: ${kpi.name || `#${kpi.id}`}`,
+            label: `${t("KPI", "مؤشر")}: ${bilingual(kpi.name, ar) || `#${kpi.id}`}`,
           });
         }
       }
