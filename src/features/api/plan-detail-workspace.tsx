@@ -569,6 +569,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                 modalOnly
                 addObjectiveRequest={addObjectiveRequest}
                 loading={save.isPending}
+                saveAsDraft={mode === "manager"}
                 onSave={(objectives) => save.mutate(objectives)}
               />
             </div>
