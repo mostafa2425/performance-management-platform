@@ -2,8 +2,10 @@
 
 import { Alert, Button, Card, Col, Collapse, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Space, Tag, Typography } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import type { KpiUnitsMeta, ObjectiveCategory } from "@/lib/api/types";
+import type { KpiUnitsMeta, ObjectiveBankEntry, ObjectiveCategory } from "@/lib/api/types";
+import { plansApi } from "@/lib/api/endpoints";
 import { commentsForTarget, type OpenComments } from "./plans/plan-shared";
 
 type ObjectiveDraft = {
@@ -32,6 +34,8 @@ type Props = {
   onSave: (objectives: ObjectiveDraft[]) => void;
   addObjectiveRequest?: number;
   modalOnly?: boolean;
+  planId?: number;
+  canUseObjectiveBank?: boolean;
 };
 
 function InlineComments({
@@ -197,7 +201,7 @@ export function PlanContentEditor({
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
-  const [objectiveModalOpen, setObjectiveModalOpen] = useState(false);
+  const [objectiveModalOpen, setObjectiveModalOpen] = useState(false);\n  const [objectiveBankOpen, setObjectiveBankOpen] = useState(false);\n  const [objectiveBankSearch, setObjectiveBankSearch] = useState("");\n  const objectiveBankQuery = useQuery({\n    queryKey: ["plans", planId, "objective-bank", objectiveBankSearch],\n    queryFn: () => plansApi.objectiveBank(planId!, { "filter[search]": objectiveBankSearch || undefined, page: 1, per_page: 50 }),\n    enabled: objectiveBankOpen && Boolean(planId) && canUseObjectiveBank,\n  });
   const [objectiveFormKey, setObjectiveFormKey] = useState(0);
   const [handledAddRequest, setHandledAddRequest] = useState(addObjectiveRequest);
   const [activeObjectiveKeys, setActiveObjectiveKeys] = useState<string[]>([]);
@@ -346,7 +350,7 @@ export function PlanContentEditor({
                           <Form.Item
                             name={[field.name, "category_id"]}
                             label={t("Category", "التصنيف")}
-                            rules={[{ required: true, message: t("Category is required", "التصنيف مطلوب") }]}
+                            rules={[{ required: true, message: t("Category is required", "التصنيف مطلوب") }, { validator: async (_, value) => { const selected = categories.find((item) => item.id === value); if (selected && selected.active === false) throw new Error(t("This category is inactive. Choose an active category before saving.", "هذا التصنيف غير نشط. اختر تصنيفاً نشطاً قبل الحفظ.")); } }]}
                           >
                             <Select
                               showSearch
