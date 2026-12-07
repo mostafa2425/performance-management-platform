@@ -251,34 +251,36 @@ export function ApiManagerTeamWorkspace() {
                   {
                     title: t("Employee", "الموظف"),
                     key: "employee",
-                    width: 340,
+                    width: 280,
                     render: (_: any, record: any) => {
                       const name = record.employee?.name || record.employee?.full_name || "—";
-                      const initials = String(name).split(/\s+/).slice(0, 2).map((part: string) => part[0] || "").join("").toLocaleUpperCase();
+                      const initials = String(name).split(/\\s+/).slice(0, 2).map((part: string) => part[0] || "").join("").toLocaleUpperCase();
                       return (
                         <Space size={10}>
                           <Avatar size={42}>{initials}</Avatar>
-                          <Space orientation="vertical" size={4}>
-                            <Typography.Text strong style={{ fontSize: 16, lineHeight: 1.45, whiteSpace: "normal" }}>{name}</Typography.Text>
-                            <Space size={[4, 4]} wrap>
-                              {record.employee?.code && (
-                                <Tag style={{ marginInlineEnd: 0 }}>#{record.employee.code}</Tag>
-                              )}
-                              {record.employee?.employment_type?.name && (
-                                <Tag color="blue" style={{ marginInlineEnd: 0 }}>
-                                  {record.employee.employment_type.name}
-                                </Tag>
-                              )}
-                              {record.employee?.joining_date && (
-                                <Tag color="default" style={{ marginInlineEnd: 0 }}>
-                                  {t("Joined", "تاريخ الانضمام")}: {new Date(record.employee.joining_date).toLocaleDateString(locale)}
-                                </Tag>
-                              )}
-                            </Space>
+                          <Space orientation="vertical" size={2}>
+                            <Typography.Text strong style={{ fontSize: 15, lineHeight: 1.45, whiteSpace: "normal" }}>{name}</Typography.Text>
+                            {record.employee?.code && (
+                              <Typography.Text type="secondary" className="manager-team-member-code">#{record.employee.code}</Typography.Text>
+                            )}
                           </Space>
                         </Space>
                       );
                     },
+                  },
+                  {
+                    title: t("Joined", "تاريخ الانضمام"),
+                    key: "joining_date",
+                    width: 140,
+                    render: (_: any, record: any) => record.employee?.joining_date
+                      ? new Date(record.employee.joining_date).toLocaleDateString(locale)
+                      : "—",
+                  },
+                  {
+                    title: t("Employment type", "نوع التوظيف"),
+                    key: "employment_type",
+                    width: 160,
+                    render: (_: any, record: any) => record.employee?.employment_type?.name || "—",
                   },
                   {
                     title: t("Job title", "المسمى الوظيفي"),
