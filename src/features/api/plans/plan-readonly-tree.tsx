@@ -5,6 +5,7 @@ import "../plan-detail-workspace.css";
 import { Alert, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Tooltip, Typography } from "antd";
 import { DeleteOutlined, EditOutlined, ExclamationCircleFilled, MessageOutlined } from "@ant-design/icons";
 import { bilingual, commentsForTarget, type OpenComments, weightPct } from "./plan-shared";
+import type { KpiUnitsMeta } from "@/lib/api/types";
 
 function CommentList({ comments }: { comments: Array<{ body: string }> }) {
   if (!comments.length) return null;
@@ -70,6 +71,7 @@ function scoreLabel(score: unknown) {
 export function PlanReadonlyTree({
   objectives,
   openComments,
+  units,
   ar,
   contentVisible = true,
   showRatingScale = false,
@@ -82,6 +84,7 @@ export function PlanReadonlyTree({
 }: {
   objectives?: any[] | null;
   openComments?: OpenComments;
+  units?: KpiUnitsMeta;
   ar: boolean;
   contentVisible?: boolean;
   showRatingScale?: boolean;
@@ -128,7 +131,7 @@ export function PlanReadonlyTree({
       label: (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", flexWrap: "wrap" }}>
           <Space wrap size={8}>
-            <Typography.Text strong>{objective.text || t("Untitled objective", "هدف بلا عنوان")}</Typography.Text>
+            <Typography.Text strong>{bilingual(objective.text, ar) || t("Untitled objective", "هدف بلا عنوان")}</Typography.Text>
             <CommentWarning comments={objectiveComments} ar={ar} />
             {showCategory ? <Tag>{categoryName}</Tag> : null}
           </Space>
@@ -147,6 +150,8 @@ export function PlanReadonlyTree({
               {kpis.map((kpi: any, kpiIndex: number) => {
                 const smartScore = scoreLabel(kpi.smart_score);
                 const kpiComments = commentsForTarget(openComments || null, "kpi", kpi.id);
+                const measurementType = units?.measurement_types?.find((item) => item.value === kpi.measurement_type);
+                const unit = measurementType?.units?.find((item) => item.value === kpi.unit);
                 return (
                   <Col xs={24} md={12} key={kpi.id ?? kpiIndex}>
                     <Card
@@ -154,7 +159,7 @@ export function PlanReadonlyTree({
                       size="small"
                       title={
                         <Space size={8}>
-                          <span>{kpi.name || t("Untitled KPI", "مؤشر بلا اسم")}</span>
+                          <span>{bilingual(kpi.name, ar) || t("Untitled KPI", "مؤشر بلا اسم")}</span>
                           <CommentWarning comments={kpiComments} ar={ar} />
                         </Space>
                       }
@@ -168,11 +173,11 @@ export function PlanReadonlyTree({
                       <Row gutter={[12, 12]}>
                         <Col xs={12}>
                           <Typography.Text type="secondary">{t("Measurement", "نوع القياس")}</Typography.Text>
-                          <div>{String(kpi.measurement_type || "—").replaceAll("_", " ")}</div>
+                          <div>{bilingual(measurementType?.label, ar) || String(kpi.measurement_type || "—").replaceAll("_", " ")}</div>
                         </Col>
                         <Col xs={12}>
                           <Typography.Text type="secondary">{t("Unit", "الوحدة")}</Typography.Text>
-                          <div>{kpi.unit || "—"}</div>
+                          <div>{bilingual(unit?.label, ar) || kpi.unit || "—"}</div>
                         </Col>
                         <Col xs={12}>
                           <Typography.Text type="secondary">{t("Target", "المستهدف")}</Typography.Text>
