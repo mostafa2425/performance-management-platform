@@ -18,11 +18,10 @@ import {
   Select,
   Space,
   Tag,
-  TeamOutlined,
   Typography,
 } from "antd";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircleFilled, MoreOutlined } from "@ant-design/icons";
+import { CheckCircleFilled, MoreOutlined, TeamOutlined } from "@ant-design/icons";
 import { cyclesApi, plansApi } from "@/lib/api/endpoints";
 import { queryKeys } from "@/lib/api/query-hooks";
 import { AppShell } from "@/components/layout/app-shell";
