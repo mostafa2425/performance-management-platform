@@ -1,8 +1,9 @@
 import { apiClient, apiGet, apiGetRaw, apiSend, apiSendRaw } from "./client";
+import type { KpiUnitsMeta, ObjectiveCategory } from "./types";
 export const authApi={login:async(body:{email:string;password:string})=>(await apiClient.post("/auth/login",body)).data,logout:()=>apiSend<void>("post","/auth/logout"),me:()=>apiGet<any>("/me"),
  forgotPassword:(body:{email:string})=>apiSend<void>("post","/auth/forgot-password",body),
  resetPassword:(body:{token:string;email:string;password:string;password_confirmation:string})=>apiSend<void>("post","/auth/reset-password",body)};
-export const metaApi={kpiUnits:()=>apiGet<any>("/meta/kpi-units"),objectiveCategories:()=>apiGet<any[]>("/meta/objective-categories")};
+export const metaApi={kpiUnits:()=>apiGet<KpiUnitsMeta>("/meta/kpi-units"),objectiveCategories:()=>apiGet<ObjectiveCategory[]>("/meta/objective-categories")};
 export const employeesApi={list:(p:any={})=>apiGetRaw<any>("/employees",p),get:(id:number|string)=>apiGet<any>(`/employees/${id}`)};
 export const cyclesApi={
  mine:()=>apiGet<any[]>("/cycles"),adminList:(p:any={})=>apiGetRaw<any>("/admin/cycles",p),adminGet:(id:number|string)=>apiGet<any>(`/admin/cycles/${id}`),
