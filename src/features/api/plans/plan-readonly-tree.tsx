@@ -4,20 +4,24 @@ import "../plan-detail-workspace.css";
 
 import { Alert, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Tooltip, Typography } from "antd";
 import { DeleteOutlined, EditOutlined, ExclamationCircleFilled, MessageOutlined } from "@ant-design/icons";
-import { bilingual, commentsForTarget, commentsWithoutItemReference, type OpenComments, weightPct } from "./plan-shared";
+import { bilingual, commentsForTarget, type OpenComments, weightPct } from "./plan-shared";
 
-function CommentList({ comments, ar }: { comments: Array<{ body: string }>; ar: boolean }) {
+function CommentList({ comments }: { comments: Array<{ body: string }> }) {
   if (!comments.length) return null;
   return (
-    <Space orientation="vertical" size={6} style={{ width: "100%", marginTop: 10 }}>
+    <Space orientation="vertical" size={4} style={{ width: "100%", marginTop: 6 }}>
       {comments.map((comment, index) => (
         <Alert
           key={`comment-${index}`}
           type="warning"
           showIcon
-          title={ar ? "ملاحظة على العنصر" : "Item comment"}
           description={comment.body}
-          style={{ maxWidth: 760, width: "100%" }}
+          style={{
+            maxWidth: 760,
+            width: "100%",
+            padding: "4px 8px",
+            fontSize: 12,
+          }}
         />
       ))}
     </Space>
@@ -102,7 +106,9 @@ export function PlanReadonlyTree({
   }
 
   const rows = objectives || [];
-  const unlinkedComments = commentsWithoutItemReference(openComments || null);
+  const returnedItemComments = (openComments?.comments || []).filter(
+    (comment) => comment.target === "objective" || comment.target === "kpi",
+  );
   const kpiCount = rows.reduce((sum: number, objective: any) => sum + (objective.kpis || []).length, 0);
   const objectiveWeights = rows.map((objective: any) =>
     (objective.kpis || []).reduce((sum: number, kpi: any) => sum + weightPct(kpi.weight_bp), 0),
@@ -135,7 +141,7 @@ export function PlanReadonlyTree({
       ),
       children: (
         <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-          <CommentList ar={ar} comments={commentsForTarget(openComments || null, "objective", objective.id)} />
+          <CommentList comments={commentsForTarget(openComments || null, "objective", objective.id)} />
           {kpis.length ? (
             <Row gutter={[12, 12]}>
               {kpis.map((kpi: any, kpiIndex: number) => {
@@ -191,7 +197,7 @@ export function PlanReadonlyTree({
                           </Col>
                         ) : null}
                       </Row>
-                      <CommentList ar={ar} comments={commentsForTarget(openComments || null, "kpi", kpi.id)} />
+                      <CommentList comments={commentsForTarget(openComments || null, "kpi", kpi.id)} />
                     </Card>
                   </Col>
                 );
@@ -208,7 +214,7 @@ export function PlanReadonlyTree({
 
   return (
     <Space className="plan-readonly-tree" orientation="vertical" size={14} style={{ width: "100%" }}>
-      {unlinkedComments.length > 0 ? (
+      {returnedItemComments.length > 0 ? (
         <Card
           className="plan-detail-section plan-level-comments"
           size="small"
@@ -217,12 +223,12 @@ export function PlanReadonlyTree({
             <Space size={8}>
               <MessageOutlined />
               <Typography.Text strong>{t("Returned comments", "ملاحظات الإرجاع")}</Typography.Text>
-              <Tag color="warning">{unlinkedComments.length}</Tag>
+              <Tag color="warning">{returnedItemComments.length}</Tag>
             </Space>
           }
         >
           <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-            {unlinkedComments.map((comment, index) => (
+            {returnedItemComments.map((comment, index) => (
               <div
                 key={comment.id ?? index}
                 style={{
