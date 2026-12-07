@@ -20,7 +20,7 @@ type ObjectiveDraft = {
     direction: "higher" | "lower";
     target: number | null;
     baseline?: number | null;
-    weight_pct: number;
+    weight_pct?: number;
   }>;
 };
 
