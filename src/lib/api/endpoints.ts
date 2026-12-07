@@ -15,7 +15,7 @@ export const cyclesApi={
 };
 export const plansApi={
  list:(p:any={})=>apiGetRaw<any>("/plans",p),get:(id:number|string)=>apiGet<any>(`/plans/${id}`),create:(cycle_member_id:number)=>apiSend<any>("post","/plans",{cycle_member_id}),
- saveContent:(id:number|string,b:any)=>apiSend<any>("put",`/plans/${id}/content`,b),transition:(id:number|string,a:string,b:any)=>apiSend<any>("post",`/plans/${id}/transitions/${a}`,b),
+ saveContent:(id:number|string,b:any)=>apiSend<any>("put",`/plans/${id}/content`,b),objectiveBank:(id:number|string,p:any={})=>apiGetRaw<any>(`/plans/${id}/objective-bank`,p),transition:(id:number|string,a:string,b:any)=>apiSend<any>("post",`/plans/${id}/transitions/${a}`,b),
  history:(id:number|string)=>apiGet<any[]>(`/plans/${id}/history`),snapshots:(id:number|string)=>apiGet<any[]>(`/plans/${id}/snapshots`),remove:(id:number|string)=>apiSend<void>("delete",`/plans/${id}`),
  evaluation:(id:number|string)=>apiGet<any>(`/plans/${id}/evaluation`),saveEvaluation:(id:number|string,b:any)=>apiSend<any>("put",`/plans/${id}/evaluation`,b),
  uploadEvidence:async(p:number|string,k:number|string,file:File)=>{const form=new FormData();form.append("file",file);const r=await apiClient.post(`/plans/${p}/evaluation/kpis/${k}/evidence`,form);return r.data?.data??r.data;},
@@ -24,6 +24,7 @@ export const plansApi={
 };
 export const resultsApi={mine:(cycle?:number|string)=>apiGet<any[]>("/me/results",cycle?{cycle}:undefined),list:(cycle?:number|string)=>apiGet<any[]>("/results",cycle?{cycle}:undefined)};
 export const adminApi={
+ objectiveBank:(p:any={})=>apiGetRaw<any>("/admin/objective-bank",p),deleteObjectiveBankEntry:(id:number|string)=>apiSend<void>("delete",`/admin/objective-bank/${id}`),
  policy:()=>apiGet<any>("/admin/config/policy"),policyVersions:(p:any={})=>apiGetRaw<any>("/admin/config/policy/versions",p),previewPolicy:(b:any)=>apiSend<any>("post","/admin/config/policy/preview",b),savePolicy:(b:any)=>apiSend<any>("post","/admin/config/policy",b),
  competencyTemplates:()=>apiGet<any[]>("/admin/config/competency-templates"),unassignedJobTitles:()=>apiGet<any[]>("/admin/config/job-titles/unassigned"),createCompetencyTemplate:(b:any)=>apiSend<any>("post","/admin/config/competency-templates",b),
  competencyTemplate:(k:string)=>apiGet<any>(`/admin/config/competency-templates/${k}`),updateCompetencyTemplate:(k:string,b:any)=>apiSend<any>("put",`/admin/config/competency-templates/${k}`,b),templateVersions:(k:string)=>apiGet<any[]>(`/admin/config/competency-templates/${k}/versions`),
