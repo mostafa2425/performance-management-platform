@@ -4,7 +4,7 @@ import "../plan-detail-workspace.css";
 
 import { Alert, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Typography } from "antd";
 import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
-import { bilingual, commentsForTarget, type OpenComments, weightPct } from "./plan-shared";
+import { bilingual, commentsForTarget, commentsWithoutItemReference, type OpenComments, weightPct } from "./plan-shared";
 
 function CommentList({ comments, ar }: { comments: Array<{ body: string }>; ar: boolean }) {
   if (!comments.length) return null;
@@ -78,7 +78,7 @@ export function PlanReadonlyTree({
   const rows = objectives || [];
   if (!rows.length) return <Empty description={t("No objectives yet.", "لا توجد أهداف بعد.")} />;
 
-  const planComments = commentsForTarget(openComments || null, "plan");
+  const unlinkedComments = commentsWithoutItemReference(openComments || null);
   const kpiCount = rows.reduce((sum: number, objective: any) => sum + (objective.kpis || []).length, 0);
   const objectiveWeights = rows.map((objective: any) =>
     (objective.kpis || []).reduce((sum: number, kpi: any) => sum + weightPct(kpi.weight_bp), 0),
@@ -176,15 +176,29 @@ export function PlanReadonlyTree({
 
   return (
     <Space className="plan-readonly-tree" orientation="vertical" size={14} style={{ width: "100%" }}>
-      {planComments.length > 0 ? (
-        <div style={{ maxWidth: 760, width: "100%" }}>
-          <Alert
-            type="warning"
-            showIcon
-            title={t("Plan-level comments", "ملاحظات على مستوى الخطة")}
-            description={<Space orientation="vertical" size={4}>{planComments.map((comment, index) => <span key={index}>{comment.body}</span>)}</Space>}
-          />
-        </div>
+      {unlinkedComments.length > 0 ? (
+        <Card
+          className="plan-detail-section plan-level-comments"
+          size="small"
+          title={
+            <Space size={8}>
+              <Typography.Text strong>{t("Returned comments", "ملاحظات الإرجاع")}</Typography.Text>
+              <Tag>{unlinkedComments.length}</Tag>
+            </Space>
+          }
+        >
+          <Space orientation="vertical" size={10} style={{ width: "100%" }}>
+            {unlinkedComments.map((comment, index) => (
+              <Alert
+                key={comment.id ?? index}
+                type="warning"
+                showIcon
+                title={comment.target === "kpi" ? t("KPI comment", "ملاحظة على مؤشر أداء") : t("Objective comment", "ملاحظة على هدف")}
+                description={comment.body}
+              />
+            ))}
+          </Space>
+        </Card>
       ) : null}
 
       <Row gutter={[12, 12]}>
