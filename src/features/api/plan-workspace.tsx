@@ -284,19 +284,19 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
                       </Tag>
                     );
                   } },
-                  { title: t("Action", "الإجراء"), width: 170, render: (_: unknown, cycle: any) => (
+                  { title: t("Action", "الإجراء"), width: 130, render: (_: unknown, cycle: any) => (
                     <Button
-                      type="primary"
-                      size="middle"
+                      type="link"
+                      size="small"
                       icon={<TeamOutlined />}
                       onClick={(event) => {
                         event.stopPropagation();
                         setCycleId(Number(cycle.id));
                         setManagerCycleSelected(true);
                       }}
-                      style={{ fontWeight: 500 }}
+                      style={{ paddingInline: 4, fontWeight: 500 }}
                     >
-                      {t("View employees", "عرض الموظفين")}
+                      {t("View", "عرض")}
                     </Button>
                   ) },
                 ]}
