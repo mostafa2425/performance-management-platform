@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { App, Alert, Button, Card, Empty, Input, Popconfirm, Select, Skeleton, Space, Tag, Typography } from "antd";
+import { App, Alert, Button, Card, Empty, Input, Popconfirm, Select, Skeleton, Space, Tag, Tooltip, Typography } from "antd";
 import { DeleteOutlined, SearchOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
@@ -120,11 +120,29 @@ export function AdminObjectiveBankWorkspace() {
                 },
                 {
                   title: t("KPIs", "مؤشرات الأداء"),
-                  render: (_: unknown, row: ObjectiveBankEntry) => (
-                    <Space orientation="vertical" size={2}>
-                      {(row.kpis || []).map((kpi) => <Typography.Text key={kpi.id}>{bilingual(kpi.name, ar)}</Typography.Text>)}
-                    </Space>
-                  ),
+                  render: (_: unknown, row: ObjectiveBankEntry) => {
+                    const kpis = row.kpis || [];
+                    return (
+                      <Tooltip
+                        placement="top"
+                        title={
+                          <Space orientation="vertical" size={6}>
+                            {kpis.length ? kpis.map((kpi) => (
+                              <div key={kpi.id}>
+                                <Typography.Text strong style={{ color: "inherit" }}>{bilingual(kpi.name, ar)}</Typography.Text>
+                                <div>{t("Type", "النوع")}: {String(kpi.measurement_type || "—").replaceAll("_", " ")}</div>
+                                <div>{t("Unit", "الوحدة")}: {kpi.unit || "—"}</div>
+                                <div>{t("Target", "المستهدف")}: {kpi.target ?? "—"}</div>
+                                <div>{t("Direction", "الاتجاه")}: {kpi.direction === "lower" ? t("Lower is better", "الأقل أفضل") : t("Higher is better", "الأعلى أفضل")}</div>
+                              </div>
+                            )) : t("No KPIs", "لا توجد مؤشرات أداء")}
+                          </Space>
+                        }
+                      >
+                        <Tag style={{ cursor: "help" }}>{kpis.length}</Tag>
+                      </Tooltip>
+                    );
+                  },
                 },
                 {
                   title: t("Actions", "الإجراءات"),
