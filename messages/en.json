@@ -330,7 +330,8 @@
     "text071": "Copy template",
     "text072": "Delete template",
     "text073": "No templates match your search.",
-    "text074": "Illustrative records only. Draft, activation, copy, deletion and Job Title mapping are local demo interactions. Backend persistence, employee auto-assignment and active-cycle locking must be enforced by the server."
+    "text074": "Illustrative records only. Draft, activation, copy, deletion and Job Title mapping are local demo interactions. Backend persistence, employee auto-assignment and active-cycle locking must be enforced by the server.",
+    "text075": "Enter both English and Arabic descriptions for every competency before saving a draft."
   },
   "ObjectiveConfiguration": {
     "text001": "Category Name is mandatory.",
