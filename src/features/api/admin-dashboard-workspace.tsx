@@ -289,58 +289,16 @@ function stageLabel(stage: string | null | undefined, t: (key: string) => string
   return map[key] ? t(map[key]) : stage || "—";
 }
 
-function progressForCycle(cycle: DashboardCycle, finalizedIds: Set<number>) {
-  const total = cycle.members.length;
-  if (!total) return { percent: 0, done: 0, total: 0, labelKey: "cycleProgress" };
+const CYCLE_STAGE_PROGRESS: Record<string, number> = {
+  goal_setting: 20,
+  employee_review: 40,
+  active_performance: 60,
+  manager_evaluation: 80,
+  admin_final_review: 100,
+};
 
-  let done = 0;
-  let labelKey = "cycleProgress";
-  if (cycle.current_stage === "goal_setting") {
-    labelKey = "plansSubmitted";
-    done = cycle.members.filter((member) =>
-      ["pending_admin", "pending_employee", "approved"].includes(
-        typeof member.status === "object" ? member.status?.key || "" : String(member.status || ""),
-      ),
-    ).length;
-  } else if (cycle.current_stage === "employee_review") {
-    labelKey = "plansApproved";
-    done = cycle.members.filter((member) => (typeof member.status === "object" ? member.status?.key : member.status) === "approved").length;
-  } else if (cycle.current_stage === "active_performance") {
-    labelKey = "approvedPlans";
-    done = cycle.members.filter((member) => (typeof member.status === "object" ? member.status?.key : member.status) === "approved").length;
-  } else if (cycle.current_stage === "manager_evaluation") {
-    labelKey = "evaluationsCompleted";
-    done = cycle.members.filter((member) => {
-      const employeeId = getMemberEmployeeId(member);
-      const managerId = asId(member.current_manager_id ?? member.manager_id);
-      const group = cycle.groups.find((item) => managerIdForGroup(item) === managerId);
-      return (
-        (employeeId != null && cycle.evaluations.get(employeeId) === "complete") ||
-        group?.status === "pending_admin" ||
-        group?.status === "approved" ||
-        (employeeId != null && finalizedIds.has(employeeId))
-      );
-    }).length;
-  } else if (cycle.current_stage === "admin_final_review") {
-    labelKey = "submittedForFinalReview";
-    done = cycle.members.filter((member) => {
-      const employeeId = getMemberEmployeeId(member);
-      const managerId = asId(member.current_manager_id ?? member.manager_id);
-      const group = cycle.groups.find((item) => managerIdForGroup(item) === managerId);
-      return (
-        group?.status === "pending_admin" ||
-        group?.status === "approved" ||
-        (employeeId != null && finalizedIds.has(employeeId))
-      );
-    }).length;
-  }
-
-  return {
-    percent: Math.round((done / total) * 100),
-    done,
-    total,
-    labelKey,
-  };
+function progressForCycle(cycle: DashboardCycle): number {
+  return CYCLE_STAGE_PROGRESS[cycle.current_stage || ""] ?? 0;
 }
 
 async function loadAdminDashboard(): Promise<DashboardData> {
@@ -900,7 +858,7 @@ export default function AdminDashboardWorkspace() {
                     {
                       title: t("cycleProgress"),
                       render: (_: unknown, cycle: DashboardCycle) => {
-                        const progress = progressForCycle(cycle, finalizedEmployeeIds);
+                        const progress = progressForCycle(cycle);
                         return (
                           <Space orientation="vertical" size={2} style={{ minWidth: 150 }}>
                             <Progress percent={progress.percent} size="small" />
