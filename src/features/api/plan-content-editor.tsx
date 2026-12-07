@@ -372,6 +372,7 @@ export function PlanContentEditor({
                           <Form.Item
                             name={[field.name, "category_id"]}
                             label={t("Category", "التصنيف")}
+                            extra={form.getFieldValue(["objectives", field.name, "category_inactive"]) ? t("The bank category is inactive. Select an active category to continue.", "تصنيف الهدف من المكتبة غير نشط. اختر تصنيفاً نشطاً للمتابعة.") : undefined}
                             rules={[{ required: true, message: t("Category is required", "التصنيف مطلوب") }, { validator: async (_, value) => { const selected = categories.find((item) => item.id === value); const isInactive = selected?.active === false || form.getFieldValue(["objectives", field.name, "category_inactive"]) === true; if (isInactive) throw new Error(t("This category is inactive. Choose an active category before saving.", "هذا التصنيف غير نشط. اختر تصنيفاً نشطاً قبل الحفظ.")); } }]}
                           >
                             <Select
