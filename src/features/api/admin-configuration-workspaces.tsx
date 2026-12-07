@@ -396,7 +396,24 @@ export function ApiCompetencyTemplateWorkspace(){
   {title:t("Version","الإصدار"),dataIndex:"version",width:95,render:(v:any)=><Typography.Text strong>{v??"—"}</Typography.Text>},
   {title:t("Groups","المجموعات"),width:100,render:(_:any,r:any)=>groupsCount(r)},
   {title:t("Competencies","الكفاءات"),width:115,render:(_:any,r:any)=>competenciesCount(r)},
-  {title:t("Job titles","المسميات الوظيفية"),width:130,render:(_:any,r:any)=><Typography.Text>{(r.job_titles||[]).length}</Typography.Text>},
+  {title:t("Job titles","المسميات الوظيفية"),width:130,render:(_:any,r:any)=>{
+   const jobTitles=(r.job_titles||[]) as any[];
+   return jobTitles.length?
+    <Tooltip
+     placement="top"
+     title={
+      <div style={{maxHeight:260,overflowY:"auto",minWidth:220,maxWidth:320}}>
+       <Typography.Text strong style={{display:"block",marginBottom:8,color:"inherit"}}>{t("Assigned job titles","المسميات الوظيفية المرتبطة")} ({jobTitles.length})</Typography.Text>
+       <Space orientation="vertical" size={4} style={{width:"100%"}}>
+        {jobTitles.map((job:any,index:number)=><Typography.Text key={job.id??index} style={{color:"inherit",fontSize:12}}>{job.name?.[ar?"ar":"en"]||job.name?.en||job.name?.ar||job.name||"—"}</Typography.Text>)}
+       </Space>
+      </div>
+     }
+    >
+     <Typography.Text strong style={{cursor:"help",textDecoration:"underline",textDecorationStyle:"dotted",textUnderlineOffset:3}}>{jobTitles.length}</Typography.Text>
+    </Tooltip>
+    :<Typography.Text>0</Typography.Text>;
+  }},
   {title:t("Actions","الإجراءات"),key:"actions",width:170,align:(ar?"left" as const:"right" as const),render:(_:any,r:any)=><Space size={4} className="admin-template-actions">
    <Button size="small" type="text" icon={<EyeOutlined/>} title={t("View template details","عرض تفاصيل القالب")} aria-label={t("View template details","عرض تفاصيل القالب")} onClick={()=>setDetails(r)}/>
    <Button size="small" type="text" icon={<LinkOutlined/>} title={t("Assign job titles","ربط المسميات الوظيفية")} aria-label={t("Assign job titles","ربط المسميات الوظيفية")} onClick={()=>{assignForm.resetFields();setSelected(r);}}/>
