@@ -62,6 +62,7 @@ const adminNavItems = [
   { key: "employees", href: "/admin/employees", icon: Users },
   { key: "users", href: "/admin/users", icon: Users },
   { key: "categories", href: "/admin/objective-categories", icon: Tags },
+  { key: "objective-bank", href: "/admin/objective-bank", icon: Target },
   { key: "competencies", href: "/admin/competency-templates", icon: ClipboardCheck },
   { key: "configuration", href: "/admin/performance-configuration", icon: SlidersHorizontal },
   { key: "notification-templates", href: "/admin/notification-templates", icon: FileCheck2 },
