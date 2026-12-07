@@ -9,10 +9,10 @@ import { commentsForTarget, type OpenComments } from "./plans/plan-shared";
 type ObjectiveDraft = {
   id?: number;
   category_id?: number;
-  text: string;
+  text: { en: string; ar: string };
   kpis: Array<{
     id?: number;
-    name: string;
+    name: { en: string; ar: string };
     measurement_type: string;
     unit: string;
     direction: "higher" | "lower";
@@ -102,7 +102,7 @@ function KpiFields({
       type="inner"
       title={
         <Space wrap size={8}>
-          <Typography.Text strong>{kpiName || t("New KPI", "مؤشر جديد")}</Typography.Text>
+          <Typography.Text strong>{bilingual(kpiName, ar) || t("New KPI", "مؤشر جديد")}</Typography.Text>
           <Tag color="blue">{t("Weight", "الوزن")}: {Number(kpiWeight || 0).toLocaleString(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 0 })}%</Tag>
         </Space>
       }
@@ -125,8 +125,11 @@ function KpiFields({
       <Form.Item name={[kpiField.name, "id"]} hidden>
         <Input />
       </Form.Item>
-      <Form.Item name={[kpiField.name, "name"]} label={t("KPI name", "اسم المؤشر")} rules={[{ required: true }]}>
-        <Input placeholder={t("Enter KPI name", "أدخل اسم المؤشر")} />
+      <Form.Item label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} name={[kpiField.name, "name", "en"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
+        <Input dir="ltr" maxLength={1000} showCount placeholder="Enter KPI name in English" />
+      </Form.Item>
+      <Form.Item label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} name={[kpiField.name, "name", "ar"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
+        <Input dir="rtl" maxLength={1000} showCount placeholder="أدخل اسم المؤشر بالعربية" />
       </Form.Item>
       <Row gutter={[16, 0]}>
         <Col xs={24} md={12}>
@@ -206,10 +209,10 @@ export function PlanContentEditor({
   const defaultKpiUnit =
     measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count";
   const objectiveInitialValues = {
-    text: "",
+    text: { en: "", ar: "" },
     category_id: undefined as number | undefined,
     kpis: [{
-      name: "",
+      name: { en: "", ar: "" },
       measurement_type: "number_amount",
       unit: defaultKpiUnit,
       direction: "higher" as const,
@@ -357,15 +360,18 @@ export function PlanContentEditor({
                             />
                           </Form.Item>
                           <Form.Item
-                            name={[field.name, "text"]}
-                            label={t("Objective text", "نص الهدف")}
-                            rules={[{ required: true, message: t("Objective text is required", "نص الهدف مطلوب") }]}
+                            name={[field.name, "text", "en"]}
+                            label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")}
+                            rules={[{ required: true, whitespace: true, max: 2000, message: t("English objective text is required (max 2,000 characters).", "نص الهدف بالإنجليزية مطلوب (بحد أقصى 2000 حرف).") }]}
                           >
-                            <Input.TextArea
-                              rows={2}
-                              disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))}
-                              placeholder={t("Describe the objective", "اكتب وصف الهدف")}
-                            />
+                            <Input.TextArea rows={2} dir="ltr" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="Describe the objective in English" />
+                          </Form.Item>
+                          <Form.Item
+                            name={[field.name, "text", "ar"]}
+                            label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")}
+                            rules={[{ required: true, whitespace: true, max: 2000, message: t("Arabic objective text is required (max 2,000 characters).", "نص الهدف بالعربية مطلوب (بحد أقصى 2000 حرف).") }]}
+                          >
+                            <Input.TextArea rows={2} dir="rtl" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="اكتب وصف الهدف بالعربية" />
                           </Form.Item>
                           <Form.List name={[field.name, "kpis"]}>
                             {(kpiFields, kpiOps) => (
@@ -399,7 +405,7 @@ export function PlanContentEditor({
                                   icon={<PlusOutlined />}
                                   onClick={() =>
                                     kpiOps.add({
-                                      name: "",
+                                      name: { en: "", ar: "" },
                                       measurement_type: "number_amount",
                                       unit: "count",
                                       direction: "higher",
@@ -490,8 +496,11 @@ export function PlanContentEditor({
           <Form.Item name="category_id" label={t("Category", "التصنيف")} rules={[{ required: true }]}>
             <Select showSearch placeholder={t("Select objective category", "اختر تصنيف الهدف")} optionFilterProp="label" options={categories.map((category) => ({ value: category.id, label: bilingual(category.name, ar) }))} />
           </Form.Item>
-          <Form.Item name="text" label={t("Objective text", "نص الهدف")} rules={[{ required: true }]}>
-            <Input.TextArea rows={3} placeholder={t("Describe the objective", "اكتب وصف الهدف")} />
+          <Form.Item name={["text", "en"]} label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
+            <Input.TextArea rows={3} dir="ltr" maxLength={2000} showCount placeholder="Describe the objective in English" />
+          </Form.Item>
+          <Form.Item name={["text", "ar"]} label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
+            <Input.TextArea rows={3} dir="rtl" maxLength={2000} showCount placeholder="اكتب وصف الهدف بالعربية" />
           </Form.Item>
           <Form.List name="kpis">
             {(kpiFields, { add: addKpi, remove: removeKpi }) => (
@@ -503,7 +512,8 @@ export function PlanContentEditor({
                         <Button danger type="text" icon={<DeleteOutlined />}>{t("Delete", "حذف")}</Button>
                       </Popconfirm>
                     ) : null}>
-                    <Form.Item name={[field.name, "name"]} label={t("KPI name", "اسم المؤشر")} rules={[{ required: true }]}><Input placeholder={t("Enter KPI name", "أدخل اسم المؤشر")} /></Form.Item>
+                    <Form.Item name={[field.name, "name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="ltr" maxLength={1000} showCount placeholder="Enter KPI name in English" /></Form.Item>
+                    <Form.Item name={[field.name, "name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="rtl" maxLength={1000} showCount placeholder="أدخل اسم المؤشر بالعربية" /></Form.Item>
                     <Row gutter={[12, 0]}>
                       <Col xs={24} md={12}>
                         <Form.Item name={[field.name, "measurement_type"]} label={t("Type", "النوع")} rules={[{ required: true }]}>
@@ -562,7 +572,7 @@ export function PlanContentEditor({
                     </Row>
                   </Card>
                 ))}
-                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => addKpi({ name: "", measurement_type: "number_amount", unit: measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count", direction: "higher", target: null, baseline: null, weight_pct: undefined })}>
+                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => addKpi({ name: { en: "", ar: "" }, measurement_type: "number_amount", unit: measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count", direction: "higher", target: null, baseline: null, weight_pct: undefined })}>
                   {t("Add KPI", "إضافة مؤشر")}
                 </Button>
               </Space>
