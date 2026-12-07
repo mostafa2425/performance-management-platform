@@ -36,6 +36,7 @@ type Props = {
   modalOnly?: boolean;
   planId?: number;
   canUseObjectiveBank?: boolean;
+  serverFieldErrors?: Record<string, string[]>;
 };
 
 function InlineComments({
@@ -200,6 +201,7 @@ export function PlanContentEditor({
   modalOnly = false,
   planId,
   canUseObjectiveBank = false,
+  serverFieldErrors = {},
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
@@ -255,6 +257,14 @@ export function PlanContentEditor({
   useEffect(() => {
     form.setFieldsValue({ objectives: initialObjectives || [] });
   }, [form]);
+
+  useEffect(() => {
+    const fields = Object.entries(serverFieldErrors).map(([path, errors]) => ({
+      name: path.split(".").map((part) => /^\\d+$/.test(part) ? Number(part) : part),
+      errors: errors || [],
+    }));
+    if (fields.length) form.setFields(fields);
+  }, [form, serverFieldErrors]);
 
   return (
     <Form
