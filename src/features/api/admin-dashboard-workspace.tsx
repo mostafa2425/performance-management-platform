@@ -88,7 +88,16 @@ type CycleApiRecord = AnyRecord & {
   end_date: string;
   status: string;
   current_stage?: string | null;
+  stages?: CycleStage[];
   activated_at?: string | null;
+};
+
+type CycleStage = {
+  stage: string;
+  position: number;
+  deadline_date?: string;
+  cutoff_at?: string;
+  processed_at?: string | null;
 };
 
 type ExclusionRecord = {
@@ -106,6 +115,7 @@ type DashboardCycle = {
   end_date: string;
   activated_at?: string | null;
   current_stage?: string | null;
+  stages: CycleStage[];
   members: AnyRecord[];
   groups: AnyRecord[];
   evaluations: Map<number, string>;
@@ -289,16 +299,18 @@ function stageLabel(stage: string | null | undefined, t: (key: string) => string
   return map[key] ? t(map[key]) : stage || "—";
 }
 
-const CYCLE_STAGE_PROGRESS: Record<string, number> = {
-  goal_setting: 20,
-  employee_review: 40,
-  active_performance: 60,
-  manager_evaluation: 80,
-  admin_final_review: 100,
-};
-
 function progressForCycle(cycle: DashboardCycle): number {
-  return CYCLE_STAGE_PROGRESS[cycle.current_stage || ""] ?? 0;
+  if (!cycle.current_stage || !cycle.stages.length) return 0;
+
+  const currentStage = cycle.stages.find(
+    (stage) => stage.stage === cycle.current_stage,
+  );
+  if (!currentStage || !Number.isFinite(currentStage.position)) return 0;
+
+  return Math.min(
+    100,
+    Math.max(0, Math.round((currentStage.position / cycle.stages.length) * 100)),
+  );
 }
 
 async function loadAdminDashboard(): Promise<DashboardData> {
@@ -364,6 +376,7 @@ async function loadAdminDashboard(): Promise<DashboardData> {
       ...detail,
       ...cycle,
       current_stage: detail.current_stage || cycle.current_stage || null,
+      stages: detail.stages ?? cycle.stages ?? [],
       activated_at: detail.activated_at || cycle.activated_at || null,
       members: normalizedMembers,
       groups,
@@ -861,7 +874,7 @@ export default function AdminDashboardWorkspace() {
                         const progress = progressForCycle(cycle);
                         return (
                           <Space orientation="vertical" size={2} style={{ minWidth: 150 }}>
-                            <Progress percent={progress.percent} size="small" />
+                            <Progress percent={progress} size="small" />
                           </Space>
                         );
                       },
