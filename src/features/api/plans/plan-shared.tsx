@@ -9,6 +9,9 @@ export type OpenComment = {
   id?: number | null;
   body: string;
   target: "plan" | "objective" | "kpi" | string;
+  target_id?: number | null;
+  objective_id?: number | null;
+  kpi_id?: number | null;
 };
 
 export type OpenComments = {
@@ -136,6 +139,13 @@ export function weightPct(bp?: number | null) {
   return Number((((bp || 0) / 100)).toFixed(2));
 }
 
+function commentItemId(comment: OpenComment, target: "objective" | "kpi") {
+  if (target === "objective") {
+    return comment.objective_id ?? (comment.target === target ? comment.target_id : null);
+  }
+  return comment.kpi_id ?? (comment.target === target ? comment.target_id : null);
+}
+
 export function commentsForTarget(
   openComments: OpenComments,
   target: "plan" | "objective" | "kpi",
@@ -144,7 +154,15 @@ export function commentsForTarget(
   return (openComments?.comments || []).filter((comment) => {
     if (comment.target !== target) return false;
     if (target === "plan") return true;
-    return Number(comment.id) === Number(id);
+    const itemId = commentItemId(comment, target);
+    return id != null && itemId != null && Number(itemId) === Number(id);
+  });
+}
+
+export function commentsWithoutItemReference(openComments: OpenComments) {
+  return (openComments?.comments || []).filter((comment) => {
+    if (comment.target !== "objective" && comment.target !== "kpi") return false;
+    return commentItemId(comment, comment.target) == null;
   });
 }
 
