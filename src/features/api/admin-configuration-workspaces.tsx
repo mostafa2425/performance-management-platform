@@ -73,10 +73,7 @@ export function ApiObjectiveCategoriesWorkspace() {
    title: t("Category", "التصنيف"),
    key: "category",
    render: (_: any, row: any) => (
-    <Space orientation="vertical" size={2} className="objective-category-name-cell">
-     <Typography.Text strong>{row.name?.[ar ? "ar" : "en"] || row.name?.en || row.name?.ar || "—"}</Typography.Text>
-     <Typography.Text type="secondary" className="objective-category-id">ID: {row.id}</Typography.Text>
-    </Space>
+    <Typography.Text strong>{row.name?.[ar ? "ar" : "en"] || row.name?.en || row.name?.ar || "—"}</Typography.Text>
    ),
   },
   {
@@ -94,7 +91,7 @@ export function ApiObjectiveCategoriesWorkspace() {
    dataIndex: "updated_at",
    width: 150,
    render: (value: string) => value
-    ? new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { dateStyle: "medium" }).format(new Date(value))
+    ? <Tag>{new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { dateStyle: "medium" }).format(new Date(value))}</Tag>
     : "—",
   },
   {
@@ -161,7 +158,7 @@ export function ApiObjectiveCategoriesWorkspace() {
        prefix={<SearchOutlined />}
        value={search}
        onChange={(event) => setSearch(event.target.value)}
-       placeholder={t("Search Arabic name, English name or ID", "ابحث بالاسم العربي أو الإنجليزي أو الرقم")}
+       placeholder={t("Search Arabic or English name", "ابحث بالاسم العربي أو الإنجليزي")}
       />
      </div>
      {q.isError ? (
