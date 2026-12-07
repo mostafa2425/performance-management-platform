@@ -33,6 +33,7 @@ import { useLocale } from "next-intl";
 import { AppShell } from "@/components/layout/app-shell";
 import { plansApi } from "@/lib/api/endpoints";
 import "./manager-evaluation-workspace.css";
+import { bilingual } from "./plans/plan-shared";
 
 export default function ApiManagerEvaluationWorkspace() {
   const ar = useLocale() === "ar";
@@ -215,7 +216,7 @@ export default function ApiManagerEvaluationWorkspace() {
                         <Card size="small" className="evaluation-kpi-card" key={kpi.plan_kpi_id}>
                           <div className="evaluation-kpi-heading">
                             <div>
-                              <Typography.Text strong>{kpi.name}</Typography.Text>
+                              <Typography.Text strong>{bilingual(kpi.name, ar)}</Typography.Text>
                               <Typography.Text type="secondary">
                                 {t("KPI", "مؤشر الأداء")} {index + 1}
                               </Typography.Text>
