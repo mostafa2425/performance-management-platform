@@ -79,6 +79,7 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
   const [selectedPlan, setSelectedPlan] = useState<any>(null);
   const [pendingAction, setPendingAction] = useState("");
   const [dialog, setDialog] = useState(false);
+  const [managerCycleSelected, setManagerCycleSelected] = useState(false);
 
   const listParams = useMemo(() => {
     const filter: Record<string, unknown> = {};
@@ -192,6 +193,17 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
   const members = mode === "admin"
     ? adminStatusQueries.flatMap((query) => ((query.data as any)?.data || []).map((member: any) => ({ ...member })))
     : (status.data as any)?.data || [];
+  const managerCycleList = (cycles.data || []) as any[];
+  const showManagerCycleList = mode === "manager" && managerCycleList.length > 1 && !managerCycleSelected;
+  const managerEmployeeRows = members.map((member: any) => ({
+    ...member,
+    employee: member.employee || {},
+    hasPlan: member.plan_id != null,
+  }));
+  const cycleName = (cycle: any) => {
+    const name = typeof cycle.name === "object" ? (ar ? cycle.name.ar || cycle.name.en : cycle.name.en || cycle.name.ar) : cycle.name;
+    return [name || t("Performance cycle", "دورة الأداء"), cycle.performance_year].filter(Boolean).join(" · ");
+  };
   const memberByPlanId = new Map<number, any>(members.filter((member: any) => member.plan_id != null).map((member: any) => [Number(member.plan_id), member]));
   const adminStatusLoading = adminStatusQueries.some((query) => query.isFetching);
   const openAction = (plan: any, action: string) => {
@@ -240,6 +252,71 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 16, width: "100%" }}>
         <Card>
+          {mode === "manager" && showManagerCycleList && (
+            <>
+              <div style={{ marginBottom: 16 }}>
+                <Typography.Title level={5} style={{ marginBottom: 4 }}>{t("Select a performance cycle", "اختر دورة الأداء")}</Typography.Title>
+                <Typography.Text type="secondary">{t("Choose a cycle to view its employees and their objective plans.", "اختر دورة لعرض الموظفين وخطط أهدافهم.")}</Typography.Text>
+              </div>
+              <DataTable
+                rowKey="id"
+                dataSource={managerCycleList}
+                loading={cycles.isFetching}
+                pagination={false}
+                locale={{ emptyText: t("No performance cycles available.", "لا توجد دورات أداء متاحة.") }}
+                rowClassName={() => "plan-row manager-cycle-row"}
+                onRow={(cycle: any) => ({ onClick: () => { setCycleId(Number(cycle.id)); setManagerCycleSelected(true); } })}
+                columns={[
+                  { title: t("Performance cycle", "دورة الأداء"), render: (_: unknown, cycle: any) => <Typography.Text strong>{cycleName(cycle)}</Typography.Text> },
+                  { title: t("Period", "الفترة"), width: 230, render: (_: unknown, cycle: any) => {
+                    const start = cycle.start_date || cycle.starts_at;
+                    const end = cycle.end_date || cycle.ends_at;
+                    return start || end ? `${start ? new Date(start).toLocaleDateString(locale) : "—"} – ${end ? new Date(end).toLocaleDateString(locale) : "—"}` : "—";
+                  } },
+                  { title: t("Status", "الحالة"), width: 140, render: (_: unknown, cycle: any) => {
+                    const value = typeof cycle.status === "object" ? cycle.status?.label || cycle.status?.key : cycle.status;
+                    return <Tag color={cycle.is_active || cycle.is_current || cycle.active ? "green" : "default"}>{value || t("Available", "متاحة")}</Tag>;
+                  } },
+                  { title: t("Action", "الإجراء"), width: 130, render: () => <Button type="link">{t("View employees", "عرض الموظفين")}</Button> },
+                ]}
+              />
+            </>
+          )}
+          {mode === "manager" && !showManagerCycleList && (
+            <>
+              {managerCycleList.length > 1 && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+                  <div>
+                    <Typography.Title level={5} style={{ marginBottom: 2 }}>{cycleName(managerCycleList.find((cycle: any) => Number(cycle.id) === Number(cycleId)) || {})}</Typography.Title>
+                    <Typography.Text type="secondary">{t("Employees included in this performance cycle", "الموظفون المدرجون في دورة الأداء")}</Typography.Text>
+                  </div>
+                  <Button onClick={() => setManagerCycleSelected(false)}>{t("Back to cycles", "العودة إلى الدورات")}</Button>
+                </div>
+              )}
+              <DataTable
+                rowKey={(record: any) => record.cycle_member_id ?? record.employee?.id}
+                dataSource={managerEmployeeRows}
+                loading={status.isFetching || create.isPending}
+                pagination={{ pageSize: 10, showTotal: (total) => ar ? `${total} موظف` : `${total} employees`, hideOnSinglePage: true }}
+                scroll={{ x: 850 }}
+                locale={{ emptyText: <Empty description={t("No employees are assigned to this cycle.", "لا يوجد موظفون ضمن هذه الدورة.")} /> }}
+                rowClassName={() => "plan-row manager-employee-row"}
+                onRow={(record: any) => ({ onClick: () => {
+                  if (record.plan_id != null) router.push(`/${locale}/manager/objectives/${record.plan_id}`);
+                  else if (record.cycle_member_id != null) create.mutate(Number(record.cycle_member_id));
+                } })}
+                columns={[
+                  { title: t("Employee", "الموظف"), render: (_: unknown, record: any) => <Typography.Text strong>{record.employee?.name || record.employee?.full_name || "—"}</Typography.Text> },
+                  { title: t("Employee code", "الرقم الوظيفي"), width: 150, render: (_: unknown, record: any) => record.employee?.code || "—" },
+                  { title: t("Job title", "المسمى الوظيفي"), width: 190, render: (_: unknown, record: any) => record.employee?.job_title?.name || "—" },
+                  { title: t("Department", "الإدارة"), width: 190, render: (_: unknown, record: any) => record.employee?.department?.name || "—" },
+                  { title: t("Plan status", "حالة الخطة"), width: 190, render: (_: unknown, record: any) => record.hasPlan ? planStatusTag(record.status, ar) : <Tag>{t("No plan", "لا توجد خطة")}</Tag> },
+                  { title: t("Action", "الإجراء"), width: 150, render: (_: unknown, record: any) => record.hasPlan ? <Button type="link">{t("Open plan", "فتح الخطة")}</Button> : <Button type="primary" size="small" loading={create.isPending}>{t("Create plan", "إنشاء خطة")}</Button> },
+                ]}
+              />
+            </>
+          )}
+          {mode !== "manager" && <>
           <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
 
             {mode === "admin" && (
@@ -496,7 +573,9 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
       <style>{`
         .plan-row { cursor: pointer; transition: background-color 0.15s ease; }
         .plan-row:hover > td { background: rgba(22, 119, 255, 0.06) !important; }
-        .plan-row:focus-visible { outline: 2px solid #1677ff; outline-offset: -2px; }
+        .plan-row:focus-visible { outline: 2px solid #163366; outline-offset: -2px; }
+        .manager-cycle-row, .manager-employee-row { cursor: pointer; }
+        .manager-cycle-row:hover > td, .manager-employee-row:hover > td { background: rgba(22, 51, 102, 0.06) !important; }
       `}</style>
     </AppShell>
   );
