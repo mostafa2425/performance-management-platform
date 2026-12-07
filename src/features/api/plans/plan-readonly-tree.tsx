@@ -97,7 +97,7 @@ export function PlanReadonlyTree({
       label: (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", flexWrap: "wrap" }}>
           <Space wrap size={8}>
-            <Typography.Text strong>{objective.text || t("Untitled objective", "هدف بلا عنوان")}</Typography.Text>
+            <Typography.Text strong>{bilingual(objective.text, ar) || t("Untitled objective", "هدف بلا عنوان")}</Typography.Text>
             {showCategory ? <Tag>{categoryName}</Tag> : null}
           </Space>
           <Space size={8} wrap>
@@ -119,7 +119,7 @@ export function PlanReadonlyTree({
                     <Card
                       className="plan-kpi-card"
                       size="small"
-                      title={kpi.name || t("Untitled KPI", "مؤشر بلا اسم")}
+                      title={bilingual(kpi.name, ar) || t("Untitled KPI", "مؤشر بلا اسم")}
                       extra={
                         <Space size={4}>
                           <Tag color="blue">{weightPct(kpi.weight_bp).toFixed(2)}%</Tag>
