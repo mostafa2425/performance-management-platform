@@ -443,11 +443,11 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
               scroll={{ x: "max-content" }}
               rowClassName={() => "plan-row"}
               onRow={(record) => ({
-                onClick: () => router.push(`/${locale}/${mode === "admin" ? "admin/plan-reviews" : mode === "manager" ? "manager/objectives" : "employee/objectives"}/${record.id}`),
+                onClick: () => router.push(`/${locale}/${mode === "admin" ? "admin/plan-reviews" : "employee/objectives"}/${record.id}`),
                 onKeyDown: (e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    router.push(`/${locale}/${mode === "admin" ? "admin/plan-reviews" : mode === "manager" ? "manager/objectives" : "employee/objectives"}/${record.id}`);
+                    router.push(`/${locale}/${mode === "admin" ? "admin/plan-reviews" : "employee/objectives"}/${record.id}`);
                   }
                 },
                 tabIndex: 0,
