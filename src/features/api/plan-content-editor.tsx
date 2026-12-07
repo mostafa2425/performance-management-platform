@@ -255,9 +255,9 @@ export function PlanContentEditor({
         measurement_type: kpi.measurement_type || "number_amount",
         unit: kpi.unit || "count",
         direction: kpi.direction === "lower" ? "lower" : "higher",
-        target: null,
+        target: kpi.target == null ? null : Number(kpi.target),
         baseline: null,
-        weight_pct: baseWeight + (index === kpis.length - 1 ? remainder : 0),
+        weight_pct: undefined,
       })),
     });
   };
@@ -547,7 +547,7 @@ export function PlanContentEditor({
                         measurement_type: kpi.measurement_type,
                         unit: kpi.unit,
                         direction: kpi.direction,
-                        target: null,
+                        target: kpi.target == null ? null : Number(kpi.target),
                         baseline: null,
                         weight_pct: undefined,
                       })),
