@@ -87,6 +87,8 @@ function KpiFields({
   objectiveIndex: number;
   kpiField: { key: number; name: number };
   measurementTypes: KpiUnitsMeta["measurement_types"];
+  directions: KpiUnitsMeta["directions"];
+  maxPercentageTarget: number;
   ar: boolean;
   t: (en: string, arabic: string) => string;
   canRemove: boolean;
@@ -168,16 +170,27 @@ function KpiFields({
           <Form.Item name={[kpiField.name, "direction"]} label={t("Direction", "الاتجاه")} rules={[{ required: true }]}>
             <Select
               placeholder={t("Select direction", "اختر الاتجاه")}
-              options={[
-                { value: "higher", label: t("Higher is better", "الأعلى أفضل") },
-                { value: "lower", label: t("Lower is better", "الأقل أفضل") },
-              ]}
+              options={directions.map((direction) => ({
+                value: direction,
+                label: direction === "higher" ? t("Higher is better", "الأعلى أفضل") : t("Lower is better", "الأقل أفضل"),
+              }))}
             />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
-          <Form.Item name={[kpiField.name, "target"]} label={t("Target", "المستهدف")} rules={[{ required: true }]}>
-            <InputNumber placeholder={t("Enter target", "أدخل المستهدف")} style={{ width: "100%" }} />
+          <Form.Item
+            name={[kpiField.name, "target"]}
+            label={t("Target", "المستهدف")}
+            rules={[
+              { required: true },
+              { validator: async (_, value) => {
+                if (measurementType === "percentage" && value != null && Number(value) > maxPercentageTarget) {
+                  throw new Error(t(`Percentage target cannot exceed ${maxPercentageTarget}.`, `لا يمكن أن يتجاوز مستهدف النسبة المئوية ${maxPercentageTarget}.`));
+                }
+              } },
+            ]}
+          >
+            <InputNumber min={0} max={measurementType === "percentage" ? maxPercentageTarget : undefined} placeholder={t("Enter target", "أدخل المستهدف")} style={{ width: "100%" }} />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
@@ -224,6 +237,8 @@ export function PlanContentEditor({
   const addAndSaveRef = useRef(false);
   const addObjectiveRef = useRef<((value: ObjectiveDraft) => void) | null>(null);
   const measurementTypes = (units as KpiUnitsMeta).measurement_types || [];
+  const directions = (units as KpiUnitsMeta).directions || ["higher", "lower"];
+  const maxPercentageTarget = Number((units as KpiUnitsMeta).max_percentage_target ?? 1000);
   const defaultKpiUnit =
     measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count";
   const objectiveInitialValues = {
@@ -421,6 +436,8 @@ export function PlanContentEditor({
                                         objectiveIndex={field.name}
                                         kpiField={kpiField}
                                         measurementTypes={measurementTypes}
+                                        directions={directions}
+                                        maxPercentageTarget={maxPercentageTarget}
                                         ar={ar}
                                         t={t}
                                         canRemove={kpiFields.length > 1}
@@ -619,10 +636,25 @@ export function PlanContentEditor({
                       </Col>
                       <Col xs={24} md={12}>
                         <Form.Item name={[field.name, "direction"]} label={t("Direction", "الاتجاه")} rules={[{ required: true }]}>
-                          <Select placeholder={t("Select direction", "اختر الاتجاه")} options={[{ value: "higher", label: t("Higher is better", "الأعلى أفضل") }, { value: "lower", label: t("Lower is better", "الأقل أفضل") }]} />
+                          <Select placeholder={t("Select direction", "اختر الاتجاه")} options={directions.map((direction) => ({ value: direction, label: direction === "higher" ? t("Higher is better", "الأعلى أفضل") : t("Lower is better", "الأقل أفضل") }))} />
                         </Form.Item>
                       </Col>
-                      <Col xs={24} md={12}><Form.Item name={[field.name, "target"]} label={t("Target", "المستهدف")} rules={[{ required: true }]}><InputNumber placeholder={t("Enter target", "أدخل المستهدف")} style={{ width: "100%" }} /></Form.Item></Col>
+                      <Col xs={24} md={12}>
+                        <Form.Item
+                          name={[field.name, "target"]}
+                          label={t("Target", "المستهدف")}
+                          rules={[
+                            { required: true },
+                            { validator: async (_, value) => {
+                              if (objectiveForm.getFieldValue(["kpis", field.name, "measurement_type"]) === "percentage" && value != null && Number(value) > maxPercentageTarget) {
+                                throw new Error(t(`Percentage target cannot exceed ${maxPercentageTarget}.`, `لا يمكن أن يتجاوز مستهدف النسبة المئوية ${maxPercentageTarget}.`));
+                              }
+                            } },
+                          ]}
+                        >
+                          <InputNumber min={0} max={objectiveForm.getFieldValue(["kpis", field.name, "measurement_type"]) === "percentage" ? maxPercentageTarget : undefined} placeholder={t("Enter target", "أدخل المستهدف")} style={{ width: "100%" }} />
+                        </Form.Item>
+                      </Col>
                       <Col xs={24} md={12}>
                         <Form.Item
                           name={[field.name, "weight_pct"]}
