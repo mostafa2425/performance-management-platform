@@ -13,5 +13,5 @@ export type Plan={id:number;cycle_id:number;cycle_member_id:number;employee:{id:
 export type Evaluation={plan_id:number;version:number;evaluable:boolean;editable:boolean;is_complete:boolean;overall_bp:number|null;kpis:Array<PlanKpi & {plan_kpi_id:number;actual:number|string|null;comment?:string|null}>;competencies:any[];[key:string]:unknown};
 export type GroupSummary={cycle_id:number;manager_id:number;group_id:number|null;status:string;version:number|null;n:number;can_submit:boolean;blockers:any[];[key:string]:unknown};
 export type ApiResult={id:number;cycle:PerformanceCycle;employee:{id:number;code?:string;name:string};objectives:PlanObjective[];objectives_bp:number;competency_bp:number;overall_bp:number;rating_level:number;rating_label:Bilingual;published:boolean;published_at:string|null;[key:string]:unknown};
-export type ObjectiveCategory={id:number;name:Bilingual;created_at?:string;updated_at?:string};
+export type ObjectiveCategory={id:number;name:Bilingual;active?:boolean;created_at?:string;updated_at?:string};
 export type KpiUnitsMeta={measurement_types:Array<{value:string;label:Bilingual;units:Array<{value:string;label:Bilingual}>}>;directions:string[];max_percentage_target:number};
