@@ -1,24 +1,26 @@
 "use client";
 
-import { Alert, Button, Card, Col, Collapse, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Card, Col, Collapse, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Skeleton, Space, Tag, Typography } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import type { KpiUnitsMeta, ObjectiveCategory } from "@/lib/api/types";
+import type { KpiUnitsMeta, ObjectiveBankEntry, ObjectiveCategory } from "@/lib/api/types";
+import { plansApi } from "@/lib/api/endpoints";
 import { commentsForTarget, type OpenComments } from "./plans/plan-shared";
 
 type ObjectiveDraft = {
   id?: number;
   category_id?: number;
-  text: string;
+  text: { en: string; ar: string };
   kpis: Array<{
     id?: number;
-    name: string;
+    name: { en: string; ar: string };
     measurement_type: string;
     unit: string;
     direction: "higher" | "lower";
     target: number | null;
     baseline?: number | null;
-    weight_pct: number;
+    weight_pct?: number;
   }>;
 };
 
@@ -32,6 +34,9 @@ type Props = {
   onSave: (objectives: ObjectiveDraft[]) => void;
   addObjectiveRequest?: number;
   modalOnly?: boolean;
+  planId?: number;
+  canUseObjectiveBank?: boolean;
+  serverFieldErrors?: Record<string, string[]>;
   saveAsDraft?: boolean;
 };
 
@@ -103,7 +108,7 @@ function KpiFields({
       type="inner"
       title={
         <Space wrap size={8}>
-          <Typography.Text strong>{kpiName || t("New KPI", "مؤشر جديد")}</Typography.Text>
+          <Typography.Text strong>{bilingual(kpiName, ar) || t("New KPI", "مؤشر جديد")}</Typography.Text>
           <Tag color="blue">{t("Weight", "الوزن")}: {Number(kpiWeight || 0).toLocaleString(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 0 })}%</Tag>
         </Space>
       }
@@ -126,8 +131,11 @@ function KpiFields({
       <Form.Item name={[kpiField.name, "id"]} hidden>
         <Input />
       </Form.Item>
-      <Form.Item name={[kpiField.name, "name"]} label={t("KPI name", "اسم المؤشر")} rules={[{ required: true }]}>
-        <Input placeholder={t("Enter KPI name", "أدخل اسم المؤشر")} />
+      <Form.Item label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} name={[kpiField.name, "name", "en"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
+        <Input dir="ltr" maxLength={1000} showCount placeholder="Enter KPI name in English" />
+      </Form.Item>
+      <Form.Item label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} name={[kpiField.name, "name", "ar"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
+        <Input dir="rtl" maxLength={1000} showCount placeholder="أدخل اسم المؤشر بالعربية" />
       </Form.Item>
       <Row gutter={[16, 0]}>
         <Col xs={24} md={12}>
@@ -192,11 +200,22 @@ export function PlanContentEditor({
   onSave,
   addObjectiveRequest = 0,
   modalOnly = false,
+  planId,
+  canUseObjectiveBank = false,
+  serverFieldErrors = {},
   saveAsDraft = true,
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
   const [objectiveModalOpen, setObjectiveModalOpen] = useState(false);
+  const [objectiveBankOpen, setObjectiveBankOpen] = useState(false);
+  const [objectiveBankSearch, setObjectiveBankSearch] = useState("");
+  const [objectiveBankCategoryId, setObjectiveBankCategoryId] = useState<number | undefined>();
+  const objectiveBankQuery = useQuery({
+    queryKey: ["plans", planId, "objective-bank", objectiveBankSearch, objectiveBankCategoryId],
+    queryFn: () => plansApi.objectiveBank(planId!, { "filter[search]": objectiveBankSearch || undefined, "filter[category_id]": objectiveBankCategoryId, page: 1, per_page: 50 }),
+    enabled: objectiveBankOpen && Boolean(planId) && canUseObjectiveBank,
+  });
   const [objectiveFormKey, setObjectiveFormKey] = useState(0);
   const [handledAddRequest, setHandledAddRequest] = useState(addObjectiveRequest);
   const [activeObjectiveKeys, setActiveObjectiveKeys] = useState<string[]>([]);
@@ -208,10 +227,10 @@ export function PlanContentEditor({
   const defaultKpiUnit =
     measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count";
   const objectiveInitialValues = {
-    text: "",
+    text: { en: "", ar: "" },
     category_id: undefined as number | undefined,
     kpis: [{
-      name: "",
+      name: { en: "", ar: "" },
       measurement_type: "number_amount",
       unit: defaultKpiUnit,
       direction: "higher" as const,
@@ -241,6 +260,14 @@ export function PlanContentEditor({
     form.setFieldsValue({ objectives: initialObjectives || [] });
   }, [form]);
 
+  useEffect(() => {
+    const fields = Object.entries(serverFieldErrors).map(([path, errors]) => ({
+      name: path.split(".").map((part) => /^\d+$/.test(part) ? Number(part) : part),
+      errors: errors || [],
+    }));
+    if (fields.length) form.setFields(fields);
+  }, [form, serverFieldErrors]);
+
   return (
     <Form
       id="plan-content-editor-form"
@@ -261,6 +288,7 @@ export function PlanContentEditor({
         <Typography.Title level={5} style={{ margin: 0 }}>
           {t("Objectives & KPIs", "الأهداف ومؤشرات الأداء")}
         </Typography.Title>
+        {canUseObjectiveBank && planId ? <Button onClick={() => setObjectiveBankOpen(true)}>{t("Browse objective bank", "تصفح مكتبة الأهداف")}</Button> : null}
 
       </div>
       <div className="plan-content-editor-toolbar">
@@ -342,10 +370,12 @@ export function PlanContentEditor({
                           <Form.Item name={[field.name, "id"]} hidden>
                             <Input />
                           </Form.Item>
+                          <Form.Item name={[field.name, "category_inactive"]} hidden><Input /></Form.Item>
                           <Form.Item
                             name={[field.name, "category_id"]}
                             label={t("Category", "التصنيف")}
-                            rules={[{ required: true, message: t("Category is required", "التصنيف مطلوب") }]}
+                            extra={form.getFieldValue(["objectives", field.name, "category_inactive"]) ? t("The bank category is inactive. Select an active category to continue.", "تصنيف الهدف من المكتبة غير نشط. اختر تصنيفاً نشطاً للمتابعة.") : undefined}
+                            rules={[{ required: true, message: t("Category is required", "التصنيف مطلوب") }, { validator: async (_, value) => { const selected = categories.find((item) => item.id === value); const isInactive = selected?.active === false || form.getFieldValue(["objectives", field.name, "category_inactive"]) === true; if (isInactive) throw new Error(t("This category is inactive. Choose an active category before saving.", "هذا التصنيف غير نشط. اختر تصنيفاً نشطاً قبل الحفظ.")); } }]}
                           >
                             <Select
                               showSearch
@@ -356,18 +386,22 @@ export function PlanContentEditor({
                                 value: category.id,
                                 label: bilingual(category.name, ar),
                               }))}
+                              onChange={() => form.setFieldValue(["objectives", field.name, "category_inactive"], false)}
                             />
                           </Form.Item>
                           <Form.Item
-                            name={[field.name, "text"]}
-                            label={t("Objective text", "نص الهدف")}
-                            rules={[{ required: true, message: t("Objective text is required", "نص الهدف مطلوب") }]}
+                            name={[field.name, "text", "en"]}
+                            label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")}
+                            rules={[{ required: true, whitespace: true, max: 2000, message: t("English objective text is required (max 2,000 characters).", "نص الهدف بالإنجليزية مطلوب (بحد أقصى 2000 حرف).") }]}
                           >
-                            <Input.TextArea
-                              rows={2}
-                              disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))}
-                              placeholder={t("Describe the objective", "اكتب وصف الهدف")}
-                            />
+                            <Input dir="ltr" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="Enter objective in English" />
+                          </Form.Item>
+                          <Form.Item
+                            name={[field.name, "text", "ar"]}
+                            label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")}
+                            rules={[{ required: true, whitespace: true, max: 2000, message: t("Arabic objective text is required (max 2,000 characters).", "نص الهدف بالعربية مطلوب (بحد أقصى 2000 حرف).") }]}
+                          >
+                            <Input dir="rtl" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="أدخل الهدف بالعربية" />
                           </Form.Item>
                           <Form.List name={[field.name, "kpis"]}>
                             {(kpiFields, kpiOps) => (
@@ -401,7 +435,7 @@ export function PlanContentEditor({
                                   icon={<PlusOutlined />}
                                   onClick={() =>
                                     kpiOps.add({
-                                      name: "",
+                                      name: { en: "", ar: "" },
                                       measurement_type: "number_amount",
                                       unit: "count",
                                       direction: "higher",
@@ -432,6 +466,54 @@ export function PlanContentEditor({
       </Form.List>
         </div>
       ) : null}
+
+      <Drawer
+        title={t("Objective bank", "مكتبة الأهداف")}
+        open={objectiveBankOpen}
+        onClose={() => setObjectiveBankOpen(false)}
+        size="large"
+        destroyOnHidden
+      >
+        <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+          <Input.Search allowClear value={objectiveBankSearch} maxLength={200} onChange={(event) => setObjectiveBankSearch(event.target.value)} placeholder={t("Search objectives in English or Arabic", "ابحث عن الأهداف بالعربية أو الإنجليزية")} />
+          <Select allowClear showSearch optionFilterProp="label" value={objectiveBankCategoryId} onChange={setObjectiveBankCategoryId} placeholder={t("All categories", "كل التصنيفات")} style={{ width: "100%" }} options={categories.map((category) => ({ value: category.id, label: bilingual(category.name, ar) }))} />
+          {objectiveBankQuery.isLoading ? <Skeleton active /> : null}
+          {objectiveBankQuery.isError ? <Alert type="error" showIcon title={t("Objective bank is unavailable", "مكتبة الأهداف غير متاحة")} description={(objectiveBankQuery.error as Error).message} /> : null}
+          {(() => {
+            const response = objectiveBankQuery.data as any;
+            const entries = Array.isArray(response) ? response : Array.isArray(response?.data) ? response.data : [];
+            if (!objectiveBankQuery.isLoading && !objectiveBankQuery.isError && !entries.length) return <Empty description={t("No saved objectives yet. Entries appear after employees approve their plans.", "لا توجد أهداف محفوظة بعد. تظهر الأهداف هنا بعد اعتماد الموظفين لخططهم.")} />;
+            return entries.map((entry: ObjectiveBankEntry) => (
+              <Card key={entry.id} size="small" title={bilingual(entry.text, ar)} extra={<Tag>{bilingual(entry.category?.name, ar)}</Tag>}>
+                <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                  <Typography.Text type="secondary">{entry.department ? bilingual(entry.department.name, ar) : t("No department", "بدون إدارة")}</Typography.Text>
+                  {(entry.kpis || []).map((kpi) => <Typography.Text key={kpi.id}>• {bilingual(kpi.name, ar)}</Typography.Text>)}
+                  <Button type="primary" block onClick={() => {
+                    const newIndex = form.getFieldValue("objectives")?.length || 0;
+                    addObjectiveRef.current?.({
+                      category_id: entry.category.id,
+                      category_inactive: entry.category.active === false,
+                      text: { en: entry.text.en, ar: entry.text.ar },
+                      kpis: (entry.kpis || []).map((kpi) => ({
+                        name: { en: kpi.name.en, ar: kpi.name.ar },
+                        measurement_type: kpi.measurement_type,
+                        unit: kpi.unit,
+                        direction: kpi.direction,
+                        target: kpi.target == null ? null : Number(kpi.target),
+                        baseline: null,
+                        weight_pct: undefined,
+                      })),
+                    } as ObjectiveDraft);
+                    setActiveObjectiveKeys((current) => [...current, String(newIndex)]);
+                    setObjectiveBankOpen(false);
+                  }}>{t("Add to plan", "إضافة إلى الخطة")}</Button>
+                </Space>
+              </Card>
+            ));
+          })()}
+        </Space>
+      </Drawer>
+
       <Modal
         open={objectiveModalOpen}
         title={t("Add objective", "إضافة هدف")}
@@ -460,9 +542,7 @@ export function PlanContentEditor({
                 objectiveForm.submit();
               }}
             >
-              {saveAsDraft
-                ? t("Add & Save Draft", "إضافة وحفظ كمسودة")
-                : t("Add & Save", "إضافة وحفظ")}
+              {saveAsDraft ? t("Add & Save Draft", "إضافة وحفظ كمسودة") : t("Add & Save", "إضافة وحفظ")}
             </Button>
           </Space>
         }
@@ -496,8 +576,11 @@ export function PlanContentEditor({
           <Form.Item name="category_id" label={t("Category", "التصنيف")} rules={[{ required: true }]}>
             <Select showSearch placeholder={t("Select objective category", "اختر تصنيف الهدف")} optionFilterProp="label" options={categories.map((category) => ({ value: category.id, label: bilingual(category.name, ar) }))} />
           </Form.Item>
-          <Form.Item name="text" label={t("Objective text", "نص الهدف")} rules={[{ required: true }]}>
-            <Input.TextArea rows={3} placeholder={t("Describe the objective", "اكتب وصف الهدف")} />
+          <Form.Item name={["text", "en"]} label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
+            <Input dir="ltr" maxLength={2000} showCount placeholder="Enter objective in English" />
+          </Form.Item>
+          <Form.Item name={["text", "ar"]} label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
+            <Input dir="rtl" maxLength={2000} showCount placeholder="أدخل الهدف بالعربية" />
           </Form.Item>
           <Form.List name="kpis">
             {(kpiFields, { add: addKpi, remove: removeKpi }) => (
@@ -509,7 +592,8 @@ export function PlanContentEditor({
                         <Button danger type="text" icon={<DeleteOutlined />}>{t("Delete", "حذف")}</Button>
                       </Popconfirm>
                     ) : null}>
-                    <Form.Item name={[field.name, "name"]} label={t("KPI name", "اسم المؤشر")} rules={[{ required: true }]}><Input placeholder={t("Enter KPI name", "أدخل اسم المؤشر")} /></Form.Item>
+                    <Form.Item name={[field.name, "name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="ltr" maxLength={1000} showCount placeholder="Enter KPI name in English" /></Form.Item>
+                    <Form.Item name={[field.name, "name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="rtl" maxLength={1000} showCount placeholder="أدخل اسم المؤشر بالعربية" /></Form.Item>
                     <Row gutter={[12, 0]}>
                       <Col xs={24} md={12}>
                         <Form.Item name={[field.name, "measurement_type"]} label={t("Type", "النوع")} rules={[{ required: true }]}>
@@ -568,7 +652,7 @@ export function PlanContentEditor({
                     </Row>
                   </Card>
                 ))}
-                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => addKpi({ name: "", measurement_type: "number_amount", unit: measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count", direction: "higher", target: null, baseline: null, weight_pct: undefined })}>
+                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => addKpi({ name: { en: "", ar: "" }, measurement_type: "number_amount", unit: measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count", direction: "higher", target: null, baseline: null, weight_pct: undefined })}>
                   {t("Add KPI", "إضافة مؤشر")}
                 </Button>
               </Space>
