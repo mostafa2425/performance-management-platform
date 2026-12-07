@@ -3,7 +3,7 @@
 import "../plan-detail-workspace.css";
 
 import { Alert, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Tooltip, Typography } from "antd";
-import { DeleteOutlined, EditOutlined, ExclamationCircleFilled, MessageOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, ExclamationCircleFilled, MessageOutlined, PlusOutlined } from "@ant-design/icons";
 import { bilingual, commentsForTarget, type OpenComments, weightPct } from "./plan-shared";
 import type { KpiUnitsMeta } from "@/lib/api/types";
 
@@ -81,6 +81,7 @@ export function PlanReadonlyTree({
   onEditKpi,
   onDeleteObjective,
   onDeleteKpi,
+  onAddKpi,
 }: {
   objectives?: any[] | null;
   openComments?: OpenComments;
@@ -94,6 +95,7 @@ export function PlanReadonlyTree({
   onEditKpi?: (objectiveIndex: number, kpiIndex: number) => void;
   onDeleteObjective?: (objectiveIndex: number) => void;
   onDeleteKpi?: (objectiveIndex: number, kpiIndex: number) => void;
+  onAddKpi?: (objectiveIndex: number) => void;
 }) {
   const t = (en: string, arabic: string) => ar ? arabic : en;
 
@@ -211,7 +213,11 @@ export function PlanReadonlyTree({
           ) : (
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("No KPIs under this objective.", "لا توجد مؤشرات أداء لهذا الهدف.")} />
           )}
-
+          {canEdit ? (
+            <Button type="dashed" block icon={<PlusOutlined />} onClick={() => onAddKpi?.(index)}>
+              {t("Add KPI", "إضافة مؤشر أداء")}
+            </Button>
+          ) : null}
         </Space>
       ),
     };
