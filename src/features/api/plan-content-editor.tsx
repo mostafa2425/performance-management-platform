@@ -206,9 +206,10 @@ export function PlanContentEditor({
   const [objectiveModalOpen, setObjectiveModalOpen] = useState(false);
   const [objectiveBankOpen, setObjectiveBankOpen] = useState(false);
   const [objectiveBankSearch, setObjectiveBankSearch] = useState("");
+  const [objectiveBankCategoryId, setObjectiveBankCategoryId] = useState<number | undefined>();
   const objectiveBankQuery = useQuery({
-    queryKey: ["plans", planId, "objective-bank", objectiveBankSearch],
-    queryFn: () => plansApi.objectiveBank(planId!, { "filter[search]": objectiveBankSearch || undefined, page: 1, per_page: 50 }),
+    queryKey: ["plans", planId, "objective-bank", objectiveBankSearch, objectiveBankCategoryId],
+    queryFn: () => plansApi.objectiveBank(planId!, { "filter[search]": objectiveBankSearch || undefined, "filter[category_id]": objectiveBankCategoryId, page: 1, per_page: 50 }),
     enabled: objectiveBankOpen && Boolean(planId) && canUseObjectiveBank,
   });
   const [objectiveFormKey, setObjectiveFormKey] = useState(0);
@@ -357,10 +358,11 @@ export function PlanContentEditor({
                           <Form.Item name={[field.name, "id"]} hidden>
                             <Input />
                           </Form.Item>
+                          <Form.Item name={[field.name, "category_inactive"]} hidden><Input /></Form.Item>
                           <Form.Item
                             name={[field.name, "category_id"]}
                             label={t("Category", "التصنيف")}
-                            rules={[{ required: true, message: t("Category is required", "التصنيف مطلوب") }, { validator: async (_, value) => { const selected = categories.find((item) => item.id === value); if (selected && selected.active === false) throw new Error(t("This category is inactive. Choose an active category before saving.", "هذا التصنيف غير نشط. اختر تصنيفاً نشطاً قبل الحفظ.")); } }]}
+                            rules={[{ required: true, message: t("Category is required", "التصنيف مطلوب") }, { validator: async (_, value) => { const selected = categories.find((item) => item.id === value); const isInactive = selected?.active === false || form.getFieldValue(["objectives", field.name, "category_inactive"]) === true; if (isInactive) throw new Error(t("This category is inactive. Choose an active category before saving.", "هذا التصنيف غير نشط. اختر تصنيفاً نشطاً قبل الحفظ.")); } }]}
                           >
                             <Select
                               showSearch
@@ -371,6 +373,7 @@ export function PlanContentEditor({
                                 value: category.id,
                                 label: bilingual(category.name, ar),
                               }))}
+                              onChange={() => form.setFieldValue(["objectives", field.name, "category_inactive"], false)}
                             />
                           </Form.Item>
                           <Form.Item
@@ -460,6 +463,7 @@ export function PlanContentEditor({
       >
         <Space orientation="vertical" size={12} style={{ width: "100%" }}>
           <Input.Search allowClear value={objectiveBankSearch} onChange={(event) => setObjectiveBankSearch(event.target.value)} placeholder={t("Search objectives in English or Arabic", "ابحث عن الأهداف بالعربية أو الإنجليزية")} />
+          <Select allowClear showSearch optionFilterProp="label" value={objectiveBankCategoryId} onChange={setObjectiveBankCategoryId} placeholder={t("All categories", "كل التصنيفات")} style={{ width: "100%" }} options={categories.map((category) => ({ value: category.id, label: bilingual(category.name, ar) }))} />
           {objectiveBankQuery.isLoading ? <Skeleton active /> : null}
           {objectiveBankQuery.isError ? <Alert type="error" showIcon title={t("Objective bank is unavailable", "مكتبة الأهداف غير متاحة")} description={(objectiveBankQuery.error as Error).message} /> : null}
           {(() => {
@@ -475,6 +479,7 @@ export function PlanContentEditor({
                     const newIndex = form.getFieldValue("objectives")?.length || 0;
                     addObjectiveRef.current?.({
                       category_id: entry.category.id,
+                      category_inactive: entry.category.active === false,
                       text: { en: entry.text.en, ar: entry.text.ar },
                       kpis: (entry.kpis || []).map((kpi) => ({
                         name: { en: kpi.name.en, ar: kpi.name.ar },
