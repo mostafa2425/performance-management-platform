@@ -204,7 +204,7 @@ export default function ManagerDashboardWorkspace() {
   const metrics = [
     {
       key: "total",
-      label: t("Total direct reports", "إجمالي الموظفين المباشرين"),
+      label: t("Total team members", "إجمالي أعضاء فريقي"),
       value: directReports,
       percent: directReports ? "100%" : "0%",
       tone: "teal",
@@ -436,7 +436,7 @@ export default function ManagerDashboardWorkspace() {
           <Card className="manager-team-card" variant="outlined">
             <div className="manager-team-header">
               <div className="manager-team-title">
-                <Typography.Title level={5}>{t("My team", "فريقي")}</Typography.Title>
+                <Typography.Title level={5}>{t("Team plans", "خطط فريقي")}</Typography.Title>
                 <Tag>{scopedTeam.length} {t("members", "موظفين")}</Tag>
               </div>
               <Button
