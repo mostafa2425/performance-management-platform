@@ -382,7 +382,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   };
 
   const deleteItemEditor = () => {
-    if (!itemEditor) return;
+    if (!itemEditor || itemEditor.type === "newKpi") return;
     deletePlanItem(itemEditor.type, itemEditor.objectiveIndex, itemEditor.kpiIndex);
   };
 
