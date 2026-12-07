@@ -601,7 +601,7 @@
       "excludeEmployees": "ابحث عن موظفين",
       "departments": "ابحث عن إدارات",
       "jobTitles": "ابحث عن مسميات وظيفية",
-      "endDate": "يُحسب تلقائياً من تاريخ البداية"
+      "endDate": "تاريخ النهاية"
     },
     "scope": {
       "selectAll": "تحديد الكل",
