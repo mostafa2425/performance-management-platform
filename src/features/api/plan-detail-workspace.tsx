@@ -596,6 +596,8 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                         loading={save.isPending}
                         addObjectiveRequest={addObjectiveRequest}
                         openComments={plan.open_comments}
+                        planId={planId}
+                        canUseObjectiveBank={mode === "manager" && canEdit}
                         onSave={(objectives) => save.mutate(objectives)}
                       />
                     )
