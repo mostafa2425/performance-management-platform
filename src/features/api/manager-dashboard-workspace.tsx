@@ -24,7 +24,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { AppShell } from "@/components/layout/app-shell";
 import { useAuthSession } from "@/lib/auth/session";
-import { cyclesApi } from "@/lib/api/endpoints";
+import { cyclesApi, employeesApi } from "@/lib/api/endpoints";
 
 const labels: Record<string, [string, string]> = {
   not_started: ["Not started", "لم تبدأ"],
@@ -133,6 +133,21 @@ export default function ManagerDashboardWorkspace() {
       ),
     [cycles, planStatusQueries, ar],
   );
+
+  // Fetch each direct report's employee profile for the manager overview.
+  // The response is intentionally not rendered; this request is for network/API verification.
+  const employeeIds = useMemo(
+    () => Array.from(new Set(team.map((row: any) => row.employee?.id).filter(Boolean))),
+    [team],
+  );
+
+  useQueries({
+    queries: employeeIds.map((employeeEmployeeId: number) => ({
+      queryKey: ["manager-overview-employee", employeeEmployeeId],
+      queryFn: () => employeesApi.get(employeeEmployeeId),
+      enabled: isAuthenticated,
+    })),
+  });
 
   const scopedTeam = team.filter((row: any) => !cycleId || row.cycleId === cycleId);
   const filteredTeam = scopedTeam.filter((row: any) => {
