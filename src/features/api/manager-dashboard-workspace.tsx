@@ -136,13 +136,17 @@ export default function ManagerDashboardWorkspace() {
 
   // Fetch each direct report's employee profile for the manager overview.
   // The response is intentionally not rendered; this request is for network/API verification.
-  const employeeIds = useMemo(
-    () => Array.from(new Set(team.map((row: any) => row.employee?.id).filter(Boolean))),
+  const employeeIds: number[] = useMemo(
+    () => Array.from(new Set<number>(
+      team
+        .map((row: any) => Number(row.employee?.id))
+        .filter((id: number) => Number.isFinite(id) && id > 0),
+    )),
     [team],
   );
 
   useQueries({
-    queries: employeeIds.map((employeeEmployeeId: number) => ({
+    queries: employeeIds.map((employeeEmployeeId) => ({
       queryKey: ["manager-overview-employee", employeeEmployeeId],
       queryFn: () => employeesApi.get(employeeEmployeeId),
       enabled: isAuthenticated,
