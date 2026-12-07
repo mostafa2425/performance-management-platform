@@ -19,6 +19,10 @@ export function CycleCreate() {
   const qc = useQueryClient();
   const [form] = Form.useForm();
   const { min: yearMin, max: yearMax } = yearBounds();
+  const startDate = Form.useWatch("start_date", form) as string | undefined;
+  const calculatedEndDate = startDate && dayjs(startDate).isValid()
+    ? dayjs(startDate).add(1, "year").subtract(1, "day").format("YYYY-MM-DD")
+    : null;
 
   const create = useMutation({
     mutationFn: (v: any) => cyclesApi.create(v),
@@ -135,6 +139,15 @@ export function CycleCreate() {
                 rules={[{ required: true, message: t("validation.startDateRequired") }]}
               >
                 <FormDatePicker placeholder={t("placeholders.startDate")} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item label={t("fields.endDate")}>
+                <FormDatePicker
+                  value={calculatedEndDate}
+                  disabled
+                  placeholder={t("placeholders.endDate")}
+                />
               </Form.Item>
             </Col>
           </Row>
