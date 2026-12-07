@@ -600,7 +600,8 @@
       "includeEmployees": "Search employees",
       "excludeEmployees": "Search employees",
       "departments": "Search departments",
-      "jobTitles": "Search job titles"
+      "jobTitles": "Search job titles",
+      "endDate": "Automatically calculated from start date"
     },
     "scope": {
       "selectAll": "Select all",
@@ -621,7 +622,7 @@
     },
     "sections": {
       "cycleInfo": "Cycle information",
-      "cycleInfoHint": "Bilingual name, performance year and cycle start date.",
+      "cycleInfoHint": "Bilingual name, performance year, start date and automatically calculated end date (one year minus one day).",
       "stageDeadlines": "Stage deadlines",
       "stageDeadlinesHint": "Deadlines must be on or after the start date and in chronological order.",
       "stageSchedule": "Stage schedule",
