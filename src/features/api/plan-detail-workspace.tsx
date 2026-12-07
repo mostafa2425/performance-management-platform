@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { App, Alert, Button, Card, Collapse, Col, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Skeleton, Tag, Typography } from "antd";
-import { ArrowLeftOutlined, CheckCircleFilled, ClockCircleOutlined, EditOutlined, MessageOutlined, PlusOutlined, UserOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined, CheckCircleFilled, ClockCircleOutlined, MessageOutlined, PlusOutlined, UserOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { AppShell } from "@/components/layout/app-shell";
