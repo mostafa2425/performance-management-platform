@@ -260,7 +260,7 @@ export function PlanContentEditor({
 
   useEffect(() => {
     const fields = Object.entries(serverFieldErrors).map(([path, errors]) => ({
-      name: path.split(".").map((part) => /^\\d+$/.test(part) ? Number(part) : part),
+      name: path.split(".").map((part) => /^\d+$/.test(part) ? Number(part) : part),
       errors: errors || [],
     }));
     if (fields.length) form.setFields(fields);
