@@ -392,14 +392,14 @@ export function PlanContentEditor({
                             label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")}
                             rules={[{ required: true, whitespace: true, max: 2000, message: t("English objective text is required (max 2,000 characters).", "نص الهدف بالإنجليزية مطلوب (بحد أقصى 2000 حرف).") }]}
                           >
-                            <Input.TextArea rows={2} dir="ltr" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="Describe the objective in English" />
+                            <Input dir="ltr" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="Enter objective in English" />
                           </Form.Item>
                           <Form.Item
                             name={[field.name, "text", "ar"]}
                             label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")}
                             rules={[{ required: true, whitespace: true, max: 2000, message: t("Arabic objective text is required (max 2,000 characters).", "نص الهدف بالعربية مطلوب (بحد أقصى 2000 حرف).") }]}
                           >
-                            <Input.TextArea rows={2} dir="rtl" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="اكتب وصف الهدف بالعربية" />
+                            <Input dir="rtl" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="أدخل الهدف بالعربية" />
                           </Form.Item>
                           <Form.List name={[field.name, "kpis"]}>
                             {(kpiFields, kpiOps) => (
@@ -573,10 +573,10 @@ export function PlanContentEditor({
             <Select showSearch placeholder={t("Select objective category", "اختر تصنيف الهدف")} optionFilterProp="label" options={categories.map((category) => ({ value: category.id, label: bilingual(category.name, ar) }))} />
           </Form.Item>
           <Form.Item name={["text", "en"]} label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
-            <Input.TextArea rows={3} dir="ltr" maxLength={2000} showCount placeholder="Describe the objective in English" />
+            <Input dir="ltr" maxLength={2000} showCount placeholder="Enter objective in English" />
           </Form.Item>
           <Form.Item name={["text", "ar"]} label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
-            <Input.TextArea rows={3} dir="rtl" maxLength={2000} showCount placeholder="اكتب وصف الهدف بالعربية" />
+            <Input dir="rtl" maxLength={2000} showCount placeholder="أدخل الهدف بالعربية" />
           </Form.Item>
           <Form.List name="kpis">
             {(kpiFields, { add: addKpi, remove: removeKpi }) => (
