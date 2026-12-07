@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Alert, Button, Input, Modal, Select, Space, Typography } from "antd";
-import { CheckCircleFilled } from "@ant-design/icons";
+import { Alert, Button, Input, Modal, Select, Space, Tag, Typography } from "antd";
+import { CheckCircleFilled, CloseOutlined } from "@ant-design/icons";
 import { resolveActionLabel } from "./plan-shared";
 
 type CommentDraft = {
@@ -90,16 +90,19 @@ function PlanActionModalContent({
 
   const isApprove = action === "approve" || action === "employee_approve" || action.endsWith("_approve");
   const isSubmit = action === "submit" || action === "submit_plan";
+  const isReturn = action === "return";
   const modalTitle = isApprove
     ? t("Approve plan", "اعتماد الخطة")
-    : resolveActionLabel(action, ar, plan);
+    : isReturn
+      ? t("Return plan", "إرجاع الخطة")
+      : resolveActionLabel(action, ar, plan);
 
   return (
     <Modal
       open={open}
       title={modalTitle}
-      width={520}
-      okText={isApprove ? t("Approve plan", "اعتماد الخطة") : resolveActionLabel(action, ar, plan)}
+      width={560}
+      okText={isApprove ? t("Approve plan", "اعتماد الخطة") : isReturn ? t("Return plan", "إرجاع الخطة") : resolveActionLabel(action, ar, plan)}
       cancelText={t("Cancel", "إلغاء")}
       onCancel={onCancel}
       onOk={() => {
@@ -180,25 +183,7 @@ function PlanActionModalContent({
           />
         </Space>
       ) : needsReturnComments ? (
-        <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-          <Alert
-            type="info"
-            showIcon
-            title={t(
-              "Return requires at least one objective or KPI comment.",
-              "الإعادة تتطلب ملاحظةً على هدف أو مؤشر واحد على الأقل.",
-            )}
-          />
-          {targetOptions.length === 0 ? (
-            <Alert
-              type="warning"
-              showIcon
-              title={t(
-                "Load the plan details first so objective/KPI comments can be attached.",
-                "افتح تفاصيل الخطة أولاً لربط الملاحظات بالأهداف أو المؤشرات.",
-              )}
-            />
-          ) : null}
+        <Space orientation="vertical" size={10} style={{ width: "100%" }}>
           <Select
             style={{ width: "100%" }}
             placeholder={t("Select objective or KPI", "اختر هدفاً أو مؤشراً")}
@@ -208,39 +193,51 @@ function PlanActionModalContent({
             disabled={targetOptions.length === 0}
           />
           <Input.TextArea
-            rows={3}
+            rows={2}
             value={itemBody}
             onChange={(e) => setItemBody(e.target.value)}
-            placeholder={t("Comment for the selected item", "ملاحظة للعنصر المحدد")}
+            placeholder={t("Add a comment for this item", "أضف ملاحظة على هذا العنصر")}
             disabled={targetOptions.length === 0}
           />
           <Button
             type="dashed"
+            size="small"
+            block
             onClick={addItemComment}
             disabled={targetOptions.length === 0 || !selectedTarget || !itemBody.trim()}
           >
-            {t("Add item comment", "إضافة ملاحظة على العنصر")}
+            {t("Add comment", "إضافة ملاحظة")}
           </Button>
+          {targetOptions.length === 0 ? (
+            <Typography.Text type="secondary">
+              {t("No objectives or KPIs available.", "لا توجد أهداف أو مؤشرات متاحة.")}
+            </Typography.Text>
+          ) : null}
           {itemComments.map((row) => (
-            <Alert
+            <Space
               key={`${row.target}-${row.id}`}
-              type="warning"
-              showIcon
-              closable
-              onClose={() =>
-                setItemComments((prev) =>
-                  prev.filter((item) => !(item.target === row.target && item.id === row.id)),
-                )
-              }
-              title={`${row.target} #${row.id}`}
-              description={row.body}
-            />
+              align="start"
+              style={{ width: "100%", justifyContent: "space-between", padding: "8px 10px", borderRadius: 8, background: "var(--ant-color-warning-bg)" }}
+            >
+              <Space align="start" size={8} style={{ minWidth: 0 }}>
+                <Tag color="warning" style={{ marginInlineEnd: 0 }}>{row.target === "kpi" ? "KPI" : t("Objective", "هدف")}</Tag>
+                <Typography.Text style={{ whiteSpace: "pre-wrap", minWidth: 0 }}>{row.body}</Typography.Text>
+              </Space>
+              <Button
+                type="text"
+                size="small"
+                danger
+                icon={<CloseOutlined />}
+                aria-label={t("Remove comment", "حذف الملاحظة")}
+                onClick={() => setItemComments((prev) => prev.filter((item) => !(item.target === row.target && item.id === row.id)))}
+              />
+            </Space>
           ))}
           <Input.TextArea
             rows={2}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder={t("Optional plan-level comment", "ملاحظة اختيارية على مستوى الخطة")}
+            placeholder={t("Optional plan comment", "ملاحظة عامة اختيارية")}
           />
         </Space>
       ) : needsComment ? (
