@@ -601,7 +601,7 @@
       "excludeEmployees": "Search employees",
       "departments": "Search departments",
       "jobTitles": "Search job titles",
-      "endDate": "Automatically calculated from start date"
+      "endDate": "End date"
     },
     "scope": {
       "selectAll": "Select all",
