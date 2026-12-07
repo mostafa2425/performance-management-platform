@@ -531,7 +531,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           </div>
         ) : null}
 
-        {mode === "manager" && isDraft && canEdit && !editing ? (
+        {mode === "manager" && canEdit && !editing ? (
           categories.isLoading || units.isLoading ? <Skeleton active /> : categories.isError || units.isError ? (
             <Alert type="error" showIcon title={t("Could not load objective categories or KPI units.", "تعذر تحميل تصنيفات الأهداف أو وحدات المؤشرات.")} />
           ) : (
@@ -560,14 +560,16 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
               label: <Typography.Text strong>{t("Objectives & KPIs", "الأهداف ومؤشرات الأداء")}</Typography.Text>,
               extra: (
                 <Space wrap onClick={(event) => event.stopPropagation()}>
-                  {mode === "manager" && isDraft && canEdit ? (
+                  {mode === "manager" && canEdit ? (
                     <>
                       <Button type="primary" ghost icon={<PlusOutlined />} onClick={() => setAddObjectiveRequest((value) => value + 1)}>
                         {t("Add objective", "إضافة هدف")}
                       </Button>
-                      <Button type="primary" loading={save.isPending} onClick={() => save.mutate(toDraftObjectives(plan.objectives || []))}>
-                        {t("Save draft", "حفظ المسودة")}
-                      </Button>
+                      {isDraft ? (
+                        <Button type="primary" loading={save.isPending} onClick={() => save.mutate(toDraftObjectives(plan.objectives || []))}>
+                          {t("Save draft", "حفظ المسودة")}
+                        </Button>
+                      ) : null}
                     </>
                   ) : null}
                   {canEdit && mode === "admin" && !adminEditMode ? (
