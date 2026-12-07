@@ -258,9 +258,23 @@ export function ApiManagerTeamWorkspace() {
                       return (
                         <Space size={10}>
                           <Avatar size={42}>{initials}</Avatar>
-                          <Space orientation="vertical" size={2}>
+                          <Space orientation="vertical" size={4}>
                             <Typography.Text strong style={{ fontSize: 16, lineHeight: 1.45, whiteSpace: "normal" }}>{name}</Typography.Text>
-                            <Typography.Text type="secondary" className="manager-team-member-code">{record.employee?.code ? `#${record.employee.code}` : "—"}</Typography.Text>
+                            <Space size={[4, 4]} wrap>
+                              {record.employee?.code && (
+                                <Tag style={{ marginInlineEnd: 0 }}>#{record.employee.code}</Tag>
+                              )}
+                              {record.employee?.employment_type?.name && (
+                                <Tag color="blue" style={{ marginInlineEnd: 0 }}>
+                                  {record.employee.employment_type.name}
+                                </Tag>
+                              )}
+                              {record.employee?.joining_date && (
+                                <Tag color="default" style={{ marginInlineEnd: 0 }}>
+                                  {t("Joined", "تاريخ الانضمام")}: {new Date(record.employee.joining_date).toLocaleDateString(locale)}
+                                </Tag>
+                              )}
+                            </Space>
                           </Space>
                         </Space>
                       );
@@ -283,20 +297,6 @@ export function ApiManagerTeamWorkspace() {
                     key: "location",
                     width: 140,
                     render: (_: any, record: any) => record.employee?.location?.name || "—",
-                  },
-                  {
-                    title: t("Employment type", "نوع التوظيف"),
-                    key: "employment_type",
-                    width: 150,
-                    render: (_: any, record: any) => record.employee?.employment_type?.name || "—",
-                  },
-                  {
-                    title: t("Joining date", "تاريخ التعيين"),
-                    key: "joining_date",
-                    width: 125,
-                    render: (_: any, record: any) => record.employee?.joining_date
-                      ? new Date(record.employee.joining_date).toLocaleDateString(locale)
-                      : "—",
                   },
                   {
                     title: t("Employee status", "حالة الموظف"),
