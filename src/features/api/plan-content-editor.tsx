@@ -78,6 +78,8 @@ function KpiFields({
   objectiveIndex,
   kpiField,
   measurementTypes,
+  directions,
+  maxPercentageTarget,
   ar,
   t,
   canRemove,
