@@ -191,7 +191,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   const { message } = App.useApp();
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
-  const [itemEditor, setItemEditor] = useState<{ type: "objective" | "kpi"; objectiveIndex: number; kpiIndex?: number } | null>(null);
+  const [itemEditor, setItemEditor] = useState<{ type: "objective" | "kpi" | "newKpi"; objectiveIndex: number; kpiIndex?: number } | null>(null);
   const [itemForm] = Form.useForm();
   const [addObjectiveRequest, setAddObjectiveRequest] = useState(0);
   const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string[]>>({});
@@ -295,6 +295,11 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     setItemEditor({ type, objectiveIndex, ...(kpiIndex === undefined ? {} : { kpiIndex }) });
   };
 
+  const openAddKpiEditor = (objectiveIndex: number) => {
+    itemForm.resetFields();
+    setItemEditor({ type: "newKpi", objectiveIndex });
+  };
+
   useEffect(() => {
     if (!itemEditor) return;
     const objective = (plan.objectives || [])[itemEditor.objectiveIndex];
@@ -305,6 +310,19 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           ? objective.text
           : { en: objective.text || "", ar: objective.text || "" },
         category_id: objective.category_id ?? undefined,
+      });
+      return;
+    }
+    if (itemEditor.type === "newKpi") {
+      const measurementType = (units.data as KpiUnitsMeta | undefined)?.measurement_types?.find((item) => item.value === "number_amount");
+      const usedWeight = (objective.kpis || []).reduce((sum: number, kpi: any) => sum + Number(kpi.weight_bp || 0) / 100, 0);
+      itemForm.setFieldsValue({
+        name: { en: "", ar: "" },
+        measurement_type: "number_amount",
+        unit: measurementType?.units?.[0]?.value || "count",
+        direction: "higher",
+        target: null,
+        weight_pct: Math.max(0, Math.floor(100 - usedWeight)),
       });
       return;
     }
@@ -331,6 +349,13 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
       if (itemEditor.type === "objective") {
         objective.text = values.text;
         objective.category_id = values.category_id ?? null;
+      } else if (itemEditor.type === "newKpi") {
+        objective.kpis.push({
+          ...values,
+          target: values.target ?? null,
+          baseline: null,
+          weight_pct: Number(values.weight_pct),
+        });
       } else if (itemEditor.kpiIndex !== undefined) {
         objective.kpis[itemEditor.kpiIndex] = {
           ...objective.kpis[itemEditor.kpiIndex],
@@ -691,6 +716,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                       onEditKpi={(objectiveIndex, kpiIndex) => openItemEditor("kpi", objectiveIndex, kpiIndex)}
                       onDeleteObjective={(objectiveIndex) => deletePlanItem("objective", objectiveIndex)}
                       onDeleteKpi={(objectiveIndex, kpiIndex) => deletePlanItem("kpi", objectiveIndex, kpiIndex)}
+                      onAddKpi={openAddKpiEditor}
                     />
                   )}
                 </div>
@@ -739,7 +765,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
 
         <Modal
           open={Boolean(itemEditor)}
-          title={itemEditor?.type === "objective" ? t("Edit objective", "تعديل الهدف") : t("Edit KPI", "تعديل مؤشر الأداء")}
+          title={itemEditor?.type === "objective" ? t("Edit objective", "تعديل الهدف") : itemEditor?.type === "newKpi" ? t("Add KPI", "إضافة مؤشر أداء") : t("Edit KPI", "تعديل مؤشر الأداء")}
           width={760}
           style={{ maxWidth: "calc(100vw - 32px)" }}
           okText={t("Save Changes", "حفظ التعديلات")}
@@ -750,7 +776,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           forceRender
           footer={(_, { OkBtn, CancelBtn }) => (
             <Space style={{ width: "100%", justifyContent: "space-between" }}>
-              <Popconfirm
+              {itemEditor?.type !== "newKpi" ? <Popconfirm
                 title={t("Delete this item?", "هل تريد حذف هذا العنصر؟")}
                 description={itemEditor?.type === "objective" ? t("This will also delete all KPIs under this objective.", "سيؤدي ذلك إلى حذف جميع المؤشرات المرتبطة بهذا الهدف.") : t("This KPI will be permanently removed from the plan.", "سيتم حذف مؤشر الأداء من الخطة نهائياً.")}
                 okText={t("Delete", "حذف")}
@@ -759,7 +785,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                 onConfirm={deleteItemEditor}
               >
                 <Button danger disabled={save.isPending}>{t("Delete", "حذف")}</Button>
-              </Popconfirm>
+              </Popconfirm> : <span />}
               <Space><CancelBtn /><OkBtn /></Space>
             </Space>
           )}
