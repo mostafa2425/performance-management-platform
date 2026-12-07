@@ -43,7 +43,7 @@ type Props = {
 const employeeNavItems = [
   { key: "dashboard", href: "/dashboard", icon: LayoutDashboard },
   { key: "objectives", href: "/employee/objectives", icon: Target },
-  { key: "performance", href: "/employee/performance", icon: Activity },
+  { key: "performance", href: "/employee/history", icon: Activity },
 ];
 
 const managerNavItems = [
