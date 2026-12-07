@@ -187,6 +187,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   const { message } = App.useApp();
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string[]>>({});
   const [itemEditor, setItemEditor] = useState<{ type: "objective" | "kpi"; objectiveIndex: number; kpiIndex?: number } | null>(null);
   const [itemForm] = Form.useForm();
   const [addObjectiveRequest, setAddObjectiveRequest] = useState(0);
@@ -237,13 +238,31 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     onSuccess: async (updated: any) => {
       message.success(t("Plan content saved", "تم حفظ محتوى الخطة"));
       setEditing(false);
+      setServerFieldErrors({});
       setAdminEditMode(false);
       setItemEditor(null);
       await refresh(updated?.id || planId);
     },
     onError: (error: Error) => {
       const apiError = error as ApiRequestError;
-      const fieldError = apiError.fields ? Object.values(apiError.fields)[0]?.[0] : undefined;
+      const fields = apiError.fields || {};
+      setServerFieldErrors(fields);
+      if (itemEditor) {
+        const itemErrors = Object.entries(fields).flatMap(([path, errors]) => {
+          const parts = path.split(".");
+          const objectiveIndex = Number(parts[1]);
+          if (!Number.isInteger(objectiveIndex) || objectiveIndex !== itemEditor.objectiveIndex) return [];
+          if (itemEditor.type === "objective" && parts[2] === "text" && (parts[3] === "en" || parts[3] === "ar")) {
+            return [{ name: ["text", parts[3]], errors }];
+          }
+          if (itemEditor.type === "kpi" && parts[2] === "kpis" && Number(parts[3]) === itemEditor.kpiIndex && parts[4] === "name" && (parts[5] === "en" || parts[5] === "ar")) {
+            return [{ name: ["name", parts[5]], errors }];
+          }
+          return [];
+        });
+        if (itemErrors.length) itemForm.setFields(itemErrors);
+      }
+      const fieldError = Object.values(fields)[0]?.[0];
       message.error(fieldError || apiError.message);
     },
   });
@@ -598,6 +617,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                         openComments={plan.open_comments}
                         planId={planId}
                         canUseObjectiveBank={mode === "manager" && canEdit}
+                        serverFieldErrors={serverFieldErrors}
                         onSave={(objectives) => save.mutate(objectives)}
                       />
                     )
