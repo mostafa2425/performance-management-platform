@@ -320,7 +320,7 @@ export default function ApiEmployeesWorkspace() {
                 }
               },
             }}
-            scroll={{ x: 1100, y: "calc(100vh - 430px)" }}
+            scroll={{ x: 1350, y: "calc(100vh - 430px)" }}
             rowClassName={(record) =>
               String(record.id) === String(selectedId) ? "employee-row employee-row-selected" : "employee-row"
             }
@@ -382,15 +382,20 @@ export default function ApiEmployeesWorkspace() {
               },
               {
                 title: t("Employment", "التوظيف"),
+                width: 180,
                 render: (_: unknown, row: ApiEmployee) => {
                   const name = refName(row.employment_type);
-                  return name === "—" ? "—" : <Tag color="cyan">{name}</Tag>;
+                  return name === "—" ? "—" : (
+                    <Tag color="cyan" style={{ maxWidth: "100%", whiteSpace: "nowrap", marginInlineEnd: 0 }}>
+                      {name}
+                    </Tag>
+                  );
                 },
               },
               {
                 title: t("Joined", "الالتحاق"),
                 dataIndex: "joining_date",
-                width: 140,
+                width: 150,
                 render: (v: string | null) =>
                   v ? (
                     <Tag color="blue" style={{ marginInlineEnd: 0, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
