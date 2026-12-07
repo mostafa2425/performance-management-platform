@@ -3,7 +3,7 @@
 import "../plan-detail-workspace.css";
 
 import { Alert, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Typography } from "antd";
-import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, MessageOutlined } from "@ant-design/icons";
 import { bilingual, commentsForTarget, commentsWithoutItemReference, type OpenComments, weightPct } from "./plan-shared";
 
 function CommentList({ comments, ar }: { comments: Array<{ body: string }>; ar: boolean }) {
@@ -76,8 +76,6 @@ export function PlanReadonlyTree({
   }
 
   const rows = objectives || [];
-  if (!rows.length) return <Empty description={t("No objectives yet.", "لا توجد أهداف بعد.")} />;
-
   const unlinkedComments = commentsWithoutItemReference(openComments || null);
   const kpiCount = rows.reduce((sum: number, objective: any) => sum + (objective.kpis || []).length, 0);
   const objectiveWeights = rows.map((objective: any) =>
@@ -180,27 +178,43 @@ export function PlanReadonlyTree({
         <Card
           className="plan-detail-section plan-level-comments"
           size="small"
+          styles={{ body: { padding: "10px 14px" } }}
           title={
             <Space size={8}>
+              <MessageOutlined />
               <Typography.Text strong>{t("Returned comments", "ملاحظات الإرجاع")}</Typography.Text>
-              <Tag>{unlinkedComments.length}</Tag>
+              <Tag color="warning">{unlinkedComments.length}</Tag>
             </Space>
           }
         >
-          <Space orientation="vertical" size={10} style={{ width: "100%" }}>
+          <Space orientation="vertical" size={8} style={{ width: "100%" }}>
             {unlinkedComments.map((comment, index) => (
-              <Alert
+              <div
                 key={comment.id ?? index}
-                type="warning"
-                showIcon
-                title={comment.target === "kpi" ? t("KPI comment", "ملاحظة على مؤشر أداء") : t("Objective comment", "ملاحظة على هدف")}
-                description={comment.body}
-              />
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 8,
+                  padding: "7px 10px",
+                  borderRadius: 6,
+                  background: "var(--ant-color-warning-bg)",
+                }}
+              >
+                <Tag color="warning" style={{ marginInlineEnd: 0, flexShrink: 0 }}>
+                  {comment.target === "kpi" ? t("KPI", "مؤشر") : t("Objective", "هدف")}
+                </Tag>
+                <Typography.Text style={{ whiteSpace: "pre-wrap", minWidth: 0 }}>
+                  {comment.body}
+                </Typography.Text>
+              </div>
             ))}
           </Space>
         </Card>
       ) : null}
 
+      {!rows.length ? (
+        <Empty description={t("No objectives yet.", "لا توجد أهداف بعد.")} />
+      ) : (
       <Row gutter={[12, 12]}>
         <Col xs={12} md={8}>
           <Card className="plan-summary-card" size="small"><Statistic title={t("Objectives", "الأهداف")} value={rows.length} /></Card>
@@ -261,6 +275,7 @@ export function PlanReadonlyTree({
         {t("Expand an objective to review its KPI cards and details.", "افتح الهدف لمراجعة بطاقات مؤشرات الأداء وتفاصيلها.")}
       </Typography.Text>
       <Collapse items={objectiveItems} defaultActiveKey={[]} />
+      )}
     </Space>
   );
 }
