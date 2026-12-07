@@ -39,6 +39,27 @@ function StatusTag({ value, ar, map }: { value?: string | { key?: string; label?
   return <Tag color={meta.color}>{ar ? meta.ar : meta.en}</Tag>;
 }
 
+function employeeStatusTag(status?: string | null, ar?: boolean) {
+  const active = status === "active";
+  const label = active
+    ? ar ? "نشط" : "Active"
+    : status === "terminated"
+      ? ar ? "منتهي الخدمة" : "Terminated"
+      : status || "—";
+  if (active) {
+    return (
+      <Tag style={{ marginInlineEnd: 0, color: "#166534", background: "#dcfce7", borderColor: "#86efac" }}>
+        {label}
+      </Tag>
+    );
+  }
+  return (
+    <Tag color={status === "terminated" ? "default" : "processing"} style={{ marginInlineEnd: 0 }}>
+      {label}
+    </Tag>
+  );
+}
+
 function useManagerCycle() {
   const { cycleId, setCycleId, options, cycles } = usePerformanceCycle();
   return { cycleId, setCycleId, options, cycles };
@@ -230,15 +251,16 @@ export function ApiManagerTeamWorkspace() {
                   {
                     title: t("Employee", "الموظف"),
                     key: "employee",
+                    width: 340,
                     render: (_: any, record: any) => {
                       const name = record.employee?.name || record.employee?.full_name || "—";
                       const initials = String(name).split(/\s+/).slice(0, 2).map((part: string) => part[0] || "").join("").toLocaleUpperCase();
                       return (
                         <Space size={10}>
-                          <Avatar size={36}>{initials}</Avatar>
-                          <Space orientation="vertical" size={0}>
-                            <Typography.Text strong>{name}</Typography.Text>
-                            <Typography.Text type="secondary" className="manager-team-member-code">{record.employee?.code ? `#${record.employee.code}` : "—"}{record.employee?.email ? ` · ${record.employee.email}` : ""}</Typography.Text>
+                          <Avatar size={42}>{initials}</Avatar>
+                          <Space orientation="vertical" size={2}>
+                            <Typography.Text strong style={{ fontSize: 16, lineHeight: 1.45, whiteSpace: "normal" }}>{name}</Typography.Text>
+                            <Typography.Text type="secondary" className="manager-team-member-code">{record.employee?.code ? `#${record.employee.code}` : "—"}</Typography.Text>
                           </Space>
                         </Space>
                       );
@@ -280,23 +302,13 @@ export function ApiManagerTeamWorkspace() {
                     title: t("Employee status", "حالة الموظف"),
                     key: "employee_status",
                     width: 125,
-                    render: (_: any, record: any) => (
-                      <Tag color={record.employee?.is_active ? "success" : "default"}>
-                        {record.employee?.is_active ? t("Active", "نشط") : t("Inactive", "غير نشط")}
-                      </Tag>
-                    ),
+                    render: (_: any, record: any) => employeeStatusTag(record.employee?.status, ar),
                   },
                   {
                     title: t("Performance status", "حالة الأداء"),
                     dataIndex: "status",
                     width: 190,
                     render: (value: { key?: string; label?: string }) => planStatusTag(value, ar),
-                  },
-                  {
-                    title: t("Admin attention", "يتطلب متابعة الإدارة"),
-                    dataIndex: "requires_admin_attention",
-                    width: 160,
-                    render: (value: boolean) => value ? <Tag color="warning">{t("Required", "مطلوب")}</Tag> : <Typography.Text type="secondary">—</Typography.Text>,
                   },
                 ]}
               />
