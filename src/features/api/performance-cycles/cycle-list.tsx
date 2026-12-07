@@ -15,6 +15,7 @@ import {
   Row,
   Select,
   Skeleton,
+  Tag,
 } from "antd";
 import {
   DeleteOutlined,
@@ -30,7 +31,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { cyclesApi } from "@/lib/api/endpoints";
 import { queryKeys } from "@/lib/api/query-hooks";
 import { CycleStatusTag, CycleYearTag } from "./cycle-status-tag";
-import { bilingual } from "./shared";
+import { bilingual, stageLabel } from "./shared";
 
 export function CycleList() {
   const t = useTranslations("PerformanceCycles");
@@ -240,12 +241,12 @@ export function CycleList() {
               render: (y: number) => <CycleYearTag year={y} />,
             },
             {
-              title: t("fields.start"),
+              title: ar ? "تاريخ البداية" : "Start date",
               dataIndex: "start_date",
               render: (v: string) => v || "—",
             },
             {
-              title: t("fields.end"),
+              title: ar ? "تاريخ النهاية" : "End date",
               dataIndex: "end_date",
               render: (v: string) => v || "—",
             },
@@ -254,6 +255,26 @@ export function CycleList() {
               dataIndex: "status",
               width: 110,
               render: (v: string) => <CycleStatusTag status={v} />,
+            },
+            {
+              title: ar ? "المرحلة الحالية" : "Current stage",
+              dataIndex: "current_stage",
+              width: 190,
+              render: (value: string) => {
+                if (!value) return "—";
+                const stageColors: Record<string, string> = {
+                  goal_setting: "blue",
+                  employee_review: "purple",
+                  active_performance: "cyan",
+                  manager_evaluation: "gold",
+                  admin_final_review: "green",
+                };
+                return (
+                  <Tag color={stageColors[value] || "default"} style={{ margin: 0, fontWeight: 500 }}>
+                    {stageLabel(t, value)}
+                  </Tag>
+                );
+              },
             },
             {
               title: t("fields.action"),
