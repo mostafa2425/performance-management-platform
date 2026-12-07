@@ -433,7 +433,7 @@ export function ApiCompetencyTemplateWorkspace(){
     </Row>
    </Form>
   </Modal>
-  <Modal open={Boolean(selected)} title={t("Assign job titles","ربط المسميات الوظيفية")} okText={t("Save assignments","حفظ الربط")} cancelText={t("Cancel","إلغاء")} onCancel={()=>{assignForm.resetFields();setSelected(null);}} onOk={()=>assignForm.validateFields().then(v=>attach.mutate({key:selected.lineage_key,ids:v.job_title_ids||[]}))} confirmLoading={attach.isPending}>
+  <Modal open={Boolean(selected)} title={t("Assign job titles","ربط المسميات الوظيفية")} okText={t("Save assignments","حفظ الربط")} cancelText={t("Cancel","إلغاء")} onCancel={()=>{assignForm.resetFields();setSelected(null);}} onOk={()=>assignForm.validateFields().then(v=>attach.mutate({key:selected.lineage_key,ids:v.job_title_ids||[]}))} confirmLoading={attach.isPending} forceRender>
    <Typography.Paragraph type="secondary">{t("Choose the job titles that should use this competency template.","اختر المسميات الوظيفية التي ستستخدم قالب الكفاءات هذا.")}</Typography.Paragraph>
    <Form form={assignForm} layout="vertical">
     <Form.Item label={t("Available job titles","المسميات الوظيفية المتاحة")}>
