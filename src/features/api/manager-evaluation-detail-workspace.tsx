@@ -32,6 +32,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { AppShell } from "@/components/layout/app-shell";
 import { plansApi } from "@/lib/api/endpoints";
+import { bilingual } from "./plans/plan-shared";
 import "./manager-evaluation-workspace.css";
 
 export default function ApiManagerEvaluationWorkspace() {
@@ -215,7 +216,8 @@ export default function ApiManagerEvaluationWorkspace() {
                         <Card size="small" className="evaluation-kpi-card" key={kpi.plan_kpi_id}>
                           <div className="evaluation-kpi-heading">
                             <div>
-                              <Typography.Text strong>{kpi.name}</Typography.Text>
+                              {kpi.objective_text ? <Typography.Text type="secondary" style={{ display: "block", marginBottom: 4 }}>{bilingual(kpi.objective_text, ar)}</Typography.Text> : null}
+                              <Typography.Text strong>{bilingual(kpi.name, ar)}</Typography.Text>
                               <Typography.Text type="secondary">
                                 {t("KPI", "مؤشر الأداء")} {index + 1}
                               </Typography.Text>
