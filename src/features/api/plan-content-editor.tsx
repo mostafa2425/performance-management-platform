@@ -462,7 +462,7 @@ export function PlanContentEditor({
         destroyOnHidden
       >
         <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-          <Input.Search allowClear value={objectiveBankSearch} onChange={(event) => setObjectiveBankSearch(event.target.value)} placeholder={t("Search objectives in English or Arabic", "ابحث عن الأهداف بالعربية أو الإنجليزية")} />
+          <Input.Search allowClear value={objectiveBankSearch} maxLength={200} onChange={(event) => setObjectiveBankSearch(event.target.value)} placeholder={t("Search objectives in English or Arabic", "ابحث عن الأهداف بالعربية أو الإنجليزية")} />
           <Select allowClear showSearch optionFilterProp="label" value={objectiveBankCategoryId} onChange={setObjectiveBankCategoryId} placeholder={t("All categories", "كل التصنيفات")} style={{ width: "100%" }} options={categories.map((category) => ({ value: category.id, label: bilingual(category.name, ar) }))} />
           {objectiveBankQuery.isLoading ? <Skeleton active /> : null}
           {objectiveBankQuery.isError ? <Alert type="error" showIcon title={t("Objective bank is unavailable", "مكتبة الأهداف غير متاحة")} description={(objectiveBankQuery.error as Error).message} /> : null}
