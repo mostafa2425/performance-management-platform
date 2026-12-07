@@ -32,6 +32,7 @@ type Props = {
   onSave: (objectives: ObjectiveDraft[]) => void;
   addObjectiveRequest?: number;
   modalOnly?: boolean;
+  saveAsDraft?: boolean;
 };
 
 function InlineComments({
@@ -191,6 +192,7 @@ export function PlanContentEditor({
   onSave,
   addObjectiveRequest = 0,
   modalOnly = false,
+  saveAsDraft = true,
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
@@ -440,14 +442,16 @@ export function PlanContentEditor({
             <Button onClick={() => setObjectiveModalOpen(false)}>
               {t("Cancel", "إلغاء")}
             </Button>
-            <Button
-              onClick={() => {
-                addAndSaveRef.current = false;
-                objectiveForm.submit();
-              }}
-            >
-              {t("Add objective", "إضافة الهدف")}
-            </Button>
+            {!modalOnly ? (
+              <Button
+                onClick={() => {
+                  addAndSaveRef.current = false;
+                  objectiveForm.submit();
+                }}
+              >
+                {t("Add objective", "إضافة الهدف")}
+              </Button>
+            ) : null}
             <Button
               type="primary"
               loading={loading}
@@ -456,7 +460,9 @@ export function PlanContentEditor({
                 objectiveForm.submit();
               }}
             >
-              {t("Add & Save Draft", "إضافة وحفظ كمسودة")}
+              {saveAsDraft
+                ? t("Add & Save Draft", "إضافة وحفظ كمسودة")
+                : t("Add & Save", "إضافة وحفظ")}
             </Button>
           </Space>
         }
