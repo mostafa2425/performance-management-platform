@@ -190,7 +190,6 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   const [itemEditor, setItemEditor] = useState<{ type: "objective" | "kpi"; objectiveIndex: number; kpiIndex?: number } | null>(null);
   const [itemForm] = Form.useForm();
   const [addObjectiveRequest, setAddObjectiveRequest] = useState(0);
-  const [adminEditMode, setAdminEditMode] = useState(false);
   const [pendingAction, setPendingAction] = useState("");
   const [actionDialog, setActionDialog] = useState(false);
   const t = (en: string, arabic: string) => ar ? arabic : en;
@@ -221,7 +220,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   );
   const canEdit = Boolean(plan?.allowed_actions?.includes("edit_content"));
   const isDraft = String(plan?.status?.key ?? plan?.status ?? "").toLowerCase() === "draft";
-  const canEditContent = canEdit && (mode !== "admin" || adminEditMode);
+  const canEditContent = canEdit;
 
   const refresh = async (id?: number) => {
     await qc.invalidateQueries({ queryKey: queryKeys.plans });
@@ -237,7 +236,6 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     onSuccess: async (updated: any) => {
       message.success(t("Plan content saved", "تم حفظ محتوى الخطة"));
       setEditing(false);
-      setAdminEditMode(false);
       setItemEditor(null);
       await refresh(updated?.id || planId);
     },
@@ -581,16 +579,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                       ) : null}
                     </>
                   ) : null}
-                  {canEdit && mode === "admin" && !adminEditMode ? (
-                    <Button type="primary" icon={<EditOutlined />} onClick={() => setAdminEditMode(true)}>
-                      {t("Edit submitted plan", "تعديل الخطة المرسلة")}
-                    </Button>
-                  ) : null}
-                  {canEdit && mode !== "manager" && adminEditMode ? (
-                    <Button onClick={() => setAdminEditMode(false)}>{t("Cancel editing", "إلغاء التعديل")}</Button>
-                  ) : canEdit && mode !== "manager" && !adminEditMode ? (
-                    <Button type="primary" icon={<EditOutlined />} onClick={() => setEditing(true)}>{t("Edit objectives", "تعديل الأهداف")}</Button>
-                  ) : null}
+
                 </Space>
               ),
               children: (
