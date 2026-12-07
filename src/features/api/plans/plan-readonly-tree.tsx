@@ -215,6 +215,7 @@ export function PlanReadonlyTree({
       {!rows.length ? (
         <Empty description={t("No objectives yet.", "لا توجد أهداف بعد.")} />
       ) : (
+      <>
       <Row gutter={[12, 12]}>
         <Col xs={12} md={8}>
           <Card className="plan-summary-card" size="small"><Statistic title={t("Objectives", "الأهداف")} value={rows.length} /></Card>
@@ -275,6 +276,7 @@ export function PlanReadonlyTree({
         {t("Expand an objective to review its KPI cards and details.", "افتح الهدف لمراجعة بطاقات مؤشرات الأداء وتفاصيلها.")}
       </Typography.Text>
       <Collapse items={objectiveItems} defaultActiveKey={[]} />
+      </>
       )}
     </Space>
   );
