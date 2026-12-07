@@ -100,9 +100,6 @@ function KpiFields({
   const form = Form.useFormInstance();
   const measurementType = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "measurement_type"], form);
   const kpiId = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "id"], form);
-  const unitOptions =
-    measurementTypes.find((item) => item.value === measurementType)?.units || measurementTypes[0]?.units || [];
-
   const kpiName = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "name"], form);
   const kpiWeight = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "weight_pct"], form);
 
@@ -157,17 +154,7 @@ function KpiFields({
             />
           </Form.Item>
         </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name={[kpiField.name, "unit"]} label={t("Unit", "الوحدة")} rules={[{ required: true }]}>
-            <Select
-              placeholder={t("Select unit", "اختر الوحدة")}
-              options={unitOptions.map((item) => ({
-                value: item.value,
-                label: bilingual(item.label, ar),
-              }))}
-            />
-          </Form.Item>
-        </Col>
+        <Form.Item name={[kpiField.name, "unit"]} hidden><Input /></Form.Item>
         <Col xs={24} md={12}>
           <Form.Item name={[kpiField.name, "direction"]} label={t("Direction", "الاتجاه")} rules={[{ required: true }]}>
             <Select
@@ -710,19 +697,7 @@ export function PlanContentEditor({
                           />
                         </Form.Item>
                       </Col>
-                      <Col xs={24} md={12}>
-                        <Form.Item noStyle shouldUpdate={(previous, current) => previous.kpis?.[field.name]?.measurement_type !== current.kpis?.[field.name]?.measurement_type}>
-                          {() => {
-                            const selectedType = objectiveForm.getFieldValue(["kpis", field.name, "measurement_type"]);
-                            const unitOptions = measurementTypes.find((item) => item.value === selectedType)?.units || [];
-                            return (
-                              <Form.Item name={[field.name, "unit"]} label={t("Unit", "الوحدة")} rules={[{ required: true }]}>
-                                <Select placeholder={t("Select unit", "اختر الوحدة")} options={unitOptions.map((item) => ({ value: item.value, label: bilingual(item.label, ar) }))} />
-                              </Form.Item>
-                            );
-                          }}
-                        </Form.Item>
-                      </Col>
+                      <Form.Item name={[field.name, "unit"]} hidden><Input /></Form.Item>
                       <Col xs={24} md={12}>
                         <Form.Item name={[field.name, "direction"]} label={t("Direction", "الاتجاه")} rules={[{ required: true }]}>
                           <Select placeholder={t("Select direction", "اختر الاتجاه")} options={directions.map((direction) => ({ value: direction, label: direction === "higher" ? t("Higher is better", "الأعلى أفضل") : t("Lower is better", "الأقل أفضل") }))} />
