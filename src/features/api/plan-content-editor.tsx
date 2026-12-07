@@ -227,12 +227,13 @@ export function PlanContentEditor({
   const [objectiveBankSearch, setObjectiveBankSearch] = useState("");
   const [objectiveBankCategoryId, setObjectiveBankCategoryId] = useState<number | undefined>();
   const objectiveBankQuery = useInfiniteQuery({
-    queryKey: ["plans", planId, "objective-bank", objectiveBankSearch],
+    queryKey: ["plans", planId, "objective-bank", objectiveBankSearch, objectiveBankCategoryId],
     initialPageParam: 1,
     queryFn: ({ pageParam }) => plansApi.objectiveBank(planId!, {
       page: pageParam,
       per_page: 100,
       "filter[search]": objectiveBankSearch || undefined,
+      "filter[category_id]": objectiveBankCategoryId,
     }),
     getNextPageParam: (lastPage: any, allPages) => {
       const currentPage = Number(lastPage?.meta?.current_page ?? lastPage?.current_page ?? allPages.length);
@@ -243,7 +244,7 @@ export function PlanContentEditor({
       const lastEntries = Array.isArray(lastPage) ? lastPage : Array.isArray(lastPage?.data) ? lastPage.data : [];
       return lastEntries.length === 100 ? currentPage + 1 : undefined;
     },
-    enabled: objectiveModalOpen && Boolean(planId) && canUseObjectiveBank,
+    enabled: (objectiveModalOpen || objectiveBankOpen) && Boolean(planId) && canUseObjectiveBank,
   });
   const objectiveBankEntries = objectiveBankQuery.data?.pages.flatMap((page: any) =>
     Array.isArray(page) ? page : Array.isArray(page?.data) ? page.data : [],
@@ -541,8 +542,7 @@ export function PlanContentEditor({
           {objectiveBankQuery.isLoading ? <Skeleton active /> : null}
           {objectiveBankQuery.isError ? <Alert type="error" showIcon title={t("Objective bank is unavailable", "مكتبة الأهداف غير متاحة")} description={(objectiveBankQuery.error as Error).message} /> : null}
           {(() => {
-            const response = objectiveBankQuery.data as any;
-            const entries = Array.isArray(response) ? response : Array.isArray(response?.data) ? response.data : [];
+            const entries = objectiveBankEntries || [];
             if (!objectiveBankQuery.isLoading && !objectiveBankQuery.isError && !entries.length) return <Empty description={t("No saved objectives yet. Entries appear after employees approve their plans.", "لا توجد أهداف محفوظة بعد. تظهر الأهداف هنا بعد اعتماد الموظفين لخططهم.")} />;
             return entries.map((entry: ObjectiveBankEntry) => (
               <Card key={entry.id} size="small" title={bilingual(entry.text, ar)} extra={<Tag>{bilingual(entry.category?.name, ar)}</Tag>}>
