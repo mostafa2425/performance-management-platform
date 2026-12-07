@@ -110,7 +110,7 @@ export function CycleScopeSummaryCards({
   return (
     <Row gutter={[12, 12]}>
       {items.map((item) => (
-        <Col xs={24} sm={12} md={8} xl={4} key={item.key}>
+        <Col xs={24} sm={12} md={12} lg={8} xl={8} key={item.key}>
           <MetricCard item={item} />
         </Col>
       ))}
