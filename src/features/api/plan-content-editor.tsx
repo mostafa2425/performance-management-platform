@@ -11,6 +11,7 @@ import { commentsForTarget, type OpenComments } from "./plans/plan-shared";
 type ObjectiveDraft = {
   id?: number;
   category_id?: number;
+  category_inactive?: boolean;
   text: { en: string; ar: string };
   kpis: Array<{
     id?: number;
@@ -312,7 +313,7 @@ export function PlanContentEditor({
       name: path.split(".").map((part) => /^\d+$/.test(part) ? Number(part) : part),
       errors: errors || [],
     }));
-    if (fields.length) form.setFields(fields);
+    if (fields.length) form.setFields(fields as any);
   }, [form, serverFieldErrors]);
 
   return (
