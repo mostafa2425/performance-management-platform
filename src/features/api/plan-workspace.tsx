@@ -142,7 +142,7 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
       message.success(ar ? "تم إنشاء مسودة الخطة" : "Plan draft created");
       setSelectedPlan(plan);
       await invalidatePlanQueries(plan.id);
-      router.push(`/${locale}/${mode === "admin" ? "admin/plan-reviews" : mode === "manager" ? "manager/objectives" : "employee/objectives"}/${plan.id}`);
+      router.push(`/${locale}/${mode === "admin" ? "admin/plan-reviews" : "employee/objectives"}/${plan.id}`);
     },
     onError: (error: Error) => {
       const apiError = error as ApiRequestError;
@@ -473,7 +473,7 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
                     ),
                   },
                 ] : []),
-                ...(mode !== "manager" && mode !== "employee" ? [
+                ...(mode === "admin" ? [
                   {
                     title: t("Current manager", "المدير الحالي"),
                     width: 240,
@@ -488,7 +488,7 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
                     },
                   },
                 ] : []),
-                ...(mode === "manager" || mode === "employee" ? [
+                ...(mode === "employee" ? [
                   {
                     title: t("Performance cycle", "دورة الأداء"),
                     width: 220,
