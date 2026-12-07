@@ -200,6 +200,13 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     queryFn: () => plansApi.get(planId),
     enabled: Number.isFinite(planId) && planId > 0,
   });
+
+  // Admin content editing is allowed only before the first admin approval.
+  const adminApprovalHistory = useQuery({
+    queryKey: ["plans", planId, "history"],
+    queryFn: () => plansApi.history(planId),
+    enabled: mode === "admin" && Number.isFinite(planId) && planId > 0,
+  });
   const planData = planQuery.data;
   const plan = (planData ?? {}) as any;
   const cycles = useQuery({ queryKey: queryKeys.cycles, queryFn: cyclesApi.mine });
@@ -219,13 +226,24 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
     [cycles.data, planCycleId],
   );
   const canEdit = Boolean(plan?.allowed_actions?.includes("edit_content"));
-  const isDraft = String(plan?.status?.key ?? plan?.status ?? "").toLowerCase() === "draft";
-  const canEditContent = canEdit;
+  const planStatusKey = String(plan?.status?.key ?? plan?.status ?? "").toLowerCase();
+  const isDraft = planStatusKey === "draft";
+  const hasAdminApproval = ((adminApprovalHistory.data || []) as any[]).some(
+    (event) => event.action === "plan_approved_by_admin",
+  );
+  const isAlreadyApproved = hasAdminApproval ||
+    ["approved", "pending_employee", "complete"].includes(planStatusKey);
+  const canEditContent = mode === "admin"
+    ? adminApprovalHistory.isSuccess && !isAlreadyApproved
+    : canEdit;
 
   const refresh = async (id?: number) => {
     await qc.invalidateQueries({ queryKey: queryKeys.plans });
     await qc.invalidateQueries({ queryKey: [ "cycles" ] });
-    if (id) await qc.invalidateQueries({ queryKey: [...queryKeys.plans, "detail", id] });
+    if (id) {
+      await qc.invalidateQueries({ queryKey: [...queryKeys.plans, "detail", id] });
+      await qc.invalidateQueries({ queryKey: ["plans", id, "history"] });
+    }
   };
 
   const save = useMutation({
@@ -538,7 +556,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           </div>
         ) : null}
 
-        {mode === "manager" && canEdit && !editing ? (
+        {((mode === "manager" && canEdit) || (mode === "admin" && canEditContent)) && !editing ? (
           categories.isLoading || units.isLoading ? <Skeleton active /> : categories.isError || units.isError ? (
             <Alert type="error" showIcon title={t("Could not load objective categories or KPI units.", "تعذر تحميل تصنيفات الأهداف أو وحدات المؤشرات.")} />
           ) : (
@@ -557,6 +575,18 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           )
         ) : null}
 
+        {mode === "admin" && adminApprovalHistory.isError ? (
+          <Alert
+            type="warning"
+            showIcon
+            title={t("Editing is unavailable", "التعديل غير متاح")}
+            description={t(
+              "The approval history could not be verified, so editing is disabled to protect an already approved plan.",
+              "تعذر التحقق من سجل الاعتماد، لذلك تم إيقاف التعديل لحماية أي خطة سبق اعتمادها.",
+            )}
+          />
+        ) : null}
+
         <Collapse
           className="plan-detail-objectives-collapse"
           style={{ width: "100%" }}
@@ -567,12 +597,12 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
               label: <Typography.Text strong>{t("Objectives & KPIs", "الأهداف ومؤشرات الأداء")}</Typography.Text>,
               extra: (
                 <Space wrap onClick={(event) => event.stopPropagation()}>
-                  {mode === "manager" && canEdit ? (
+                  {(mode === "manager" && canEdit) || (mode === "admin" && canEditContent) ? (
                     <>
                       <Button type="primary" ghost icon={<PlusOutlined />} onClick={() => setAddObjectiveRequest((value) => value + 1)}>
                         {t("Add objective", "إضافة هدف")}
                       </Button>
-                      {isDraft ? (
+                      {mode === "manager" && isDraft ? (
                         <Button type="primary" loading={save.isPending} onClick={() => save.mutate(toDraftObjectives(plan.objectives || []))}>
                           {t("Save draft", "حفظ المسودة")}
                         </Button>
