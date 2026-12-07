@@ -711,10 +711,10 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
             {itemEditor?.type === "objective" ? (
               <>
                 <Form.Item name={["text", "en"]} label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
-                  <Input.TextArea rows={2} dir="ltr" maxLength={2000} showCount />
+                  <Input dir="ltr" maxLength={2000} showCount />
                 </Form.Item>
                 <Form.Item name={["text", "ar"]} label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
-                  <Input.TextArea rows={2} dir="rtl" maxLength={2000} showCount />
+                  <Input dir="rtl" maxLength={2000} showCount />
                 </Form.Item>
                 {categories.isSuccess ? (
                   <Form.Item name="category_id" label={t("Category", "التصنيف")}>
