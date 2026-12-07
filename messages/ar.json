@@ -103,7 +103,8 @@
         "dashboard": "نظرة عامة",
         "cycles": "دورات الأداء",
         "competencies": "قوالب الكفاءات",
-        "categories": "تصنيفات الأهداف",
+        "categories": "تصنيفات الأهداف",,
+        "objective-bank": "مكتبة الأهداف"
         "configuration": "إعدادات الأداء",
         "employees": "الموظفون",
         "approvals": "اعتمادات المجموعة",
