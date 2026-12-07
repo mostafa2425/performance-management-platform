@@ -153,7 +153,6 @@ export function PlanReadonlyTree({
                 const smartScore = scoreLabel(kpi.smart_score);
                 const kpiComments = commentsForTarget(openComments || null, "kpi", kpi.id);
                 const measurementType = units?.measurement_types?.find((item) => item.value === kpi.measurement_type);
-                const unit = measurementType?.units?.find((item) => item.value === kpi.unit);
                 return (
                   <Col xs={24} md={12} key={kpi.id ?? kpiIndex}>
                     <Card
@@ -176,10 +175,6 @@ export function PlanReadonlyTree({
                         <Col xs={12}>
                           <Typography.Text type="secondary">{t("Measurement", "نوع القياس")}</Typography.Text>
                           <div>{bilingual(measurementType?.label, ar) || String(kpi.measurement_type || "—").replaceAll("_", " ")}</div>
-                        </Col>
-                        <Col xs={12}>
-                          <Typography.Text type="secondary">{t("Unit", "الوحدة")}</Typography.Text>
-                          <div>{bilingual(unit?.label, ar) || kpi.unit || "—"}</div>
                         </Col>
                         <Col xs={12}>
                           <Typography.Text type="secondary">{t("Target", "المستهدف")}</Typography.Text>
