@@ -6,7 +6,8 @@ import { useMemo, useState } from "react";
 import { Alert, App, Avatar, Button, Card, Col, Empty, Input, Popconfirm, Row, Select, Space, Skeleton, Tag, Typography } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { cyclesApi } from "@/lib/api/endpoints";
+import { cyclesApi, employeesApi } from "@/lib/api/endpoints";
+import { useAuthSession } from "@/lib/auth/session";
 import { useLocale } from "next-intl";
 import { AppShell } from "@/components/layout/app-shell";
 import { planStatusTag } from "./plans/plan-shared";
@@ -48,15 +49,37 @@ export function ApiManagerTeamWorkspace() {
   const locale = useLocale();
   const router = useRouter();
   const { cycleId, cycles } = useManagerCycle();
+  const { user } = useAuthSession();
+  const managerEmployeeId = user?.employee?.id;
   const t = (e: string, a: string) => (ar ? a : e);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>();
+  const employeesQuery = useQuery({
+    queryKey: ["employees", "manager-team", managerEmployeeId],
+    queryFn: () => employeesApi.list({ "filter[line_manager_id]": managerEmployeeId, per_page: 100 }),
+    enabled: managerEmployeeId != null,
+  });
   const q = useQuery({
     queryKey: ["cycles", cycleId, "plan-status"],
     queryFn: () => cyclesApi.planStatus(cycleId!, { per_page: 100 }),
     enabled: Boolean(cycleId),
   });
-  const rows = ((q.data as any)?.data || []) as any[];
+  const planStatusRows = ((q.data as any)?.data || []) as any[];
+  const employeeRows = ((employeesQuery.data as any)?.data || []) as any[];
+  const rows = useMemo(() => employeeRows.map((employee) => {
+    const planStatus = planStatusRows.find(
+      (row) => String(row.employee?.id) === String(employee.id),
+    );
+    return {
+      ...(planStatus || {}),
+      employee: {
+        ...employee,
+        name: employee.full_name || employee.name,
+      },
+      status: planStatus?.status || null,
+      requires_admin_attention: planStatus?.requires_admin_attention || false,
+    };
+  }), [employeeRows, planStatusRows]);
   const filteredRows = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
     return rows.filter((row) => {
@@ -91,7 +114,9 @@ export function ApiManagerTeamWorkspace() {
       )}
     >
       <div className="manager-team-workspace">
-        {q.isError ? (
+        {employeesQuery.isError ? (
+          <Alert type="error" showIcon title={(employeesQuery.error as Error).message} />
+        ) : q.isError ? (
           <Alert type="error" showIcon title={(q.error as Error).message} />
         ) : !cycleId ? (
           <Card variant="outlined">
@@ -122,7 +147,7 @@ export function ApiManagerTeamWorkspace() {
                 <div>
                   <Typography.Title level={5}>{t("Team members", "أعضاء الفريق")}</Typography.Title>
                   <Typography.Text type="secondary">
-                    {t(`${filteredRows.length} of ${rows.length} employees`, `${filteredRows.length} من ${rows.length} موظف`)}
+                    {t(`${filteredRows.length} of ${rows.length} direct reports`, `${filteredRows.length} من ${rows.length} موظف مباشر`)}
                   </Typography.Text>
                 </div>
                 <Button
@@ -158,9 +183,9 @@ export function ApiManagerTeamWorkspace() {
               <DataTable
                 className="manager-team-directory-table"
                 ariaLabel={t("Team members", "أعضاء الفريق")}
-                rowKey="cycle_member_id"
+                rowKey={(record: any) => record.employee?.id}
                 dataSource={filteredRows}
-                loading={q.isFetching}
+                loading={employeesQuery.isFetching || q.isFetching}
                 pagination={{
                   pageSize: 10,
                   showSizeChanger: true,
