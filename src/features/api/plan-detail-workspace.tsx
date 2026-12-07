@@ -447,17 +447,34 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   );
 
   if (!Number.isFinite(planId) || planId <= 0) {
-    return <AppShell role={mode} title={pageTitle}><Alert type="error" title={t("Invalid plan ID", "رقم الخطة غير صحيح")} /></AppShell>;
+    return (
+      <>
+        <Form form={itemForm} component={false} />
+        <AppShell role={mode} title={pageTitle}>
+          <Alert type="error" title={t("Invalid plan ID", "رقم الخطة غير صحيح")} />
+        </AppShell>
+      </>
+    );
   }
   if (planQuery.isLoading) {
     return (
-      <AppShell role={mode} title={pageTitle}>
-        <PlanDetailLoadingSkeleton mode={mode} />
-      </AppShell>
+      <>
+        <Form form={itemForm} component={false} />
+        <AppShell role={mode} title={pageTitle}>
+          <PlanDetailLoadingSkeleton mode={mode} />
+        </AppShell>
+      </>
     );
   }
   if (planQuery.isError || !planData) {
-    return <AppShell role={mode} title={pageTitle}><Alert type="error" showIcon title={(planQuery.error as Error)?.message || t("Plan not found", "لم يتم العثور على الخطة")} action={<Button onClick={() => router.push(listPath)}>{t("Back to plans", "العودة للخطط")}</Button>} /></AppShell>;
+    return (
+      <>
+        <Form form={itemForm} component={false} />
+        <AppShell role={mode} title={pageTitle}>
+          <Alert type="error" showIcon title={(planQuery.error as Error)?.message || t("Plan not found", "لم يتم العثور على الخطة")} action={<Button onClick={() => router.push(listPath)}>{t("Back to plans", "العودة للخطط")}</Button>} />
+        </AppShell>
+      </>
+    );
   }
 
   return (
