@@ -54,10 +54,17 @@ export function ApiManagerTeamWorkspace() {
   const t = (e: string, a: string) => (ar ? a : e);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>();
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const employeesQuery = useQuery({
-    queryKey: ["employees", "manager-team", managerEmployeeId],
-    queryFn: () => employeesApi.list({ "filter[line_manager_id]": managerEmployeeId, per_page: 100 }),
+    queryKey: ["employees", "manager-team", managerEmployeeId, currentPage, pageSize],
+    queryFn: () => employeesApi.list({
+      "filter[line_manager_id]": managerEmployeeId,
+      page: currentPage,
+      per_page: pageSize,
+    }),
     enabled: managerEmployeeId != null,
+    placeholderData: (previousData) => previousData,
   });
   const q = useQuery({
     queryKey: ["cycles", cycleId, "plan-status"],
@@ -65,7 +72,10 @@ export function ApiManagerTeamWorkspace() {
     enabled: Boolean(cycleId),
   });
   const planStatusRows = ((q.data as any)?.data || []) as any[];
-  const employeeRows = ((employeesQuery.data as any)?.data || []) as any[];
+  const employeePayload = employeesQuery.data as any;
+  const employeeRows = (Array.isArray(employeePayload) ? employeePayload : employeePayload?.data || []) as any[];
+  const employeePagination = employeePayload?.meta?.pagination || employeePayload?.meta || employeePayload?.pagination || {};
+  const totalEmployees = Number(employeePagination.total ?? employeePayload?.total ?? employeeRows.length);
   const rows = useMemo(() => employeeRows.map((employee) => {
     const planStatus = planStatusRows.find(
       (row) => String(row.employee?.id) === String(employee.id),
@@ -147,13 +157,13 @@ export function ApiManagerTeamWorkspace() {
                 <div>
                   <Typography.Title level={5}>{t("Team members", "أعضاء الفريق")}</Typography.Title>
                   <Typography.Text type="secondary">
-                    {t(`${filteredRows.length} of ${rows.length} direct reports`, `${filteredRows.length} من ${rows.length} موظف مباشر`)}
+                    {t(`${totalEmployees} direct reports`, `${totalEmployees} موظف مباشر`)}
                   </Typography.Text>
                 </div>
                 <Button
                   type="link"
                   disabled={!search && !status}
-                  onClick={() => { setSearch(""); setStatus(undefined); }}
+                  onClick={() => { setSearch(""); setStatus(undefined); setCurrentPage(1); }}
                 >
                   {t("Clear filters", "مسح الفلاتر")}
                 </Button>
@@ -163,7 +173,7 @@ export function ApiManagerTeamWorkspace() {
                   <Input
                     allowClear
                     value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    onChange={(event) => { setSearch(event.target.value); setCurrentPage(1); }}
                     placeholder={t("Search by employee name or code", "ابحث باسم الموظف أو الرقم الوظيفي")}
                   />
                 </Col>
@@ -175,7 +185,7 @@ export function ApiManagerTeamWorkspace() {
                     className="manager-team-status-filter"
                     placeholder={t("All statuses", "كل الحالات")}
                     value={status}
-                    onChange={setStatus}
+                    onChange={(value) => { setStatus(value); setCurrentPage(1); }}
                     options={statusOptions}
                   />
                 </Col>
@@ -187,11 +197,21 @@ export function ApiManagerTeamWorkspace() {
                 dataSource={filteredRows}
                 loading={employeesQuery.isFetching || q.isFetching}
                 pagination={{
-                  pageSize: 10,
+                  current: currentPage,
+                  pageSize,
+                  total: totalEmployees,
                   showSizeChanger: true,
                   showTotal: (total, range) => t(`Showing ${range[0]}–${range[1]} of ${total}`, `عرض ${range[0]}–${range[1]} من ${total}`),
+                  onChange: (page, nextPageSize) => {
+                    if (nextPageSize !== pageSize) {
+                      setPageSize(nextPageSize);
+                      setCurrentPage(1);
+                    } else {
+                      setCurrentPage(page);
+                    }
+                  },
                 }}
-                scroll={{ x: 850 }}
+                scroll={{ x: 1450 }}
                 rowClassName={() => "manager-team-member-row"}
                 onRow={(record) => ({
                   onClick: () => openEmployee(record),
@@ -218,34 +238,65 @@ export function ApiManagerTeamWorkspace() {
                           <Avatar size={36}>{initials}</Avatar>
                           <Space orientation="vertical" size={0}>
                             <Typography.Text strong>{name}</Typography.Text>
-                            <Typography.Text type="secondary" className="manager-team-member-code">{record.employee?.code ? `#${record.employee.code}` : "—"}</Typography.Text>
+                            <Typography.Text type="secondary" className="manager-team-member-code">{record.employee?.code ? `#${record.employee.code}` : "—"}{record.employee?.email ? ` · ${record.employee.email}` : ""}</Typography.Text>
                           </Space>
                         </Space>
                       );
                     },
                   },
                   {
+                    title: t("Job title", "المسمى الوظيفي"),
+                    key: "job_title",
+                    width: 190,
+                    render: (_: any, record: any) => record.employee?.job_title?.name || "—",
+                  },
+                  {
+                    title: t("Department", "الإدارة"),
+                    key: "department",
+                    width: 190,
+                    render: (_: any, record: any) => record.employee?.department?.name || "—",
+                  },
+                  {
+                    title: t("Location", "الموقع"),
+                    key: "location",
+                    width: 140,
+                    render: (_: any, record: any) => record.employee?.location?.name || "—",
+                  },
+                  {
+                    title: t("Employment type", "نوع التوظيف"),
+                    key: "employment_type",
+                    width: 150,
+                    render: (_: any, record: any) => record.employee?.employment_type?.name || "—",
+                  },
+                  {
+                    title: t("Joining date", "تاريخ التعيين"),
+                    key: "joining_date",
+                    width: 125,
+                    render: (_: any, record: any) => record.employee?.joining_date
+                      ? new Date(record.employee.joining_date).toLocaleDateString(locale)
+                      : "—",
+                  },
+                  {
+                    title: t("Employee status", "حالة الموظف"),
+                    key: "employee_status",
+                    width: 125,
+                    render: (_: any, record: any) => (
+                      <Tag color={record.employee?.is_active ? "success" : "default"}>
+                        {record.employee?.is_active ? t("Active", "نشط") : t("Inactive", "غير نشط")}
+                      </Tag>
+                    ),
+                  },
+                  {
                     title: t("Performance status", "حالة الأداء"),
                     dataIndex: "status",
-                    width: 210,
+                    width: 190,
                     render: (value: { key?: string; label?: string }) => planStatusTag(value, ar),
                   },
                   {
                     title: t("Admin attention", "يتطلب متابعة الإدارة"),
                     dataIndex: "requires_admin_attention",
-                    width: 180,
+                    width: 160,
                     render: (value: boolean) => value ? <Tag color="warning">{t("Required", "مطلوب")}</Tag> : <Typography.Text type="secondary">—</Typography.Text>,
-                  },
-                  {
-                    title: t("Actions", "الإجراءات"),
-                    key: "actions",
-                    width: 150,
-                    align: ar ? "left" : "right",
-                    render: (_: any, record: any) => (
-                      <Button size="small" type="primary" onClick={(event) => { event.stopPropagation(); openEmployee(record); }}>
-                        {t("View details", "عرض التفاصيل")}
-                      </Button>
-                    ),
                   },
                 ]}
               />
