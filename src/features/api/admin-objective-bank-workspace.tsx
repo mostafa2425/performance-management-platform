@@ -62,6 +62,7 @@ export function AdminObjectiveBankWorkspace() {
               allowClear
               prefix={<SearchOutlined />}
               value={search}
+              maxLength={200}
               onChange={(event) => { setSearch(event.target.value); setPage(1); }}
               placeholder={t("Search in English or Arabic", "ابحث بالعربية أو الإنجليزية")}
               style={{ minWidth: 240, flex: 1 }}
@@ -127,7 +128,7 @@ export function AdminObjectiveBankWorkspace() {
                 },
                 {
                   title: t("Actions", "الإجراءات"),
-                  align: "end",
+                  align: ar ? "left" : "right",
                   render: (_: unknown, row: ObjectiveBankEntry) => (
                     <Popconfirm
                       title={t("Delete this objective bank entry?", "حذف الهدف من المكتبة؟")}
