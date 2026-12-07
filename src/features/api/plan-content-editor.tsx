@@ -2,7 +2,7 @@
 
 import { Alert, Button, Card, Col, Collapse, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Skeleton, Space, Tag, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import type { KpiUnitsMeta, ObjectiveBankEntry, ObjectiveCategory } from "@/lib/api/types";
 import { plansApi } from "@/lib/api/endpoints";
@@ -226,11 +226,53 @@ export function PlanContentEditor({
   const [objectiveBankOpen, setObjectiveBankOpen] = useState(false);
   const [objectiveBankSearch, setObjectiveBankSearch] = useState("");
   const [objectiveBankCategoryId, setObjectiveBankCategoryId] = useState<number | undefined>();
-  const objectiveBankQuery = useQuery({
-    queryKey: ["plans", planId, "objective-bank", objectiveBankSearch, objectiveBankCategoryId],
-    queryFn: () => plansApi.objectiveBank(planId!, { "filter[search]": objectiveBankSearch || undefined, "filter[category_id]": objectiveBankCategoryId, page: 1, per_page: 50 }),
-    enabled: objectiveBankOpen && Boolean(planId) && canUseObjectiveBank,
+  const objectiveBankQuery = useInfiniteQuery({
+    queryKey: ["plans", planId, "objective-bank", objectiveBankSearch],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => plansApi.objectiveBank(planId!, {
+      page: pageParam,
+      per_page: 100,
+      "filter[search]": objectiveBankSearch || undefined,
+    }),
+    getNextPageParam: (lastPage: any, allPages) => {
+      const currentPage = Number(lastPage?.meta?.current_page ?? lastPage?.current_page ?? allPages.length);
+      const lastPageNumber = Number(lastPage?.meta?.last_page ?? lastPage?.last_page);
+      if (Number.isFinite(lastPageNumber) && lastPageNumber > 0) {
+        return currentPage < lastPageNumber ? currentPage + 1 : undefined;
+      }
+      const lastEntries = Array.isArray(lastPage) ? lastPage : Array.isArray(lastPage?.data) ? lastPage.data : [];
+      return lastEntries.length === 100 ? currentPage + 1 : undefined;
+    },
+    enabled: objectiveModalOpen && Boolean(planId) && canUseObjectiveBank,
   });
+  const objectiveBankEntries = objectiveBankQuery.data?.pages.flatMap((page: any) =>
+    Array.isArray(page) ? page : Array.isArray(page?.data) ? page.data : [],
+  ) as ObjectiveBankEntry[] | undefined;
+  const objectiveBankOptions = (objectiveBankEntries || []).map((entry) => ({
+    value: entry.id,
+    label: bilingual(entry.text, ar),
+    entry,
+  }));
+  const selectObjectiveBankEntry = (entryId: number) => {
+    const entry = objectiveBankEntries?.find((item) => item.id === entryId);
+    if (!entry) return;
+    const kpis = entry.kpis || [];
+    const baseWeight = kpis.length ? Math.floor(100 / kpis.length) : 0;
+    const remainder = kpis.length ? 100 - baseWeight * kpis.length : 0;
+    objectiveForm.setFieldsValue({
+      category_id: entry.category?.id,
+      text: { en: entry.text?.en || "", ar: entry.text?.ar || "" },
+      kpis: kpis.map((kpi, index) => ({
+        name: { en: kpi.name?.en || "", ar: kpi.name?.ar || "" },
+        measurement_type: kpi.measurement_type || "number_amount",
+        unit: kpi.unit || "count",
+        direction: kpi.direction === "lower" ? "lower" : "higher",
+        target: kpi.target == null ? null : Number(kpi.target),
+        baseline: null,
+        weight_pct: baseWeight + (index === kpis.length - 1 ? remainder : 0),
+      })),
+    });
+  };
   const [objectiveFormKey, setObjectiveFormKey] = useState(0);
   const [handledAddRequest, setHandledAddRequest] = useState(addObjectiveRequest);
   const [activeObjectiveKeys, setActiveObjectiveKeys] = useState<string[]>([]);
@@ -592,6 +634,51 @@ export function PlanContentEditor({
             objectiveForm.resetFields();
           }}
         >
+          {canUseObjectiveBank && planId ? (
+            <Form.Item label={t("Objective bank", "مكتبة الأهداف")}>
+              <Select
+                allowClear
+                showSearch
+                filterOption={false}
+                placeholder={t("Search and select an objective from the bank", "ابحث واختر هدفاً من مكتبة الأهداف")}
+                options={objectiveBankOptions}
+                loading={objectiveBankQuery.isLoading || objectiveBankQuery.isFetchingNextPage}
+                notFoundContent={objectiveBankQuery.isError
+                  ? t("Could not load objective bank", "تعذر تحميل مكتبة الأهداف")
+                  : objectiveBankQuery.isLoading
+                    ? t("Loading objectives...", "جاري تحميل الأهداف...")
+                    : t("No objectives found", "لا توجد أهداف")}
+                onChange={(value) => {
+                  if (value) selectObjectiveBankEntry(Number(value));
+                }}
+                onPopupScroll={(event) => {
+                  const target = event.currentTarget;
+                  if (target.scrollTop + target.clientHeight >= target.scrollHeight - 48 &&
+                    objectiveBankQuery.hasNextPage && !objectiveBankQuery.isFetchingNextPage) {
+                    void objectiveBankQuery.fetchNextPage();
+                  }
+                }}
+                onSearch={setObjectiveBankSearch}
+                style={{ width: "100%" }}
+                optionRender={(option) => {
+                  const entry = (option.data as any).entry as ObjectiveBankEntry;
+                  return (
+                    <Space orientation="vertical" size={2}>
+                      <Typography.Text>{bilingual(entry.text, ar)}</Typography.Text>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {bilingual(entry.category?.name, ar)}
+                        {entry.department?.name ? " · " + bilingual(entry.department.name, ar) : ""}
+                        {" · " + (entry.kpis || []).length + " " + t("KPIs", "مؤشرات")}
+                      </Typography.Text>
+                    </Space>
+                  );
+                }}
+              />
+              {objectiveBankQuery.isError ? (
+                <Typography.Text type="danger">{(objectiveBankQuery.error as Error).message}</Typography.Text>
+              ) : null}
+            </Form.Item>
+          ) : null}
           <Form.Item name="category_id" label={t("Category", "التصنيف")} rules={[{ required: true }]}>
             <Select showSearch placeholder={t("Select objective category", "اختر تصنيف الهدف")} optionFilterProp="label" options={categories.map((category) => ({ value: category.id, label: bilingual(category.name, ar) }))} />
           </Form.Item>
