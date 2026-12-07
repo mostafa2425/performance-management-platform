@@ -17,7 +17,7 @@ import {
 import { CheckCircleFilled } from "@ant-design/icons";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { cyclesApi, employeesApi } from "@/lib/api/endpoints";
+import { adminApi, cyclesApi, employeesApi } from "@/lib/api/endpoints";
 import { queryKeys } from "@/lib/api/query-hooks";
 import { previewQueryKey } from "./shared";
 import { OptionsMultiSelect } from "./options-multi-select";
@@ -74,6 +74,11 @@ export function CycleScopePanel({
   const excluded = Form.useWatch("excluded_employees", form) as Array<string | number> | undefined;
   const departments = Form.useWatch("departments", form) as Array<string | number> | undefined;
   const jobTitles = Form.useWatch("job_titles", form) as Array<string | number> | undefined;
+
+  const jobTitlesQuery = useQuery({
+    queryKey: ["admin", "config", "job-titles"],
+    queryFn: adminApi.jobTitles,
+  });
 
   const employees = useInfiniteQuery({
     queryKey: [...queryKeys.employees, "scope-options", employeeSearch],
@@ -163,24 +168,22 @@ export function CycleScopePanel({
       .sort((a, b) => a.label.localeCompare(b.label));
   }, [employeeRows]);
 
-  const jobTitleOptions = useMemo(() => {
-    const map = new Map<number, { label: string; count: number }>();
-    for (const row of employeeRows) {
-      const j = row.job_title;
-      if (j?.id != null) {
-        const id = Number(j.id);
-        const current = map.get(id);
-        map.set(id, { label: String(j.name || `#${id}`), count: (current?.count || 0) + 1 });
-      }
-    }
-    return Array.from(map.entries())
-      .map(([value, item]) => ({
-        value,
-        label: item.label,
-        description: `${item.count} ${item.count === 1 ? "employee" : "employees"}`,
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  }, [employeeRows]);
+  const jobTitleOptions = useMemo(
+    () =>
+      (Array.isArray(jobTitlesQuery.data) ? jobTitlesQuery.data : [])
+        .map((item: any) => ({
+          value: Number(item.id),
+          label: String(
+            item.name?.en ||
+            item.name?.ar ||
+            item.name ||
+            item.title ||
+            `#${item.id}`,
+          ),
+        }))
+        .filter((item: { value: number; label: string }) => Number.isFinite(item.value)),
+    [jobTitlesQuery.data],
+  );
 
   const employeeNameById = useMemo(() => {
     const map = new Map<number, string>();
@@ -440,7 +443,7 @@ export function CycleScopePanel({
               <Form.Item name="job_titles" label={t("fields.jobTitles")}>
                 <OptionsMultiSelect
                   options={jobTitleOptions}
-                  loading={employees.isLoading}
+                  loading={jobTitlesQuery.isLoading}
                   placeholder={t("placeholders.jobTitles")}
                 />
               </Form.Item>
