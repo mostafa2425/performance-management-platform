@@ -450,14 +450,14 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           </div>
         </div>
 
-        {plan.return_source ? (
+        {(plan.return_source || plan.open_comments?.return_source) ? (
           <Alert
             className="plan-return-notice"
             type="warning"
             showIcon
             title={
               <Space wrap size={8}>
-                <Typography.Text strong>{returnSourceLabel(plan.return_source, ar)}</Typography.Text>
+                <Typography.Text strong>{returnSourceLabel(plan.return_source || plan.open_comments?.return_source, ar)}</Typography.Text>
                 <Tag color="warning">{t("Action required", "يتطلب إجراء")}</Tag>
               </Space>
             }
@@ -467,6 +467,15 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                 <span><ClockCircleOutlined /> {formatInstant(plan.open_comments?.created_at, ar)}</span>
               </div>
             }
+          />
+        ) : null}
+
+        {typeof plan.reopen_reason === "string" && plan.reopen_reason.trim() ? (
+          <Alert
+            type="info"
+            showIcon
+            title={t("Reopen reason", "سبب إعادة فتح الخطة")}
+            description={plan.reopen_reason}
           />
         ) : null}
 
