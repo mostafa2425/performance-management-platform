@@ -198,10 +198,19 @@ export function PlanContentEditor({
   onSave,
   addObjectiveRequest = 0,
   modalOnly = false,
+  planId,
+  canUseObjectiveBank = false,
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
-  const [objectiveModalOpen, setObjectiveModalOpen] = useState(false);\n  const [objectiveBankOpen, setObjectiveBankOpen] = useState(false);\n  const [objectiveBankSearch, setObjectiveBankSearch] = useState("");\n  const objectiveBankQuery = useQuery({\n    queryKey: ["plans", planId, "objective-bank", objectiveBankSearch],\n    queryFn: () => plansApi.objectiveBank(planId!, { "filter[search]": objectiveBankSearch || undefined, page: 1, per_page: 50 }),\n    enabled: objectiveBankOpen && Boolean(planId) && canUseObjectiveBank,\n  });
+  const [objectiveModalOpen, setObjectiveModalOpen] = useState(false);
+  const [objectiveBankOpen, setObjectiveBankOpen] = useState(false);
+  const [objectiveBankSearch, setObjectiveBankSearch] = useState("");
+  const objectiveBankQuery = useQuery({
+    queryKey: ["plans", planId, "objective-bank", objectiveBankSearch],
+    queryFn: () => plansApi.objectiveBank(planId!, { "filter[search]": objectiveBankSearch || undefined, page: 1, per_page: 50 }),
+    enabled: objectiveBankOpen && Boolean(planId) && canUseObjectiveBank,
+  });
   const [objectiveFormKey, setObjectiveFormKey] = useState(0);
   const [handledAddRequest, setHandledAddRequest] = useState(addObjectiveRequest);
   const [activeObjectiveKeys, setActiveObjectiveKeys] = useState<string[]>([]);
@@ -266,6 +275,7 @@ export function PlanContentEditor({
         <Typography.Title level={5} style={{ margin: 0 }}>
           {t("Objectives & KPIs", "الأهداف ومؤشرات الأداء")}
         </Typography.Title>
+        {canUseObjectiveBank && planId ? <Button onClick={() => setObjectiveBankOpen(true)}>{t("Browse objective bank", "تصفح مكتبة الأهداف")}</Button> : null}
 
       </div>
       <div className="plan-content-editor-toolbar">
