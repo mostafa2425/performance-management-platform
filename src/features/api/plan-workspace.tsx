@@ -18,6 +18,7 @@ import {
   Select,
   Space,
   Tag,
+  TeamOutlined,
   Typography,
 } from "antd";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -275,10 +276,30 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
                     return start || end ? `${start ? new Date(start).toLocaleDateString(locale) : "—"} – ${end ? new Date(end).toLocaleDateString(locale) : "—"}` : "—";
                   } },
                   { title: t("Status", "الحالة"), width: 140, render: (_: unknown, cycle: any) => {
-                    const value = typeof cycle.status === "object" ? cycle.status?.label || cycle.status?.key : cycle.status;
-                    return <Tag color={cycle.is_active || cycle.is_current || cycle.active ? "green" : "default"}>{value || t("Available", "متاحة")}</Tag>;
+                    const statusKey = String(typeof cycle.status === "object" ? cycle.status?.key || "" : cycle.status || "").toLowerCase();
+                    const statusLabel = typeof cycle.status === "object" ? cycle.status?.label : cycle.status;
+                    const isActive = cycle.is_active || cycle.is_current || cycle.active || ["active", "current", "ongoing"].includes(statusKey) || ["active", "current", "ongoing"].includes(String(statusLabel || "").toLowerCase());
+                    return (
+                      <Tag color={isActive ? "green" : "default"} style={{ borderRadius: 12, paddingInline: 10, fontWeight: 600 }}>
+                        {isActive ? t("Active", "نشطة") : statusLabel || t("Available", "متاحة")}
+                      </Tag>
+                    );
                   } },
-                  { title: t("Action", "الإجراء"), width: 130, render: () => <Button type="link">{t("View employees", "عرض الموظفين")}</Button> },
+                  { title: t("Action", "الإجراء"), width: 170, render: (_: unknown, cycle: any) => (
+                    <Button
+                      type="primary"
+                      size="middle"
+                      icon={<TeamOutlined />}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setCycleId(Number(cycle.id));
+                        setManagerCycleSelected(true);
+                      }}
+                      style={{ fontWeight: 500 }}
+                    >
+                      {t("View employees", "عرض الموظفين")}
+                    </Button>
+                  ) },
                 ]}
               />
             </>
