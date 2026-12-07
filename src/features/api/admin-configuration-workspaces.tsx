@@ -338,6 +338,7 @@ export function ApiCompetencyTemplateWorkspace(){
  const [search,setSearch]=useState("");
  const [createForm]=Form.useForm();
  const [assignForm]=Form.useForm();
+ const assignedJobTitleIds=(Form.useWatch("job_title_ids",assignForm)||[]) as number[];
  const q=useQuery({queryKey:["admin","competency-templates"],queryFn:adminApi.competencyTemplates});
  const jobs=useQuery({queryKey:["admin","unassigned-job-titles"],queryFn:adminApi.unassignedJobTitles});
  const t=(en:string,arabic:string)=>ar?arabic:en;
@@ -360,8 +361,8 @@ export function ApiCompetencyTemplateWorkspace(){
   mutationFn:(v:{key:string;ids:number[]})=>adminApi.attachJobTitles(v.key,v.ids),
   onSuccess:async()=>{
    message.success(t("Job titles assigned successfully","تم ربط المسميات الوظيفية بنجاح"));
-   setSelected(null);
    assignForm.resetFields();
+   setSelected(null);
    await qc.invalidateQueries({queryKey:["admin","competency-templates"]});
    await qc.invalidateQueries({queryKey:["admin","unassigned-job-titles"]});
   }
@@ -398,7 +399,7 @@ export function ApiCompetencyTemplateWorkspace(){
   {title:t("Job titles","المسميات الوظيفية"),width:130,render:(_:any,r:any)=><Typography.Text>{(r.job_titles||[]).length}</Typography.Text>},
   {title:t("Actions","الإجراءات"),key:"actions",width:170,align:(ar?"left" as const:"right" as const),render:(_:any,r:any)=><Space size={4} className="admin-template-actions">
    <Button size="small" type="text" icon={<EyeOutlined/>} title={t("View template details","عرض تفاصيل القالب")} aria-label={t("View template details","عرض تفاصيل القالب")} onClick={()=>setDetails(r)}/>
-   <Button size="small" type="text" icon={<LinkOutlined/>} title={t("Assign job titles","ربط المسميات الوظيفية")} aria-label={t("Assign job titles","ربط المسميات الوظيفية")} onClick={()=>{setSelected(r);assignForm.resetFields();}}/>
+   <Button size="small" type="text" icon={<LinkOutlined/>} title={t("Assign job titles","ربط المسميات الوظيفية")} aria-label={t("Assign job titles","ربط المسميات الوظيفية")} onClick={()=>{assignForm.resetFields();setSelected(r);}}/>
    <Popconfirm title={t("Delete this template?","هل تريد حذف هذا القالب؟")} description={t("This action cannot be undone.","لا يمكن التراجع عن هذا الإجراء.")} okText={t("Delete","حذف")} cancelText={t("Cancel","إلغاء")} okButtonProps={{danger:true,loading:remove.isPending}} onConfirm={()=>remove.mutate(r.lineage_key)}>
     <Button size="small" type="text" danger icon={<DeleteOutlined/>} title={t("Delete template","حذف القالب")} aria-label={t("Delete template","حذف القالب")}/>
    </Popconfirm>
@@ -432,11 +433,27 @@ export function ApiCompetencyTemplateWorkspace(){
     </Row>
    </Form>
   </Modal>
-  <Modal open={Boolean(selected)} title={t("Assign job titles","ربط المسميات الوظيفية")} okText={t("Save assignments","حفظ الربط")} cancelText={t("Cancel","إلغاء")} onCancel={()=>{setSelected(null);assignForm.resetFields();}} onOk={()=>assignForm.validateFields().then(v=>attach.mutate({key:selected.lineage_key,ids:v.job_title_ids||[]}))} confirmLoading={attach.isPending} destroyOnHidden>
+  <Modal open={Boolean(selected)} title={t("Assign job titles","ربط المسميات الوظيفية")} okText={t("Save assignments","حفظ الربط")} cancelText={t("Cancel","إلغاء")} onCancel={()=>{assignForm.resetFields();setSelected(null);}} onOk={()=>assignForm.validateFields().then(v=>attach.mutate({key:selected.lineage_key,ids:v.job_title_ids||[]}))} confirmLoading={attach.isPending}>
    <Typography.Paragraph type="secondary">{t("Choose the job titles that should use this competency template.","اختر المسميات الوظيفية التي ستستخدم قالب الكفاءات هذا.")}</Typography.Paragraph>
    <Form form={assignForm} layout="vertical">
-    <Form.Item name="job_title_ids" label={t("Available job titles","المسميات الوظيفية المتاحة")} rules={[{required:true,message:t("Select at least one job title.","اختر مسمى وظيفياً واحداً على الأقل.")}]}>
-    <Select mode="multiple" showSearch optionFilterProp="label" maxTagCount={3} maxTagPlaceholder={(omitted)=>`+${omitted.length}`} placeholder={t("Search and select job titles...","ابحث واختر المسميات الوظيفية...")} loading={jobs.isLoading} options={(jobs.data||[]).map((j:any)=>({value:j.id,label:j.name?.[ar?"ar":"en"]||j.name}))} dropdownRender={(menu)=><><div className="admin-job-title-select-all" onMouseDown={event=>event.preventDefault()}><Checkbox checked={!!jobs.data?.length && (assignForm.getFieldValue("job_title_ids")||[]).length===jobs.data?.length} indeterminate={(assignForm.getFieldValue("job_title_ids")||[]).length>0 && (assignForm.getFieldValue("job_title_ids")||[]).length<(jobs.data?.length??0)} onChange={event=>assignForm.setFieldValue("job_title_ids",event.target.checked?(jobs.data||[]).map((job:any)=>job.id):[])}>{t("Select all job titles","اختيار كل المسميات الوظيفية")}</Checkbox></div>{menu}</>}/> </Form.Item>
+    <Form.Item label={t("Available job titles","المسميات الوظيفية المتاحة")}>
+     <Form.Item name="job_title_ids" noStyle rules={[{required:true,type:"array",min:1,message:t("Select at least one job title.","اختر مسمى وظيفياً واحداً على الأقل.")}]}>
+      <Select mode="multiple" showSearch optionFilterProp="label" maxTagCount={3} maxTagPlaceholder={(omitted)=>`+${omitted.length}`} placeholder={t("Search and select job titles...","ابحث واختر المسميات الوظيفية...")} loading={jobs.isLoading} options={(jobs.data||[]).map((j:any)=>({value:j.id,label:j.name?.[ar?"ar":"en"]||j.name}))} popupRender={(menu)=>(
+       <>
+        <div className="admin-job-title-select-all" onMouseDown={event=>event.preventDefault()}>
+         <Checkbox
+          checked={!!jobs.data?.length && assignedJobTitleIds.length===jobs.data.length}
+          indeterminate={assignedJobTitleIds.length>0 && assignedJobTitleIds.length<(jobs.data?.length??0)}
+          onChange={event=>assignForm.setFieldValue("job_title_ids",event.target.checked?(jobs.data||[]).map((job:any)=>job.id):[])}
+         >
+          {t("Select all job titles","اختيار كل المسميات الوظيفية")}
+         </Checkbox>
+        </div>
+        {menu}
+       </>
+      )}/>
+     </Form.Item>
+    </Form.Item>
    </Form>
   </Modal>
   <Modal open={Boolean(details)} title={details?.name?.[ar?"ar":"en"]||t("Template details","تفاصيل القالب")} footer={<Button onClick={()=>setDetails(null)}>{t("Close","إغلاق")}</Button>} onCancel={()=>setDetails(null)} width={720}>
