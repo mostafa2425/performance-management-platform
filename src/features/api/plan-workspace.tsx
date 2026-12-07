@@ -374,23 +374,6 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
             )}
           </Row>
 
-          {mode === "manager" && cycleId && (
-            <Card size="small" style={{ marginBottom: 16 }}>
-              <Select
-                showSearch
-                optionFilterProp="label"
-                style={{ width: "100%" }}
-                placeholder={t("Select a member without a plan", "اختر عضواً بلا خطة")}
-                options={members.filter((member: any) => !member.plan_id).map((member: any) => ({
-                  value: member.cycle_member_id,
-                  label: member.employee?.name || member.employee?.full_name || member.cycle_member_id,
-                }))}
-                onChange={(id) => create.mutate(id)}
-                loading={status.isFetching || create.isPending}
-              />
-            </Card>
-          )}
-
           {plans.isError && rows.length === 0 ? (
             <Alert type="error" showIcon title={(plans.error as Error).message} />
           ) : (
@@ -538,6 +521,7 @@ export function ApiPlanWorkspace({ mode }: { mode: PlanMode }) {
               ]}
             />
           )}
+          </>}
         </Card>
 
         <PlanActionModal
