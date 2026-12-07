@@ -155,7 +155,6 @@ export function CycleCreate() {
                   name={key}
                   label={`${t(`stages.${key}.label`)} — ${t("fields.deadline")}`}
                   tooltip={t(`stages.${key}.hint`)}
-                  dependencies={stageKeys.slice(0, i)}
                   rules={stageDeadlineRules(key, i)}
                 >
                   <FormDatePicker placeholder={t("placeholders.stageDeadline")} />
