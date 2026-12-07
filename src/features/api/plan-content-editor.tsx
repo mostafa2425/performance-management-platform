@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Button, Card, Col, Collapse, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Card, Col, Collapse, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Space, Tag, Typography } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
@@ -440,6 +440,52 @@ export function PlanContentEditor({
       </Form.List>
         </div>
       ) : null}
+
+      <Drawer
+        title={t("Objective bank", "مكتبة الأهداف")}
+        open={objectiveBankOpen}
+        onClose={() => setObjectiveBankOpen(false)}
+        size="large"
+        destroyOnHidden
+      >
+        <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+          <Input.Search allowClear value={objectiveBankSearch} onChange={(event) => setObjectiveBankSearch(event.target.value)} placeholder={t("Search objectives in English or Arabic", "ابحث عن الأهداف بالعربية أو الإنجليزية")} />
+          {objectiveBankQuery.isLoading ? <Skeleton active /> : null}
+          {objectiveBankQuery.isError ? <Alert type="error" showIcon title={t("Objective bank is unavailable", "مكتبة الأهداف غير متاحة")} description={(objectiveBankQuery.error as Error).message} /> : null}
+          {(() => {
+            const response = objectiveBankQuery.data as any;
+            const entries = Array.isArray(response) ? response : Array.isArray(response?.data) ? response.data : [];
+            if (!objectiveBankQuery.isLoading && !objectiveBankQuery.isError && !entries.length) return <Empty description={t("No saved objectives yet. Entries appear after employees approve their plans.", "لا توجد أهداف محفوظة بعد. تظهر الأهداف هنا بعد اعتماد الموظفين لخططهم.")} />;
+            return entries.map((entry: ObjectiveBankEntry) => (
+              <Card key={entry.id} size="small" title={bilingual(entry.text, ar)} extra={<Tag>{bilingual(entry.category?.name, ar)}</Tag>}>
+                <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                  <Typography.Text type="secondary">{entry.department ? bilingual(entry.department.name, ar) : t("No department", "بدون إدارة")}</Typography.Text>
+                  {(entry.kpis || []).map((kpi) => <Typography.Text key={kpi.id}>• {bilingual(kpi.name, ar)}</Typography.Text>)}
+                  <Button type="primary" block onClick={() => {
+                    const newIndex = form.getFieldValue("objectives")?.length || 0;
+                    addObjectiveRef.current?.({
+                      category_id: entry.category.id,
+                      text: { en: entry.text.en, ar: entry.text.ar },
+                      kpis: (entry.kpis || []).map((kpi) => ({
+                        name: { en: kpi.name.en, ar: kpi.name.ar },
+                        measurement_type: kpi.measurement_type,
+                        unit: kpi.unit,
+                        direction: kpi.direction,
+                        target: kpi.target == null ? null : Number(kpi.target),
+                        baseline: null,
+                        weight_pct: undefined,
+                      })),
+                    } as ObjectiveDraft);
+                    setActiveObjectiveKeys((current) => [...current, String(newIndex)]);
+                    setObjectiveBankOpen(false);
+                  }}>{t("Add to plan", "إضافة إلى الخطة")}</Button>
+                </Space>
+              </Card>
+            ));
+          })()}
+        </Space>
+      </Drawer>
+
       <Modal
         open={objectiveModalOpen}
         title={t("Add objective", "إضافة هدف")}
