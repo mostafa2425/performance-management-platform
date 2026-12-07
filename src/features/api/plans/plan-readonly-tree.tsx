@@ -2,8 +2,8 @@
 
 import "../plan-detail-workspace.css";
 
-import { Alert, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Typography } from "antd";
-import { DeleteOutlined, EditOutlined, MessageOutlined } from "@ant-design/icons";
+import { Alert, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Tooltip, Typography } from "antd";
+import { DeleteOutlined, EditOutlined, ExclamationCircleFilled, MessageOutlined } from "@ant-design/icons";
 import { bilingual, commentsForTarget, commentsWithoutItemReference, type OpenComments, weightPct } from "./plan-shared";
 
 function CommentList({ comments, ar }: { comments: Array<{ body: string }>; ar: boolean }) {
@@ -21,6 +21,32 @@ function CommentList({ comments, ar }: { comments: Array<{ body: string }>; ar: 
         />
       ))}
     </Space>
+  );
+}
+
+function CommentWarning({ comments, ar }: { comments: Array<{ body: string }>; ar: boolean }) {
+  if (!comments.length) return null;
+
+  return (
+    <Tooltip
+      title={
+        <Space orientation="vertical" size={4}>
+          {comments.map((comment, index) => (
+            <Typography.Text key={index} style={{ color: "inherit", whiteSpace: "pre-wrap" }}>
+              {comment.body}
+            </Typography.Text>
+          ))}
+        </Space>
+      }
+    >
+      <span
+        role="img"
+        aria-label={ar ? "توجد ملاحظة إرجاع" : "Return comment available"}
+        style={{ display: "inline-flex", alignItems: "center", color: "var(--ant-color-warning)", cursor: "help" }}
+      >
+        <ExclamationCircleFilled />
+      </span>
+    </Tooltip>
   );
 }
 
@@ -89,6 +115,7 @@ export function PlanReadonlyTree({
     const kpis = objective.kpis || [];
     const objectiveWeight = kpis.reduce((sum: number, kpi: any) => sum + weightPct(kpi.weight_bp), 0);
     const categoryName = bilingual(objective.category_name, ar) || t("Uncategorized", "غير مصنف");
+    const objectiveComments = commentsForTarget(openComments || null, "objective", objective.id);
 
     return {
       key: String(objective.id ?? index),
@@ -96,6 +123,7 @@ export function PlanReadonlyTree({
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", flexWrap: "wrap" }}>
           <Space wrap size={8}>
             <Typography.Text strong>{objective.text || t("Untitled objective", "هدف بلا عنوان")}</Typography.Text>
+            <CommentWarning comments={objectiveComments} ar={ar} />
             {showCategory ? <Tag>{categoryName}</Tag> : null}
           </Space>
           <Space size={8} wrap>
@@ -112,12 +140,18 @@ export function PlanReadonlyTree({
             <Row gutter={[12, 12]}>
               {kpis.map((kpi: any, kpiIndex: number) => {
                 const smartScore = scoreLabel(kpi.smart_score);
+                const kpiComments = commentsForTarget(openComments || null, "kpi", kpi.id);
                 return (
                   <Col xs={24} md={12} key={kpi.id ?? kpiIndex}>
                     <Card
                       className="plan-kpi-card"
                       size="small"
-                      title={kpi.name || t("Untitled KPI", "مؤشر بلا اسم")}
+                      title={
+                        <Space size={8}>
+                          <span>{kpi.name || t("Untitled KPI", "مؤشر بلا اسم")}</span>
+                          <CommentWarning comments={kpiComments} ar={ar} />
+                        </Space>
+                      }
                       extra={
                         <Space size={4}>
                           <Tag color="blue">{weightPct(kpi.weight_bp).toFixed(2)}%</Tag>
