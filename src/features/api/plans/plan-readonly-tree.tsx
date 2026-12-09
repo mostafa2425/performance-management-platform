@@ -5,7 +5,7 @@ import "../plan-detail-workspace.css";
 import { Alert, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Tooltip, Typography } from "antd";
 import { DeleteOutlined, EditOutlined, ExclamationCircleFilled, MessageOutlined, PlusOutlined } from "@ant-design/icons";
 import { bilingual, commentsForTarget, type OpenComments, weightPct } from "./plan-shared";
-import type { KpiUnitsMeta } from "@/lib/api/types";
+import type { KpiSmartResult, KpiUnitsMeta } from "@/lib/api/types";
 
 function CommentList({ comments }: { comments: Array<{ body: string }> }) {
   if (!comments.length) return null;
@@ -147,7 +147,7 @@ export function PlanReadonlyTree({
           {kpis.length ? (
             <Row gutter={[12, 12]}>
               {kpis.map((kpi: any, kpiIndex: number) => {
-                const smart = kpi.smart;
+                const smart = kpi.smart as KpiSmartResult | undefined;
                 const smartBlocker = smartBlockers.find((item) => Number(item.kpi_id) === Number(kpi.id));
                 const kpiComments = commentsForTarget(openComments || null, "kpi", kpi.id);
                 const measurementType = units?.measurement_types?.find((item) => item.value === kpi.measurement_type);
