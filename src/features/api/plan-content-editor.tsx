@@ -371,6 +371,57 @@ function KpiFields({
   );
 }
 
+function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveIndex: number; planId?: number; ar: boolean; t: (en: string, arabic: string) => string }) {
+  const form = Form.useFormInstance();
+  const textValue = Form.useWatch(["objectives", objectiveIndex, "text"], form);
+  const categoryId = Form.useWatch(["objectives", objectiveIndex, "category_id"], form);
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [result, setResult] = useState<WordingSuggestionResponse | null>(null);
+  const [error, setError] = useState("");
+  const requestSuggestion = async () => {
+    if (!planId || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId) return;
+    setLoading(true);
+    setError("");
+    try {
+      const suggestion = await plansApi.wordingSuggestions(planId, {
+        type: "objective",
+        text: { en: textValue.en, ar: textValue.ar },
+        category_id: Number(categoryId),
+      });
+      setResult(suggestion);
+      setOpen(true);
+    } catch (requestError) {
+      const apiError = requestError as ApiRequestError;
+      setError(apiError.status === 429
+        ? t(`Too many requests. Try again in ${apiError.retryAfterSeconds || 60} seconds.`, `طلبات كثيرة. حاول مرة أخرى بعد ${apiError.retryAfterSeconds || 60} ثانية.`)
+        : requestError instanceof Error ? requestError.message : t("Could not suggest objective wording.", "تعذر اقتراح صياغة الهدف."));
+    } finally {
+      setLoading(false);
+    }
+  };
+  return (
+    <>
+      <Space wrap style={{ marginBottom: 12 }}>
+        <Button loading={loading} disabled={loading || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={requestSuggestion}>
+          {t("Improve objective wording", "تحسين صياغة الهدف")}
+        </Button>
+        {error ? <Typography.Text type="danger">{error}</Typography.Text> : null}
+      </Space>
+      <Modal open={open} title={t("Objective wording suggestion", "اقتراح تحسين صياغة الهدف")} onCancel={() => setOpen(false)} footer={result?.needs_improvement ? [
+        <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
+        <Button key="accept" type="primary" onClick={() => { if (result.suggestion) form.setFieldValue(["objectives", objectiveIndex, "text"], result.suggestion); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
+      ] : <Button onClick={() => setOpen(false)}>{t("Close", "إغلاق")}</Button>}>
+        {result?.needs_improvement && result.suggestion ? <Row gutter={12}>
+          <Col xs={24} md={12}><Typography.Text strong>{t("Original", "النص الأصلي")}</Typography.Text><Typography.Paragraph>{textValue?.[ar ? "ar" : "en"]}</Typography.Paragraph></Col>
+          <Col xs={24} md={12}><Typography.Text strong>{t("Suggestion", "الاقتراح")}</Typography.Text><Typography.Paragraph>{result.suggestion[ar ? "ar" : "en"]}</Typography.Paragraph></Col>
+        </Row> : <Alert type="success" title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
+        {result?.reason ? <Typography.Paragraph type="secondary">{result.reason[ar ? "ar" : "en"]}</Typography.Paragraph> : null}
+      </Modal>
+    </>
+  );
+}
+
 export function PlanContentEditor({
   initialObjectives,
   categories,
@@ -624,6 +675,7 @@ export function PlanContentEditor({
                           >
                             <Input dir="ltr" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="Enter objective in English" />
                           </Form.Item>
+                          <ObjectiveWordingTools objectiveIndex={field.name} planId={planId} ar={ar} t={t} />
                           <Form.Item
                             name={[field.name, "text", "ar"]}
                             label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")}
