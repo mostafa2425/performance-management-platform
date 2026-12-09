@@ -4,7 +4,8 @@ import { Alert, Button, Card, Col, Collapse, Drawer, Empty, Form, Input, InputNu
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import type { KpiUnitsMeta, ObjectiveBankEntry, ObjectiveCategory } from "@/lib/api/types";
+import type { KpiUnitsMeta, ObjectiveBankEntry, ObjectiveCategory, KpiSmartResult, WordingSuggestionResponse } from "@/lib/api/types";
+import { ApiRequestError } from "@/lib/api/client";
 import { plansApi } from "@/lib/api/endpoints";
 import { commentsForTarget, type OpenComments } from "./plans/plan-shared";
 
@@ -22,6 +23,7 @@ type ObjectiveDraft = {
     target: number | null;
     baseline?: number | null;
     weight_pct?: number;
+    smart?: KpiSmartResult;
   }>;
 };
 
@@ -39,6 +41,8 @@ type Props = {
   canUseObjectiveBank?: boolean;
   serverFieldErrors?: Record<string, string[]>;
   saveAsDraft?: boolean;
+  canAnalyzeSmart?: boolean;
+  canOverrideSmart?: boolean;
 };
 
 function InlineComments({
@@ -86,6 +90,9 @@ function KpiFields({
   canRemove,
   onRemove,
   openComments,
+  planId,
+  canAnalyzeSmart,
+  canOverrideSmart,
 }: {
   objectiveIndex: number;
   kpiField: { key: number; name: number };
@@ -97,12 +104,121 @@ function KpiFields({
   canRemove: boolean;
   onRemove: () => void;
   openComments?: OpenComments;
+  planId?: number;
+  canAnalyzeSmart: boolean;
+  canOverrideSmart: boolean;
 }) {
   const form = Form.useFormInstance();
   const measurementType = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "measurement_type"], form);
   const kpiId = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "id"], form);
   const kpiName = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "name"], form);
   const kpiWeight = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "weight_pct"], form);
+  const objectiveText = Form.useWatch(["objectives", objectiveIndex, "text"], form);
+  const objectiveCategoryId = Form.useWatch(["objectives", objectiveIndex, "category_id"], form);
+  const kpiType = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "measurement_type"], form);
+  const kpiDirection = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "direction"], form);
+  const kpiTarget = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "target"], form);
+  const [smart, setSmart] = useState<KpiSmartResult | undefined>(() => form.getFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"]));
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [wordingLoading, setWordingLoading] = useState(false);
+  const [wordingOpen, setWordingOpen] = useState(false);
+  const [wording, setWording] = useState<WordingSuggestionResponse | null>(null);
+  const [overrideOpen, setOverrideOpen] = useState(false);
+  const [overrideReason, setOverrideReason] = useState("");
+  const [overrideLoading, setOverrideLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [smartError, setSmartError] = useState("");
+  useEffect(() => {
+    setSmart(form.getFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"]));
+  }, [form, objectiveIndex, kpiField.name]);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown > 0]);
+  const updateSmart = (value: KpiSmartResult) => {
+    setSmart(value);
+    form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"], value);
+  };
+  const runSmartAnalysis = async () => {
+    if (!planId || !canAnalyzeSmart || analysisLoading || cooldown > 0) return;
+    setAnalysisLoading(true);
+    setSmartError("");
+    try {
+      const result = await plansApi.smartAnalysis(planId, {
+        kpi: { name: { en: kpiName?.en || "", ar: kpiName?.ar || "" }, measurement_type: kpiType, direction: kpiDirection, target: kpiTarget == null ? null : Number(kpiTarget) },
+        objective: { text: { en: objectiveText?.en || "", ar: objectiveText?.ar || "" }, category_id: Number(objectiveCategoryId) },
+      });
+      updateSmart(result);
+      if (result.cached) setSmartError(t("This English content was already analysed. Change the English wording or measurement to run a new analysis.", "تم تحليل هذا المحتوى الإنجليزي من قبل. غيّر الصياغة الإنجليزية أو نوع القياس لإجراء تحليل جديد."));
+    } catch (error) {
+      const apiError = error as ApiRequestError;
+      if (apiError.status === 429) {
+        const seconds = apiError.retryAfterSeconds || 60;
+        setCooldown(seconds);
+        setSmartError(t(`Too many requests. Try again in ${seconds} seconds.`, `طلبات كثيرة. حاول مرة أخرى بعد ${seconds} ثانية.`));
+      } else if (apiError.status === 503 || apiError.code === "ai_unavailable") {
+        setSmartError(t("SMART Analysis is temporarily unavailable. Try again later or ask an Admin to override.", "تحليل SMART غير متاح مؤقتًا. حاول لاحقًا أو اطلب من المسؤول تجاوز التقييم."));
+      } else if (apiError.status === 502 || apiError.code === "ai_invalid_response") {
+        setSmartError(t("The analysis failed. Please try again.", "فشل التحليل. يرجى المحاولة مرة أخرى."));
+      } else {
+        setSmartError(error instanceof Error ? error.message : t("Could not analyse this KPI.", "تعذر تحليل مؤشر الأداء."));
+      }
+    } finally {
+      setAnalysisLoading(false);
+    }
+  };
+  const requestWording = async () => {
+    if (!planId || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()) return;
+    setWordingLoading(true);
+    setSmartError("");
+    try {
+      const result = await plansApi.wordingSuggestions(planId, {
+        type: "kpi",
+        text: { en: kpiName.en, ar: kpiName.ar },
+        objective_text: { en: objectiveText.en, ar: objectiveText.ar },
+        kpi: { measurement_type: kpiType, direction: kpiDirection, target: kpiTarget == null ? null : Number(kpiTarget) },
+      });
+      setWording(result);
+      setWordingOpen(true);
+    } catch (error) {
+      const apiError = error as ApiRequestError;
+      if (apiError.status === 429) {
+        const seconds = apiError.retryAfterSeconds || 60;
+        setCooldown(seconds);
+        setSmartError(t(`Too many requests. Try again in ${seconds} seconds.`, `طلبات كثيرة. حاول مرة أخرى بعد ${seconds} ثانية.`));
+      } else if (apiError.status === 503 || apiError.code === "ai_unavailable") {
+        setSmartError(t("Wording suggestions are temporarily unavailable.", "اقتراحات الصياغة غير متاحة مؤقتًا."));
+      } else {
+        setSmartError(error instanceof Error ? error.message : t("Could not suggest wording.", "تعذر اقتراح صياغة."));
+      }
+    } finally {
+      setWordingLoading(false);
+    }
+  };
+  const acceptWording = () => {
+    if (!wording?.suggestion) return;
+    form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "name"], wording.suggestion);
+    setWordingOpen(false);
+  };
+  const applyOverride = async () => {
+    if (!planId || !kpiId || !overrideReason.trim()) return;
+    setOverrideLoading(true);
+    setSmartError("");
+    try {
+      const result = await plansApi.smartOverride(planId, kpiId, overrideReason.trim());
+      updateSmart(result);
+      setOverrideOpen(false);
+      setOverrideReason("");
+    } catch (error) {
+      const apiError = error as ApiRequestError;
+      setSmartError(apiError.code === "stage_closed" || apiError.code === "plan_status_not_overridable"
+        ? t("This plan stage no longer allows a SMART override.", "مرحلة الخطة الحالية لا تسمح بتجاوز تقييم SMART.")
+        : error instanceof Error ? error.message : t("Could not apply the override.", "تعذر تطبيق التجاوز."));
+    } finally {
+      setOverrideLoading(false);
+    }
+  };
 
   return (
     <Card
@@ -130,6 +246,57 @@ function KpiFields({
       ) : null}
     >
       <InlineComments openComments={openComments} target="kpi" id={kpiId} ar={ar} />
+      {planId ? (
+        <Card size="small" style={{ marginBottom: 16, borderColor: "#cbd8ea" }} styles={{ body: { padding: 12 } }}>
+          <Space orientation="vertical" size={10} style={{ width: "100%" }}>
+            <Space wrap align="center">
+              <Typography.Text strong>SMART</Typography.Text>
+              {smart?.status === "passed" ? <Tag color="success">{smart.kind === "override" ? t("Passed by Admin override", "تم الاجتياز بتجاوز المسؤول") : t("SMART passed", "اجتاز تقييم SMART")}</Tag>
+                : smart?.status === "below_threshold" ? <Tag color="warning">{t("Below threshold", "أقل من الحد المطلوب")}</Tag>
+                : <Tag color="default">{t("Needs SMART Analysis", "يحتاج إلى تحليل SMART")}</Tag>}
+              {smart?.score != null ? <Typography.Text strong>{smart.score} / 100</Typography.Text> : null}
+              {smart?.threshold != null ? <Typography.Text type="secondary">{t("Required", "المطلوب")}: {smart.threshold}</Typography.Text> : null}
+            </Space>
+            {smart?.kind === "override" && smart.override_reason ? <Typography.Text type="secondary">{t("Admin reason", "سبب تجاوز المسؤول")}: {smart.override_reason}</Typography.Text> : null}
+            {smart?.arabic_changed_since_scoring ? <Alert type="info" showIcon title={t("Arabic wording changed since scoring. The SMART score is based on English content.", "تم تعديل الصياغة العربية بعد التقييم. تعتمد نتيجة SMART على المحتوى الإنجليزي.")} /> : null}
+            {smart?.criteria?.length ? (
+              <Collapse size="small" items={[{ key: "criteria", label: t("View SMART criteria feedback", "عرض ملاحظات معايير SMART"), children: (
+                <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                  {smart.criteria.map((criterion) => <div key={criterion.key}>
+                    <Space wrap><Typography.Text strong>{criterion.key.replace("_", " ")}</Typography.Text><Tag>{criterion.score}/20</Tag></Space>
+                    <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>{ar ? criterion.feedback.ar : criterion.feedback.en}</Typography.Paragraph>
+                  </div>)}
+                  {smart.improvement_areas ? <Alert type="warning" title={t("Improvement areas", "مجالات التحسين")} description={ar ? smart.improvement_areas.ar : smart.improvement_areas.en} /> : null}
+                </Space>
+              )} }]} />
+            ) : null}
+            {canAnalyzeSmart ? <Space wrap>
+              <Button size="middle" type="primary" loading={analysisLoading} disabled={analysisLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiType || !kpiDirection || kpiTarget == null} onClick={runSmartAnalysis}>
+                {t("SMART Analysis", "تحليل SMART")}{cooldown > 0 ? ` (${cooldown}s)` : ""}
+              </Button>
+              <Button size="middle" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>
+                {t("Improve wording", "تحسين الصياغة")}
+              </Button>
+              {canOverrideSmart && kpiId ? <Button size="middle" onClick={() => setOverrideOpen(true)}>{t("Admin override", "تجاوز المسؤول")}</Button> : null}
+            </Space> : null}
+            {smartError ? <Alert type="warning" showIcon title={smartError} /> : null}
+          </Space>
+        </Card>
+      ) : null}
+      <Modal open={wordingOpen} title={t("Wording suggestion", "اقتراح تحسين الصياغة")} onCancel={() => setWordingOpen(false)} footer={wording?.needs_improvement ? [
+        <Button key="keep" onClick={() => setWordingOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
+        <Button key="accept" type="primary" onClick={acceptWording}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
+      ] : <Button onClick={() => setWordingOpen(false)}>{t("Close", "إغلاق")}</Button>}>
+        {wording?.needs_improvement && wording.suggestion ? <Row gutter={12}>
+          <Col xs={24} md={12}><Typography.Text strong>{t("Original", "النص الأصلي")}</Typography.Text><Typography.Paragraph>{kpiName?.[ar ? "ar" : "en"] || ""}</Typography.Paragraph></Col>
+          <Col xs={24} md={12}><Typography.Text strong>{t("Suggestion", "الاقتراح")}</Typography.Text><Typography.Paragraph>{wording.suggestion[ar ? "ar" : "en"]}</Typography.Paragraph></Col>
+        </Row> : <Alert type="success" title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
+        {wording?.reason ? <Typography.Paragraph type="secondary">{wording.reason[ar ? "ar" : "en"]}</Typography.Paragraph> : null}
+      </Modal>
+      <Modal open={overrideOpen} title={t("Admin SMART override", "تجاوز المسؤول لتقييم SMART")} confirmLoading={overrideLoading} okText={t("Apply override", "تطبيق التجاوز")} cancelText={t("Cancel", "إلغاء")} onCancel={() => setOverrideOpen(false)} onOk={applyOverride} okButtonProps={{ disabled: !overrideReason.trim() || overrideReason.length > 1000 }}>
+        <Typography.Paragraph>{t("Provide a reason for approving this KPI without a passing AI score.", "اكتب سبب اعتماد مؤشر الأداء دون اجتياز تقييم الذكاء الاصطناعي.")}</Typography.Paragraph>
+        <Input.TextArea rows={4} maxLength={1000} showCount value={overrideReason} onChange={(event) => setOverrideReason(event.target.value)} />
+      </Modal>
       <Form.Item name={[kpiField.name, "id"]} hidden>
         <Input />
       </Form.Item>
@@ -207,6 +374,8 @@ export function PlanContentEditor({
   canUseObjectiveBank = false,
   serverFieldErrors = {},
   saveAsDraft = true,
+  canAnalyzeSmart = false,
+  canOverrideSmart = false,
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
@@ -476,6 +645,9 @@ export function PlanContentEditor({
                                         canRemove={kpiFields.length > 1}
                                         onRemove={() => kpiOps.remove(kpiField.name)}
                                         openComments={openComments}
+                                        planId={planId}
+                                        canAnalyzeSmart={canAnalyzeSmart}
+                                        canOverrideSmart={canOverrideSmart}
                                       />
                                     ),
                                   }))}
