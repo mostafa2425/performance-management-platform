@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, App, Button, Card, Col, Collapse, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Skeleton, Space, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Checkbox, Col, Collapse, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Skeleton, Space, Tag, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
@@ -253,40 +253,6 @@ function KpiFields({
       ) : null}
     >
       <InlineComments openComments={openComments} target="kpi" id={kpiId} ar={ar} />
-      {planId ? (
-        <Card size="small" style={{ marginBottom: 16, borderColor: "#cbd8ea" }} styles={{ body: { padding: 12 } }}>
-          <Space orientation="vertical" size={10} style={{ width: "100%" }}>
-            <Space wrap align="center">
-              <Typography.Text strong>SMART</Typography.Text>
-              {smart?.status === "passed" ? <Tag color="success">{smart.kind === "override" ? t("Passed by Admin override", "تم الاجتياز بتجاوز المسؤول") : t("SMART passed", "اجتاز تقييم SMART")}</Tag>
-                : smart?.status === "below_threshold" ? <Tag color="warning">{t("Below threshold", "أقل من الحد المطلوب")}</Tag>
-                : <Tag color="default">{t("Needs SMART Analysis", "يحتاج إلى تحليل SMART")}</Tag>}
-              {smart?.score != null ? <Typography.Text strong>{smart.score} / 100</Typography.Text> : null}
-              {smart?.threshold != null ? <Typography.Text type="secondary">{t("Required", "المطلوب")}: {smart.threshold}</Typography.Text> : null}
-            </Space>
-            {smart?.kind === "override" && smart.override_reason ? <Typography.Text type="secondary">{t("Admin reason", "سبب تجاوز المسؤول")}: {smart.override_reason}</Typography.Text> : null}
-            {smart?.arabic_changed_since_scoring ? <Alert type="info" showIcon title={t("Arabic wording changed since scoring. The SMART score is based on English content.", "تم تعديل الصياغة العربية بعد التقييم. تعتمد نتيجة SMART على المحتوى الإنجليزي.")} /> : null}
-            {smart?.criteria?.length ? (
-              <Collapse size="small" items={[{ key: "criteria", label: t("View SMART criteria feedback", "عرض ملاحظات معايير SMART"), children: (
-                <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-                  {smart.criteria.map((criterion) => <div key={criterion.key}>
-                    <Space wrap><Typography.Text strong>{criterion.key.replace("_", " ")}</Typography.Text><Tag>{criterion.score}/20</Tag></Space>
-                    <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>{ar ? criterion.feedback.ar : criterion.feedback.en}</Typography.Paragraph>
-                  </div>)}
-                  {smart.improvement_areas ? <Alert type="warning" title={t("Improvement areas", "مجالات التحسين")} description={ar ? smart.improvement_areas.ar : smart.improvement_areas.en} /> : null}
-                </Space>
-              )}]} />
-            ) : null}
-            {canAnalyzeSmart ? <Space wrap>
-              <Button size="middle" type="primary" loading={analysisLoading} disabled={analysisLoading || cooldown > 0 || analysisCached || !kpiName?.en?.trim() || !kpiType || !kpiDirection || kpiTarget == null} onClick={runSmartAnalysis}>
-                {t("SMART Analysis", "تحليل SMART")}{cooldown > 0 ? ` (${cooldown}s)` : ""}
-              </Button>
-              {canOverrideSmart && kpiId ? <Button size="middle" onClick={() => setOverrideOpen(true)}>{t("Admin override", "تجاوز المسؤول")}</Button> : null}
-            </Space> : null}
-            {smartError ? <Alert type="warning" showIcon title={smartError} /> : null}
-          </Space>
-        </Card>
-      ) : null}
       <Modal open={wordingOpen} title={t("Wording suggestion", "اقتراح تحسين الصياغة")} width={760} styles={{ body: { paddingTop: 12, paddingBottom: 8 } }} onCancel={() => setWordingOpen(false)} footer={wording?.needs_improvement ? [
         <Button key="keep" onClick={() => setWordingOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
         <Button key="accept" type="primary" onClick={acceptWording}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
@@ -318,7 +284,7 @@ function KpiFields({
         <Input />
       </Form.Item>
       <Form.Item label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} name={[kpiField.name, "name", "en"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
-        <Input dir="ltr" placeholder="Enter KPI name in English" suffix={canAnalyzeSmart ? <Button type="text" size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>{t("Improve", "تحسين")}</Button> : null} />
+        <Input dir="ltr" placeholder="Enter KPI name in English" suffix={canAnalyzeSmart ? <Button type="primary" size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>{t("Improve", "تحسين")}</Button> : null} />
       </Form.Item>
       <Form.Item label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} name={[kpiField.name, "name", "ar"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
         <Input dir="rtl" placeholder="أدخل اسم المؤشر بالعربية" />
@@ -373,6 +339,40 @@ function KpiFields({
           </Form.Item>
         </Col>
       </Row>
+      {planId ? (
+        <Card size="small" style={{ marginBottom: 16, borderColor: "#cbd8ea" }} styles={{ body: { padding: 12 } }}>
+          <Space orientation="vertical" size={10} style={{ width: "100%" }}>
+            <Space wrap align="center">
+              <Typography.Text strong>SMART</Typography.Text>
+              {smart?.status === "passed" ? <Tag color="success">{smart.kind === "override" ? t("Passed by Admin override", "تم الاجتياز بتجاوز المسؤول") : t("SMART passed", "اجتاز تقييم SMART")}</Tag>
+                : smart?.status === "below_threshold" ? <Tag color="warning">{t("Below threshold", "أقل من الحد المطلوب")}</Tag>
+                : <Tag color="default">{t("Needs SMART Analysis", "يحتاج إلى تحليل SMART")}</Tag>}
+              {smart?.score != null ? <Typography.Text strong>{smart.score} / 100</Typography.Text> : null}
+              {smart?.threshold != null ? <Typography.Text type="secondary">{t("Required", "المطلوب")}: {smart.threshold}</Typography.Text> : null}
+            </Space>
+            {smart?.kind === "override" && smart.override_reason ? <Typography.Text type="secondary">{t("Admin reason", "سبب تجاوز المسؤول")}: {smart.override_reason}</Typography.Text> : null}
+            {smart?.arabic_changed_since_scoring ? <Alert type="info" showIcon title={t("Arabic wording changed since scoring. The SMART score is based on English content.", "تم تعديل الصياغة العربية بعد التقييم. تعتمد نتيجة SMART على المحتوى الإنجليزي.")} /> : null}
+            {smart?.criteria?.length ? (
+              <Collapse size="small" items={[{ key: "criteria", label: t("View SMART criteria feedback", "عرض ملاحظات معايير SMART"), children: (
+                <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                  {smart.criteria.map((criterion) => <div key={criterion.key}>
+                    <Space wrap><Typography.Text strong>{criterion.key.replace("_", " ")}</Typography.Text><Tag>{criterion.score}/20</Tag></Space>
+                    <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>{ar ? criterion.feedback.ar : criterion.feedback.en}</Typography.Paragraph>
+                  </div>)}
+                  {smart.improvement_areas ? <Alert type="warning" title={t("Improvement areas", "مجالات التحسين")} description={ar ? smart.improvement_areas.ar : smart.improvement_areas.en} /> : null}
+                </Space>
+              )}]} />
+            ) : null}
+            {canAnalyzeSmart ? <Space wrap>
+              <Button size="middle" type="primary" loading={analysisLoading} disabled={analysisLoading || cooldown > 0 || analysisCached || !kpiName?.en?.trim() || !kpiType || !kpiDirection || kpiTarget == null} onClick={runSmartAnalysis}>
+                {t("SMART Analysis", "تحليل SMART")}{cooldown > 0 ? ` (${cooldown}s)` : ""}
+              </Button>
+              {canOverrideSmart && kpiId ? <Button size="middle" onClick={() => setOverrideOpen(true)}>{t("Admin override", "تجاوز المسؤول")}</Button> : null}
+            </Space> : null}
+            {smartError ? <Alert type="warning" showIcon title={smartError} /> : null}
+          </Space>
+        </Card>
+      ) : null}
     </Card>
   );
 }
@@ -411,7 +411,7 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
   };
   return (
     <>
-      <Button type="text" size="small" loading={loading} disabled={loading || cooldown > 0 || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} title={error || undefined} onClick={requestSuggestion}>{t("Improve", "تحسين")}</Button>
+      <Button type="primary" size="small" loading={loading} disabled={loading || cooldown > 0 || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} title={error || undefined} onClick={requestSuggestion}>{t("Improve", "تحسين")}</Button>
       <Modal open={open} title={t("Objective wording suggestion", "اقتراح تحسين صياغة الهدف")} onCancel={() => setOpen(false)} footer={result?.needs_improvement ? [
         <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
         <Button key="accept" type="primary" onClick={() => {
@@ -469,7 +469,7 @@ function ObjectiveModalWordingTools({ form, planId, enabled, t }: { form: Return
     } finally { setLoading(false); }
   };
   return <>
-    <Button type="text" size="small" loading={loading} disabled={!enabled || !planId || loading || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={request}>{t("Improve", "تحسين")}</Button>
+    <Button type="primary" size="small" loading={loading} disabled={!enabled || !planId || loading || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={request}>{t("Improve", "تحسين")}</Button>
     <Modal open={open} title={t("Objective wording suggestion", "اقتراح تحسين صياغة الهدف")} width={760} onCancel={() => setOpen(false)} footer={result?.needs_improvement && result.suggestion ? [
       <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
       <Button key="accept" type="primary" onClick={() => { form.setFieldValue("text", result.suggestion); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
@@ -531,7 +531,7 @@ function ObjectiveModalKpiWordingSuffix({ form, kpiIndex, planId, enabled, t }: 
     finally { setLoading(false); }
   };
   return <>
-    <Button type="text" size="small" loading={loading} disabled={!enabled || !planId || loading || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={request}>{t("Improve", "تحسين")}</Button>
+    <Button type="primary" size="small" loading={loading} disabled={!enabled || !planId || loading || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={request}>{t("Improve", "تحسين")}</Button>
     <Modal open={open} title={t("KPI wording suggestion", "اقتراح تحسين صياغة المؤشر")} width={760} onCancel={() => setOpen(false)} footer={result?.needs_improvement && result.suggestion ? [
       <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
       <Button key="accept" type="primary" onClick={() => { form.setFieldValue(["kpis", kpiIndex, "name"], result.suggestion); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
