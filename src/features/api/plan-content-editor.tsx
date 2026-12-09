@@ -120,6 +120,7 @@ function KpiFields({
   const kpiTarget = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "target"], form);
   const [smart, setSmart] = useState<KpiSmartResult | undefined>(() => form.getFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"]));
   const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [analysisCached, setAnalysisCached] = useState(false);
   const [wordingLoading, setWordingLoading] = useState(false);
   const [wordingOpen, setWordingOpen] = useState(false);
   const [wording, setWording] = useState<WordingSuggestionResponse | null>(null);
@@ -131,11 +132,12 @@ function KpiFields({
   useEffect(() => {
     setSmart(form.getFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"]));
   }, [form, objectiveIndex, kpiField.name]);
+  useEffect(() => { setAnalysisCached(false); }, [kpiName?.en, objectiveText?.en, kpiType, kpiDirection, kpiTarget, objectiveCategoryId]);
   useEffect(() => {
     if (cooldown <= 0) return;
     const timer = window.setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(timer);
-  }, [cooldown > 0]);
+  }, [cooldown]);
   const updateSmart = (value: KpiSmartResult) => {
     setSmart(value);
     form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"], value);
@@ -150,6 +152,7 @@ function KpiFields({
         objective: { text: { en: objectiveText?.en || "", ar: objectiveText?.ar || "" }, category_id: Number(objectiveCategoryId) },
       });
       updateSmart(result);
+      setAnalysisCached(result.cached);
       if (result.cached) setSmartError(t("This English content was already analysed. Change the English wording or measurement to run a new analysis.", "تم تحليل هذا المحتوى الإنجليزي من قبل. غيّر الصياغة الإنجليزية أو نوع القياس لإجراء تحليل جديد."));
     } catch (error) {
       const apiError = error as ApiRequestError;
@@ -198,7 +201,15 @@ function KpiFields({
   };
   const acceptWording = () => {
     if (!wording?.suggestion) return;
+    const englishChanged = wording.suggestion.en !== (kpiName?.en || "");
+    const arabicChanged = wording.suggestion.ar !== (kpiName?.ar || "");
     form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "name"], wording.suggestion);
+    if (englishChanged) {
+      updateSmart({ status: "unscored", kind: null, score: null, passed: false, threshold: smart?.threshold ?? 0, scored_language: null, criteria: null, improvement_areas: null, override_reason: null, arabic_changed_since_scoring: false });
+      setAnalysisCached(false);
+    } else if (arabicChanged && smart) {
+      updateSmart({ ...smart, arabic_changed_since_scoring: true });
+    }
     setWordingOpen(false);
   };
   const applyOverride = async () => {
@@ -271,7 +282,7 @@ function KpiFields({
               )} }]} />
             ) : null}
             {canAnalyzeSmart ? <Space wrap>
-              <Button size="middle" type="primary" loading={analysisLoading} disabled={analysisLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiType || !kpiDirection || kpiTarget == null} onClick={runSmartAnalysis}>
+              <Button size="middle" type="primary" loading={analysisLoading} disabled={analysisLoading || cooldown > 0 || analysisCached || !kpiName?.en?.trim() || !kpiType || !kpiDirection || kpiTarget == null} onClick={runSmartAnalysis}>
                 {t("SMART Analysis", "تحليل SMART")}{cooldown > 0 ? ` (${cooldown}s)` : ""}
               </Button>
               <Button size="middle" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>
