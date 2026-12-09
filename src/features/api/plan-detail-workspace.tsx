@@ -421,6 +421,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
       if (apiError.status === 422 && apiError.code === "domain_rule_violated" && details?.rule === "smart_score_below_threshold") {
         const threshold = Number(details.threshold);
         setSmartBlockers((details.kpis || []).map((item) => ({ ...item, threshold })));
+        window.setTimeout(() => document.getElementById(`plan-kpi-${details.kpis?.[0]?.kpi_id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
         message.error(t("Some KPIs need SMART Analysis before this action can be completed.", "بعض مؤشرات الأداء تحتاج إلى تحليل SMART قبل إتمام هذا الإجراء."));
         return;
       }
