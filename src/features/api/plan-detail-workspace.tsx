@@ -196,6 +196,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   const [itemForm] = Form.useForm();
   const [addObjectiveRequest, setAddObjectiveRequest] = useState(0);
   const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string[]>>({});
+  const [smartBlockers, setSmartBlockers] = useState<Array<{ kpi_id: number; objective_id: number; reason: "below_threshold" | "unscored"; score: number | null; threshold: number }>>([]);
   const [pendingAction, setPendingAction] = useState("");
   const [actionDialog, setActionDialog] = useState(false);
   const t = (en: string, arabic: string) => ar ? arabic : en;
@@ -408,12 +409,23 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
       return plansApi.transition(planId, action, { version: plan.version, ...payload });
     },
     onSuccess: async (updated: any) => {
+      setSmartBlockers([]);
       message.success(t("Workflow action completed", "تم تنفيذ الإجراء بنجاح"));
       setActionDialog(false);
       setPendingAction("");
       await refresh(updated?.id || planId);
     },
-    onError: (error: Error) => message.error(error.message),
+    onError: (error: Error) => {
+      const apiError = error as ApiRequestError;
+      const details = apiError.details as { rule?: string; threshold?: number; kpis?: Array<{ kpi_id: number; objective_id: number; reason: "below_threshold" | "unscored"; score: number | null }> } | undefined;
+      if (apiError.status === 422 && apiError.code === "domain_rule_violated" && details?.rule === "smart_score_below_threshold") {
+        const threshold = Number(details.threshold);
+        setSmartBlockers((details.kpis || []).map((item) => ({ ...item, threshold })));
+        message.error(t("Some KPIs need SMART Analysis before this action can be completed.", "بعض مؤشرات الأداء تحتاج إلى تحليل SMART قبل إتمام هذا الإجراء."));
+        return;
+      }
+      message.error(error.message);
+    },
   });
 
   const removePlan = useMutation({
@@ -662,6 +674,15 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
           />
         ) : null}
 
+        {smartBlockers.length ? (
+          <Alert
+            type="warning"
+            showIcon
+            title={t("SMART Analysis is required for some KPIs", "بعض مؤشرات الأداء تحتاج إلى تحليل SMART")}
+            description={t("Review the highlighted KPIs below, run SMART Analysis, then try the workflow action again.", "راجع مؤشرات الأداء المحددة أدناه، وشغّل تحليل SMART، ثم أعد تنفيذ الإجراء.")}
+          />
+        ) : null}
+
         <Collapse
           className="plan-detail-objectives-collapse"
           style={{ width: "100%" }}
@@ -717,6 +738,8 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                       openComments={plan.open_comments}
                       contentVisible={plan.content_visible !== false}
                       showRatingScale={mode === "manager" || mode === "employee"}
+                      showSmart={mode !== "employee"}
+                      smartBlockers={smartBlockers}
                       showCategory={mode !== "employee"}
                       canEdit={canEditContent}
                       onEditObjective={(index) => openItemEditor("objective", index)}
