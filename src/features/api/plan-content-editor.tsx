@@ -921,7 +921,7 @@ export function PlanContentEditor({
                                     style: kpiPanelStyle,
                                     extra: kpiFields.length > 1 ? (
                                       <Popconfirm title={t("Delete KPI?", "حذف مؤشر الأداء؟")} description={t("This KPI will be removed from this objective.", "سيتم حذف مؤشر الأداء من هذا الهدف.")} okText={t("Delete", "حذف")} cancelText={t("Keep", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => kpiOps.remove(kpiField.name)}>
-                                        <Button danger type="text" size="small" icon={<DeleteOutlined />} onClick={(event) => event.stopPropagation()}>{t("Delete", "حذف")}</Button>
+                                        <Button className="plan-kpi-delete-button" danger type="text" size="small" icon={<DeleteOutlined />} onClick={(event) => event.stopPropagation()}>{t("Delete", "حذف")}</Button>
                                       </Popconfirm>
                                     ) : null,
                                     children: (
@@ -1180,7 +1180,7 @@ export function PlanContentEditor({
                         removeKpi(field.name);
                         setActiveModalKpiKeys((current) => current.filter((key) => key !== String(field.name)));
                       }}>
-                        <Button danger type="text" size="small" icon={<DeleteOutlined />} onClick={(event) => event.stopPropagation()}>{t("Delete", "حذف")}</Button>
+                        <Button className="plan-kpi-delete-button" danger type="text" size="small" icon={<DeleteOutlined />} onClick={(event) => event.stopPropagation()}>{t("Delete", "حذف")}</Button>
                       </Popconfirm>
                     ) : null,
                     children: (
