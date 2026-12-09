@@ -1,9 +1,9 @@
 "use client";
 
-import { Alert, App, Button, Card, Checkbox, Col, Collapse, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Skeleton, Space, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Checkbox, Col, Collapse, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Skeleton, Space, Tag, theme, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { DeleteOutlined, DownOutlined, PlusOutlined } from "@ant-design/icons";
+import { CaretRightOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import type { KpiUnitsMeta, ObjectiveBankEntry, ObjectiveCategory, KpiSmartResult, WordingSuggestionResponse } from "@/lib/api/types";
 import { ApiRequestError } from "@/lib/api/client";
 import { plansApi } from "@/lib/api/endpoints";
@@ -600,6 +600,8 @@ export function PlanContentEditor({
   canOverrideSmart = false,
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
+  const { token } = theme.useToken();
+  const kpiPanelStyle: React.CSSProperties = { marginBottom: 12, background: token.colorFillAlter, borderRadius: token.borderRadiusLG, border: "none" };
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
   const [objectiveModalOpen, setObjectiveModalOpen] = useState(false);
   const [objectiveBankOpen, setObjectiveBankOpen] = useState(false);
@@ -904,7 +906,8 @@ export function PlanContentEditor({
                                   bordered={false}
                                   expandIconPlacement="end"
                                   className="plan-kpi-collapse"
-                  expandIcon={({ isActive }) => <DownOutlined style={{ color: "#163366", fontSize: 12, transition: "transform .2s", transform: isActive ? "rotate(180deg)" : "rotate(0deg)" }} />}
+                                  style={{ background: token.colorBgContainer }}
+                  expandIcon={({ isActive }) => <CaretRightOutlined rotate={isActive ? 90 : 0} style={{ color: token.colorPrimary, fontSize: 13, transition: "transform .2s" }} />}
                                   activeKey={activeKpiKeys[String(field.name)] || []}
                                   onChange={(keys) => setActiveKpiKeys((current) => ({
                                     ...current,
@@ -913,6 +916,7 @@ export function PlanContentEditor({
                                   items={kpiFields.map((kpiField, kpiIndex) => ({
                                     key: String(kpiField.name),
                                     label: t("KPI", "مؤشر الأداء") + " " + (kpiIndex + 1),
+                                    style: kpiPanelStyle,
                                     extra: kpiFields.length > 1 ? (
                                       <Popconfirm title={t("Delete KPI?", "حذف مؤشر الأداء؟")} description={t("This KPI will be removed from this objective.", "سيتم حذف مؤشر الأداء من هذا الهدف.")} okText={t("Delete", "حذف")} cancelText={t("Keep", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => kpiOps.remove(kpiField.name)}>
                                         <Button danger type="text" size="small" icon={<DeleteOutlined />} onClick={(event) => event.stopPropagation()}>{t("Delete", "حذف")}</Button>
@@ -1168,6 +1172,7 @@ export function PlanContentEditor({
                   items={kpiFields.map((field, index) => ({
                     key: String(field.name),
                     label: bilingual(objectiveForm.getFieldValue(["kpis", field.name, "name"]), ar) || `${t("New KPI", "مؤشر جديد")} ${index + 1}`,
+                    style: kpiPanelStyle,
                     extra: kpiFields.length > 1 ? (
                       <Popconfirm title={t("Delete KPI?", "حذف مؤشر الأداء؟")} okText={t("Delete", "حذف")} cancelText={t("Cancel", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => {
                         removeKpi(field.name);
