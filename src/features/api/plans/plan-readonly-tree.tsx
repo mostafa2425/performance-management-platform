@@ -206,7 +206,7 @@ export function PlanReadonlyTree({
                                   </div>)}
                                   {smart.improvement_areas ? <Alert type="warning" title={t("Improvement areas", "مجالات التحسين")} description={ar ? smart.improvement_areas.ar : smart.improvement_areas.en} /> : null}
                                 </Space>
-                              )} }]} /> : null}
+                              )}]} /> : null}
                             </Space>
                           </Col>
                         ) : null}
