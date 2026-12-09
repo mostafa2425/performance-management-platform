@@ -285,15 +285,28 @@ export function ApiManagerTeamWorkspace() {
                     title: t("Joined", "تاريخ الانضمام"),
                     key: "joining_date",
                     width: 140,
-                    render: (_: any, record: any) => record.employee?.joining_date
-                      ? new Date(record.employee.joining_date).toLocaleDateString(locale)
-                      : "—",
+                    render: (_: any, record: any) => record.employee?.joining_date ? (
+                      <Tag color="blue" style={{ marginInlineEnd: 0, whiteSpace: "nowrap" }}>
+                        {new Date(record.employee.joining_date).toLocaleDateString(locale)}
+                      </Tag>
+                    ) : (
+                      <Typography.Text type="secondary">—</Typography.Text>
+                    ),
                   },
                   {
                     title: t("Employment type", "نوع التوظيف"),
                     key: "employment_type",
                     width: 160,
-                    render: (_: any, record: any) => record.employee?.employment_type?.name || "—",
+                    render: (_: any, record: any) => {
+                      const employmentType = record.employee?.employment_type?.name;
+                      return employmentType ? (
+                        <Tag color="geekblue" style={{ marginInlineEnd: 0, whiteSpace: "nowrap" }}>
+                          {employmentType}
+                        </Tag>
+                      ) : (
+                        <Typography.Text type="secondary">—</Typography.Text>
+                      );
+                    },
                   },
                   {
                     title: t("Job title", "المسمى الوظيفي"),
