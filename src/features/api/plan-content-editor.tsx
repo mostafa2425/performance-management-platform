@@ -290,23 +290,28 @@ function KpiFields({
           </Space>
         </Card>
       ) : null}
-      <Modal open={wordingOpen} title={t("Wording suggestion", "اقتراح تحسين الصياغة")} onCancel={() => setWordingOpen(false)} footer={wording?.needs_improvement ? [
+      <Modal open={wordingOpen} title={t("Wording suggestion", "اقتراح تحسين الصياغة")} width={760} styles={{ body: { paddingTop: 12, paddingBottom: 8 } }} onCancel={() => setWordingOpen(false)} footer={wording?.needs_improvement ? [
         <Button key="keep" onClick={() => setWordingOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
         <Button key="accept" type="primary" onClick={acceptWording}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
       ] : <Button onClick={() => setWordingOpen(false)}>{t("Close", "إغلاق")}</Button>}>
-        {wording?.needs_improvement && wording.suggestion ? <Row gutter={12}>
+        {wording?.needs_improvement && wording.suggestion ? <Row gutter={[12, 12]}>
           <Col xs={24} md={12}>
-            <Typography.Text strong>{t("Original", "النص الأصلي")}</Typography.Text>
-            <Typography.Paragraph dir="ltr">{kpiName?.en || ""}</Typography.Paragraph>
-            <Typography.Paragraph dir="rtl">{kpiName?.ar || ""}</Typography.Paragraph>
+            <Card size="small" title={t("Original", "النص الأصلي")} styles={{ body: { padding: 12 } }}>
+              <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{kpiName?.en || ""}</Typography.Paragraph>
+                <Typography.Paragraph dir="rtl" style={{ margin: 0 }}>{kpiName?.ar || ""}</Typography.Paragraph>
+              </Space>
+            </Card>
           </Col>
           <Col xs={24} md={12}>
-            <Typography.Text strong>{t("Suggestion", "الاقتراح")}</Typography.Text>
-            <Typography.Paragraph dir="ltr">{wording.suggestion.en}</Typography.Paragraph>
-            <Typography.Paragraph dir="rtl">{wording.suggestion.ar}</Typography.Paragraph>
+            <Card size="small" title={t("Suggested", "الصياغة المقترحة")} styles={{ body: { padding: 12 } }}>
+              <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{wording.suggestion.en}</Typography.Paragraph>
+                <Typography.Paragraph dir="rtl" style={{ margin: 0 }}>{wording.suggestion.ar}</Typography.Paragraph>
+              </Space>
+            </Card>
           </Col>
-        </Row> : <Alert type="success" title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
-        {wording?.reason ? <Typography.Paragraph type="secondary">{wording.reason[ar ? "ar" : "en"]}</Typography.Paragraph> : null}
+        </Row> : <Alert type="success" showIcon title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
       </Modal>
       <Modal open={overrideOpen} title={t("Admin SMART override", "تجاوز المسؤول لتقييم SMART")} confirmLoading={overrideLoading} okText={t("Apply override", "تطبيق التجاوز")} cancelText={t("Cancel", "إلغاء")} onCancel={() => setOverrideOpen(false)} onOk={applyOverride} okButtonProps={{ disabled: !overrideReason.trim() || overrideReason.length > 1000 }}>
         <Typography.Paragraph>{t("Provide a reason for approving this KPI without a passing AI score.", "اكتب سبب اعتماد مؤشر الأداء دون اجتياز تقييم الذكاء الاصطناعي.")}</Typography.Paragraph>
