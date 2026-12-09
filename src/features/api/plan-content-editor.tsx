@@ -3,7 +3,7 @@
 import { Alert, App, Button, Card, Checkbox, Col, Collapse, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Skeleton, Space, Tag, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, DownOutlined, PlusOutlined } from "@ant-design/icons";
 import type { KpiUnitsMeta, ObjectiveBankEntry, ObjectiveCategory, KpiSmartResult, WordingSuggestionResponse } from "@/lib/api/types";
 import { ApiRequestError } from "@/lib/api/client";
 import { plansApi } from "@/lib/api/endpoints";
@@ -295,10 +295,10 @@ function KpiFields({
         <Input />
       </Form.Item>
       <Form.Item label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} name={[kpiField.name, "name", "en"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
-        <Input dir="ltr" placeholder="Enter KPI name in English" suffix={canAnalyzeSmart ? <Button type="primary" size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={() => requestWording("en")}>{t("Improve", "تحسين")}</Button> : null} />
+        <Input dir="ltr" placeholder="Enter KPI name in English" suffix={canAnalyzeSmart ? <Button type="primary" size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim() || kpiTarget == null} onClick={() => requestWording("en")}>{t("Improve", "تحسين")}</Button> : null} />
       </Form.Item>
       <Form.Item label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} name={[kpiField.name, "name", "ar"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
-        <Input dir="rtl" placeholder="أدخل اسم المؤشر بالعربية" suffix={canAnalyzeSmart ? <Button type="primary" size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.ar?.trim() || !kpiName?.en?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={() => requestWording("ar")}>{t("Improve", "تحسين")}</Button> : null} />
+        <Input dir="rtl" placeholder="أدخل اسم المؤشر بالعربية" suffix={canAnalyzeSmart ? <Button type="primary" size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.ar?.trim() || !kpiName?.en?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim() || kpiTarget == null} onClick={() => requestWording("ar")}>{t("Improve", "تحسين")}</Button> : null} />
       </Form.Item>
       <Row gutter={[16, 0]}>
         <Col xs={24} md={12}>
@@ -532,7 +532,7 @@ function ObjectiveModalKpiWordingSuffix({ form, kpiIndex, planId, enabled, langu
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<WordingSuggestionResponse | null>(null);
   const request = async () => {
-    if (!planId || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()) return;
+    if (!planId || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim() || target == null) return;
     setLoading(true);
     try {
       const response = await plansApi.wordingSuggestions(planId, { type: "kpi", text: { en: name.en, ar: name.ar }, objective_text: { en: objectiveText.en, ar: objectiveText.ar }, kpi: { measurement_type: measurementType, direction, target: target == null ? null : Number(target) } });
@@ -541,7 +541,7 @@ function ObjectiveModalKpiWordingSuffix({ form, kpiIndex, planId, enabled, langu
     finally { setLoading(false); }
   };
   return <>
-    <Button type="primary" size="small" loading={loading} disabled={!enabled || !planId || loading || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={request}>{t("Improve", "تحسين")}</Button>
+    <Button type="primary" size="small" loading={loading} disabled={!enabled || !planId || loading || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim() || target == null} onClick={request}>{t("Improve", "تحسين")}</Button>
     <Modal open={open} title={t("KPI wording suggestion", "اقتراح تحسين صياغة المؤشر")} width={760} onCancel={() => setOpen(false)} footer={result?.needs_improvement && result.suggestion ? [
       <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
       <Button key="accept" type="primary" onClick={() => { form.setFieldValue(["kpis", kpiIndex, "name", language], result.suggestion![language]); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
@@ -649,6 +649,10 @@ export function PlanContentEditor({
       }
       for (const [index, kpi] of (values.kpis || []).entries()) {
         if (!kpi?.name?.en?.trim() || !kpi?.name?.ar?.trim()) continue;
+        if (kpi.target == null) {
+          items.push({ key: "kpi-" + index, label: t("KPI", "مؤشر الأداء") + " " + (index + 1), target: "kpi", index, original: { en: kpi.name.en, ar: kpi.name.ar }, needsImprovement: false, error: t("Enter a target before requesting wording suggestions.", "أدخل المستهدف قبل طلب تحسين الصياغة.") });
+          continue;
+        }
         try {
           const result = await plansApi.wordingSuggestions(planId, { type: "kpi", text: { en: kpi.name.en, ar: kpi.name.ar }, objective_text: { en: values.text?.en || "", ar: values.text?.ar || "" }, kpi: { measurement_type: kpi.measurement_type, direction: kpi.direction, target: kpi.target == null ? null : Number(kpi.target) } });
           items.push({ key: "kpi-" + index, label: t("KPI", "مؤشر الأداء") + " " + (index + 1), target: "kpi", index, original: { en: kpi.name.en, ar: kpi.name.ar }, suggestion: result.suggestion || undefined, needsImprovement: result.needs_improvement });
@@ -872,6 +876,8 @@ export function PlanContentEditor({
                                   bordered={false}
                                   expandIconPosition="end"
                                   className="plan-kpi-collapse"
+                  expandIcon={({ isActive }) => <DownOutlined style={{ color: "#163366", fontSize: 12, transition: "transform .2s", transform: isActive ? "rotate(180deg)" : "rotate(0deg)" }} />}
+                  expandIcon={({ isActive }) => <DownOutlined style={{ color: "#163366", fontSize: 12, transition: "transform .2s", transform: isActive ? "rotate(180deg)" : "rotate(0deg)" }} />}
                                   activeKey={activeKpiKeys[String(field.name)] || []}
                                   onChange={(keys) => setActiveKpiKeys((current) => ({
                                     ...current,
