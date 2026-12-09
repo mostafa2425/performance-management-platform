@@ -28,7 +28,7 @@ export type KpiSmartResult={
   override_reason:string|null;
   arabic_changed_since_scoring:boolean;
 };
-export type SmartAnalysisResponse=KpiSmartResult & {cached:boolean;fingerprint:string};
+export type SmartAnalysisResponse=Omit<KpiSmartResult,"arabic_changed_since_scoring"> & {cached:boolean;fingerprint:string};
 export type WordingSuggestionResponse={needs_improvement:boolean;suggestion:{en:string;ar:string}|null;reason:{en:string;ar:string}};
 export type SmartScoreBlocker={kpi_id:number;objective_id:number;reason:"below_threshold"|"unscored";score:number|null};
 export type SmartScoreBlockerDetails={rule:"smart_score_below_threshold";threshold:number;kpis:SmartScoreBlocker[]};
