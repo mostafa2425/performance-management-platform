@@ -355,6 +355,13 @@ function KpiFields({
           </Form.Item>
         </Col>
       </Row>
+      {canAnalyzeSmart ? (
+        <Space wrap style={{ marginBottom: 12 }}>
+          <Button size="middle" type="primary" loading={analysisLoading} disabled={analysisLoading || cooldown > 0 || analysisCached || !kpiName?.en?.trim() || !kpiType || !kpiDirection || kpiTarget == null} onClick={runSmartAnalysis}>
+            {t("SMART Analysis", "تحليل SMART")}{cooldown > 0 ? ` (${cooldown}s)` : ""}
+          </Button>
+        </Space>
+      ) : null}
       {planId ? (
         <Card size="small" style={{ marginBottom: 16, borderColor: "#cbd8ea" }} styles={{ body: { padding: 12 } }}>
           <Space orientation="vertical" size={10} style={{ width: "100%" }}>
@@ -379,12 +386,7 @@ function KpiFields({
                 </Space>
               )}]} />
             ) : null}
-            {canAnalyzeSmart ? <Space wrap>
-              <Button size="middle" type="primary" loading={analysisLoading} disabled={analysisLoading || cooldown > 0 || analysisCached || !kpiName?.en?.trim() || !kpiType || !kpiDirection || kpiTarget == null} onClick={runSmartAnalysis}>
-                {t("SMART Analysis", "تحليل SMART")}{cooldown > 0 ? ` (${cooldown}s)` : ""}
-              </Button>
-              {canOverrideSmart && kpiId ? <Button size="middle" onClick={() => setOverrideOpen(true)}>{t("Admin override", "تجاوز المسؤول")}</Button> : null}
-            </Space> : null}
+            {canOverrideSmart && kpiId ? <Button size="middle" onClick={() => setOverrideOpen(true)}>{t("Admin override", "تجاوز المسؤول")}</Button> : null}
             {smartError ? <Alert type="warning" showIcon title={smartError} /> : null}
           </Space>
         </Card>
