@@ -169,7 +169,13 @@ export function PlanReadonlyTree({
                       kpi: { name: { en: kpi.name.en, ar: kpi.name.ar || "" }, measurement_type: kpi.measurement_type, direction: kpi.direction, target: Number(kpi.target) },
                       objective: { text: { en: objective.text.en, ar: objective.text.ar || "" }, category_id: Number(objective.category_id ?? objective.category?.id) },
                     });
-                    setSmartResults((current) => ({ ...current, [kpiKey]: result as KpiSmartResult }));
+                    setSmartResults((current) => ({
+                      ...current,
+                      [kpiKey]: {
+                        ...result,
+                        arabic_changed_since_scoring: current[kpiKey]?.arabic_changed_since_scoring ?? false,
+                      },
+                    }));
                     if (result.cached) message.info(t("This content was already analysed.", "تم تحليل هذا المحتوى من قبل."));
                   } catch (error) {
                     message.error(error instanceof Error ? error.message : t("Could not run SMART Analysis.", "تعذر تشغيل تحليل SMART."));

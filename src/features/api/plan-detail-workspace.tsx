@@ -770,7 +770,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                 addObjectiveRequest={addObjectiveRequest}
                 loading={save.isPending}
                 saveAsDraft={mode === "manager"}
-                canAnalyzeSmart={mode !== "employee" && (mode === "manager" ? canEdit : canEditContent)}
+                canAnalyzeSmart={mode === "manager" ? canEdit : canEditContent}
                 canOverrideSmart={mode === "admin" && ["draft", "returned", "pending_admin"].includes(planStatusKey)}
                 onSave={(objectives) => save.mutate(objectives)}
               />
@@ -841,7 +841,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                         planId={planId}
                         canUseObjectiveBank={mode === "manager" && canEdit}
                         serverFieldErrors={serverFieldErrors}
-                        canAnalyzeSmart={mode !== "employee" && (mode === "manager" ? canEdit : canEditContent)}
+                        canAnalyzeSmart={mode === "manager" ? canEdit : canEditContent}
                         canOverrideSmart={mode === "admin" && ["draft", "returned", "pending_admin"].includes(planStatusKey)}
                         onSave={(objectives) => save.mutate(objectives)}
                       />
