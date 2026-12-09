@@ -739,7 +739,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                       openComments={plan.open_comments}
                       contentVisible={plan.content_visible !== false}
                       showRatingScale={mode === "manager" || mode === "employee"}
-                      showSmart={mode !== "employee"}
+                      showSmart
                       smartBlockers={smartBlockers}
                       showCategory={mode !== "employee"}
                       canEdit={canEditContent}
