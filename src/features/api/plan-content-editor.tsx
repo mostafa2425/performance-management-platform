@@ -135,6 +135,7 @@ function KpiFields({
   const [wordingLoading, setWordingLoading] = useState(false);
   const [wordingOpen, setWordingOpen] = useState(false);
   const [wording, setWording] = useState<WordingSuggestionResponse | null>(null);
+  const [wordingLanguage, setWordingLanguage] = useState<"en" | "ar">("en");
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overrideReason, setOverrideReason] = useState("");
   const [overrideLoading, setOverrideLoading] = useState(false);
@@ -178,7 +179,8 @@ function KpiFields({
       setAnalysisLoading(false);
     }
   };
-  const requestWording = async () => {
+  const requestWording = async (language: "en" | "ar") => {
+    setWordingLanguage(language);
     if (!planId || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()) return;
     setWordingLoading(true);
     setSmartError("");
@@ -208,9 +210,9 @@ function KpiFields({
   };
   const acceptWording = () => {
     if (!wording?.suggestion) return;
-    const englishChanged = wording.suggestion.en !== (kpiName?.en || "");
-    const arabicChanged = wording.suggestion.ar !== (kpiName?.ar || "");
-    form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "name"], wording.suggestion);
+    const englishChanged = wordingLanguage === "en" && wording.suggestion.en !== (kpiName?.en || "");
+    const arabicChanged = wordingLanguage === "ar" && wording.suggestion.ar !== (kpiName?.ar || "");
+    form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "name", wordingLanguage], wording.suggestion[wordingLanguage]);
     if (englishChanged) {
       form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"], undefined);
       setAnalysisCached(false);
@@ -272,16 +274,14 @@ function KpiFields({
           <Col xs={24} md={12}>
             <Card size="small" title={t("Original", "النص الأصلي")} styles={{ body: { padding: 12 } }}>
               <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-                <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{kpiName?.en || ""}</Typography.Paragraph>
-                <Typography.Paragraph dir="rtl" style={{ margin: 0 }}>{kpiName?.ar || ""}</Typography.Paragraph>
+                <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{wordingLanguage === "en" ? kpiName?.en || "" : kpiName?.ar || ""}</Typography.Paragraph>
               </Space>
             </Card>
           </Col>
           <Col xs={24} md={12}>
             <Card size="small" title={t("Suggested", "الصياغة المقترحة")} styles={{ body: { padding: 12 } }}>
               <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-                <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{wording.suggestion.en}</Typography.Paragraph>
-                <Typography.Paragraph dir="rtl" style={{ margin: 0 }}>{wording.suggestion.ar}</Typography.Paragraph>
+                <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{wording.suggestion[wordingLanguage]}</Typography.Paragraph>
               </Space>
             </Card>
           </Col>
@@ -295,10 +295,10 @@ function KpiFields({
         <Input />
       </Form.Item>
       <Form.Item label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} name={[kpiField.name, "name", "en"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
-        <Input dir="ltr" placeholder="Enter KPI name in English" suffix={canAnalyzeSmart ? <Button type="primary" size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>{t("Improve", "تحسين")}</Button> : null} />
+        <Input dir="ltr" placeholder="Enter KPI name in English" suffix={canAnalyzeSmart ? <Button type="primary" size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={() => requestWording("en")}>{t("Improve", "تحسين")}</Button> : null} />
       </Form.Item>
       <Form.Item label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} name={[kpiField.name, "name", "ar"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
-        <Input dir="rtl" placeholder="أدخل اسم المؤشر بالعربية" />
+        <Input dir="rtl" placeholder="أدخل اسم المؤشر بالعربية" suffix={canAnalyzeSmart ? <Button type="primary" size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.ar?.trim() || !kpiName?.en?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={() => requestWording("ar")}>{t("Improve", "تحسين")}</Button> : null} />
       </Form.Item>
       <Row gutter={[16, 0]}>
         <Col xs={24} md={12}>
@@ -388,7 +388,7 @@ function KpiFields({
   );
 }
 
-function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveIndex: number; planId?: number; ar: boolean; t: (en: string, arabic: string) => string }) {
+function ObjectiveWordingTools({ objectiveIndex, planId, ar, language, t }: { objectiveIndex: number; planId?: number; ar: boolean; language: "en" | "ar"; t: (en: string, arabic: string) => string }) {
   const form = Form.useFormInstance();
   const textValue = Form.useWatch(["objectives", objectiveIndex, "text"], form);
   const categoryId = Form.useWatch(["objectives", objectiveIndex, "category_id"], form);
@@ -427,9 +427,10 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
         <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
         <Button key="accept" type="primary" onClick={() => {
           if (result.suggestion) {
-            const englishChanged = result.suggestion.en !== (textValue?.en || "");
-            const arabicChanged = result.suggestion.ar !== (textValue?.ar || "");
-            form.setFieldValue(["objectives", objectiveIndex, "text"], result.suggestion);
+            const original = textValue?.[language] || "";
+            form.setFieldValue(["objectives", objectiveIndex, "text", language], result.suggestion[language]);
+            const englishChanged = language === "en" && result.suggestion.en !== original;
+            const arabicChanged = language === "ar" && result.suggestion.ar !== original;
             const kpis = form.getFieldValue(["objectives", objectiveIndex, "kpis"]) || [];
             if (englishChanged) {
               form.setFieldValue(["objectives", objectiveIndex, "kpis"], kpis.map((kpi: ObjectiveDraft["kpis"][number]) => ({ ...kpi, smart: undefined })));
@@ -446,13 +447,11 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
         {result?.needs_improvement && result.suggestion ? <Row gutter={12}>
           <Col xs={24} md={12}>
             <Typography.Text strong>{t("Original", "النص الأصلي")}</Typography.Text>
-            <Typography.Paragraph dir="ltr">{textValue?.en}</Typography.Paragraph>
-            <Typography.Paragraph dir="rtl">{textValue?.ar}</Typography.Paragraph>
+            <Typography.Paragraph dir={language === "en" ? "ltr" : "rtl"}>{textValue?.[language]}</Typography.Paragraph>
           </Col>
           <Col xs={24} md={12}>
             <Typography.Text strong>{t("Suggestion", "الاقتراح")}</Typography.Text>
-            <Typography.Paragraph dir="ltr">{result.suggestion.en}</Typography.Paragraph>
-            <Typography.Paragraph dir="rtl">{result.suggestion.ar}</Typography.Paragraph>
+            <Typography.Paragraph dir={language === "en" ? "ltr" : "rtl"}>{result.suggestion[language]}</Typography.Paragraph>
           </Col>
         </Row> : <Alert type="success" title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
         {result?.reason ? <Typography.Paragraph type="secondary">{result.reason[ar ? "ar" : "en"]}</Typography.Paragraph> : null}
@@ -462,7 +461,7 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
 }
 
 
-function ObjectiveModalWordingTools({ form, planId, enabled, t }: { form: ReturnType<typeof Form.useForm>[0]; planId?: number; enabled: boolean; t: (en: string, arabic: string) => string }) {
+function ObjectiveModalWordingTools({ form, planId, enabled, language, t }: { form: ReturnType<typeof Form.useForm>[0]; planId?: number; enabled: boolean; language: "en" | "ar"; t: (en: string, arabic: string) => string }) {
   const { message } = App.useApp();
   const textValue = Form.useWatch("text", form) as { en?: string; ar?: string } | undefined;
   const categoryId = Form.useWatch("category_id", form);
@@ -483,11 +482,11 @@ function ObjectiveModalWordingTools({ form, planId, enabled, t }: { form: Return
     <Button type="primary" size="small" loading={loading} disabled={!enabled || !planId || loading || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={request}>{t("Improve", "تحسين")}</Button>
     <Modal open={open} title={t("Objective wording suggestion", "اقتراح تحسين صياغة الهدف")} width={760} onCancel={() => setOpen(false)} footer={result?.needs_improvement && result.suggestion ? [
       <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
-      <Button key="accept" type="primary" onClick={() => { form.setFieldValue("text", result.suggestion); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
+      <Button key="accept" type="primary" onClick={() => { form.setFieldValue(["text", language], result.suggestion![language]); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
     ] : <Button onClick={() => setOpen(false)}>{t("Close", "إغلاق")}</Button>}>
       {result?.needs_improvement && result.suggestion ? <Row gutter={[12, 12]}>
-        <Col xs={24} md={12}><Card size="small" title={t("Original", "النص الأصلي")}><Typography.Paragraph dir="ltr">{textValue?.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{textValue?.ar}</Typography.Paragraph></Card></Col>
-        <Col xs={24} md={12}><Card size="small" title={t("Suggested", "الصياغة المقترحة")}><Typography.Paragraph dir="ltr">{result.suggestion.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{result.suggestion.ar}</Typography.Paragraph></Card></Col>
+        <Col xs={24} md={12}><Card size="small" title={t("Original", "النص الأصلي")}><Typography.Paragraph dir={language === "en" ? "ltr" : "rtl"}>{textValue?.[language]}</Typography.Paragraph></Card></Col>
+        <Col xs={24} md={12}><Card size="small" title={t("Suggested", "الصياغة المقترحة")}><Typography.Paragraph dir={language === "en" ? "ltr" : "rtl"}>{result.suggestion[language]}</Typography.Paragraph></Card></Col>
       </Row> : <Alert type="success" showIcon title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
     </Modal>
   </>;
@@ -522,7 +521,7 @@ function ObjectiveModalKpiAiTools({ form, kpiIndex, planId, enabled, t }: { form
   </>;
 }
 
-function ObjectiveModalKpiWordingSuffix({ form, kpiIndex, planId, enabled, t }: { form: ReturnType<typeof Form.useForm>[0]; kpiIndex: number; planId?: number; enabled: boolean; t: (en: string, arabic: string) => string }) {
+function ObjectiveModalKpiWordingSuffix({ form, kpiIndex, planId, enabled, language, t }: { form: ReturnType<typeof Form.useForm>[0]; kpiIndex: number; planId?: number; enabled: boolean; language: "en" | "ar"; t: (en: string, arabic: string) => string }) {
   const { message } = App.useApp();
   const name = Form.useWatch(["kpis", kpiIndex, "name"], form) as { en?: string; ar?: string } | undefined;
   const objectiveText = Form.useWatch("text", form) as { en?: string; ar?: string } | undefined;
@@ -545,11 +544,11 @@ function ObjectiveModalKpiWordingSuffix({ form, kpiIndex, planId, enabled, t }: 
     <Button type="primary" size="small" loading={loading} disabled={!enabled || !planId || loading || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={request}>{t("Improve", "تحسين")}</Button>
     <Modal open={open} title={t("KPI wording suggestion", "اقتراح تحسين صياغة المؤشر")} width={760} onCancel={() => setOpen(false)} footer={result?.needs_improvement && result.suggestion ? [
       <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
-      <Button key="accept" type="primary" onClick={() => { form.setFieldValue(["kpis", kpiIndex, "name"], result.suggestion); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
+      <Button key="accept" type="primary" onClick={() => { form.setFieldValue(["kpis", kpiIndex, "name", language], result.suggestion![language]); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
     ] : <Button onClick={() => setOpen(false)}>{t("Close", "إغلاق")}</Button>}>
       {result?.needs_improvement && result.suggestion ? <Row gutter={[12, 12]}>
-        <Col xs={24} md={12}><Card size="small" title={t("Original", "النص الأصلي")}><Typography.Paragraph dir="ltr">{name?.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{name?.ar}</Typography.Paragraph></Card></Col>
-        <Col xs={24} md={12}><Card size="small" title={t("Suggested", "الصياغة المقترحة")}><Typography.Paragraph dir="ltr">{result.suggestion.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{result.suggestion.ar}</Typography.Paragraph></Card></Col>
+        <Col xs={24} md={12}><Card size="small" title={t("Original", "النص الأصلي")}><Typography.Paragraph dir={language === "en" ? "ltr" : "rtl"}>{name?.[language]}</Typography.Paragraph></Card></Col>
+        <Col xs={24} md={12}><Card size="small" title={t("Suggested", "الصياغة المقترحة")}><Typography.Paragraph dir={language === "en" ? "ltr" : "rtl"}>{result.suggestion[language]}</Typography.Paragraph></Card></Col>
       </Row> : <Alert type="success" showIcon title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
     </Modal>
   </>;
@@ -857,20 +856,22 @@ export function PlanContentEditor({
                             label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")}
                             rules={[{ required: true, whitespace: true, max: 2000, message: t("English objective text is required (max 2,000 characters).", "نص الهدف بالإنجليزية مطلوب (بحد أقصى 2000 حرف).") }]}
                           >
-                            <Input dir="ltr" disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="Enter objective in English" suffix={planId && !Boolean(form.getFieldValue(["objectives", field.name, "id"])) ? <ObjectiveWordingTools objectiveIndex={field.name} planId={planId} ar={ar} t={t} /> : null} />
+                            <Input dir="ltr" disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="Enter objective in English" suffix={planId && !Boolean(form.getFieldValue(["objectives", field.name, "id"])) ? <ObjectiveWordingTools objectiveIndex={field.name} planId={planId} ar={ar} language="en" t={t} /> : null} />
                           </Form.Item>
                           <Form.Item
                             name={[field.name, "text", "ar"]}
                             label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")}
                             rules={[{ required: true, whitespace: true, max: 2000, message: t("Arabic objective text is required (max 2,000 characters).", "نص الهدف بالعربية مطلوب (بحد أقصى 2000 حرف).") }]}
                           >
-                            <Input dir="rtl" disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="أدخل الهدف بالعربية" />
+                            <Input dir="rtl" disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="أدخل الهدف بالعربية" suffix={planId && !Boolean(form.getFieldValue(["objectives", field.name, "id"])) ? <ObjectiveWordingTools objectiveIndex={field.name} planId={planId} ar={ar} language="ar" t={t} /> : null} />
                           </Form.Item>
                           <Form.List name={[field.name, "kpis"]}>
                             {(kpiFields, kpiOps) => (
-                              <Space orientation="vertical" style={{ width: "100%" }} size={8}>
+                              <Space orientation="vertical" style={{ width: "100%" }} size={14}>
                                 <Collapse
                                   bordered={false}
+                                  expandIconPosition="end"
+                                  className="plan-kpi-collapse"
                                   activeKey={activeKpiKeys[String(field.name)] || []}
                                   onChange={(keys) => setActiveKpiKeys((current) => ({
                                     ...current,
@@ -1107,16 +1108,18 @@ export function PlanContentEditor({
             <Select showSearch placeholder={t("Select objective category", "اختر تصنيف الهدف")} optionFilterProp="label" options={categories.map((category) => ({ value: category.id, label: bilingual(category.name, ar) }))} />
           </Form.Item>
           <Form.Item name={["text", "en"]} label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
-            <Input dir="ltr" placeholder="Enter objective in English" suffix={<ObjectiveModalWordingTools form={objectiveForm} planId={planId} enabled={canAnalyzeSmart} t={t} />} />
+            <Input dir="ltr" placeholder="Enter objective in English" suffix={<ObjectiveModalWordingTools form={objectiveForm} planId={planId} enabled={canAnalyzeSmart} language="en" t={t} />} />
           </Form.Item>
           <Form.Item name={["text", "ar"]} label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
-            <Input dir="rtl" placeholder="أدخل الهدف بالعربية" />
+            <Input dir="rtl" placeholder="أدخل الهدف بالعربية" suffix={<ObjectiveModalWordingTools form={objectiveForm} planId={planId} enabled={canAnalyzeSmart} language="ar" t={t} />} />
           </Form.Item>
           <Form.List name="kpis">
             {(kpiFields, { add: addKpi, remove: removeKpi }) => (
-              <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+              <Space orientation="vertical" size={14} style={{ width: "100%" }}>
                 <Collapse
                   bordered={false}
+                  expandIconPosition="end"
+                  className="plan-kpi-collapse"
                   activeKey={activeModalKpiKeys}
                   onChange={(keys) => setActiveModalKpiKeys(Array.isArray(keys) ? keys.map(String) : [String(keys)])}
                   items={kpiFields.map((field, index) => ({
@@ -1134,8 +1137,8 @@ export function PlanContentEditor({
                             </Popconfirm>
                           ) : null}
                         </div>
-                        <Form.Item name={[field.name, "name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="ltr" placeholder="Enter KPI name in English" suffix={<ObjectiveModalKpiWordingSuffix form={objectiveForm} kpiIndex={field.name} planId={planId} enabled={canAnalyzeSmart} t={t} />} /></Form.Item>
-                        <Form.Item name={[field.name, "name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="rtl" placeholder="أدخل اسم المؤشر بالعربية" /></Form.Item>
+                        <Form.Item name={[field.name, "name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="ltr" placeholder="Enter KPI name in English" suffix={<ObjectiveModalKpiWordingSuffix form={objectiveForm} kpiIndex={field.name} planId={planId} enabled={canAnalyzeSmart} language="en" t={t} />} /></Form.Item>
+                        <Form.Item name={[field.name, "name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="rtl" placeholder="أدخل اسم المؤشر بالعربية" suffix={<ObjectiveModalKpiWordingSuffix form={objectiveForm} kpiIndex={field.name} planId={planId} enabled={canAnalyzeSmart} language="ar" t={t} />} /></Form.Item>
                         <ObjectiveModalKpiAiTools form={objectiveForm} kpiIndex={field.name} planId={planId} enabled={canAnalyzeSmart} t={t} />
                         <Row gutter={[12, 0]}>
                           <Col xs={24} md={12}>
