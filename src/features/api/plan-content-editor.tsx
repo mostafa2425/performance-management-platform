@@ -422,7 +422,23 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
       </Space>
       <Modal open={open} title={t("Objective wording suggestion", "اقتراح تحسين صياغة الهدف")} onCancel={() => setOpen(false)} footer={result?.needs_improvement ? [
         <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
-        <Button key="accept" type="primary" onClick={() => { if (result.suggestion) form.setFieldValue(["objectives", objectiveIndex, "text"], result.suggestion); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
+        <Button key="accept" type="primary" onClick={() => {
+          if (result.suggestion) {
+            const englishChanged = result.suggestion.en !== (textValue?.en || "");
+            const arabicChanged = result.suggestion.ar !== (textValue?.ar || "");
+            form.setFieldValue(["objectives", objectiveIndex, "text"], result.suggestion);
+            const kpis = form.getFieldValue(["objectives", objectiveIndex, "kpis"]) || [];
+            if (englishChanged) {
+              form.setFieldValue(["objectives", objectiveIndex, "kpis"], kpis.map((kpi: any) => ({ ...kpi, smart: undefined })));
+            } else if (arabicChanged) {
+              form.setFieldValue(["objectives", objectiveIndex, "kpis"], kpis.map((kpi: any) => ({
+                ...kpi,
+                smart: kpi.smart ? { ...kpi.smart, arabic_changed_since_scoring: true } : kpi.smart,
+              })));
+            }
+          }
+          setOpen(false);
+        }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
       ] : <Button onClick={() => setOpen(false)}>{t("Close", "إغلاق")}</Button>}>
         {result?.needs_improvement && result.suggestion ? <Row gutter={12}>
           <Col xs={24} md={12}>
