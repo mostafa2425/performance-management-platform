@@ -411,12 +411,7 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
   };
   return (
     <>
-      <Space wrap style={{ marginBottom: 12 }}>
-        <Button loading={loading} disabled={loading || cooldown > 0 || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={requestSuggestion}>
-          {t("Improve objective wording", "تحسين صياغة الهدف")}
-        </Button>
-        {error ? <Typography.Text type="danger">{error}</Typography.Text> : null}
-      </Space>
+      <Button type="text" size="small" loading={loading} disabled={loading || cooldown > 0 || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} title={error || undefined} onClick={requestSuggestion}>{t("Improve", "تحسين")}</Button>
       <Modal open={open} title={t("Objective wording suggestion", "اقتراح تحسين صياغة الهدف")} onCancel={() => setOpen(false)} footer={result?.needs_improvement ? [
         <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
         <Button key="accept" type="primary" onClick={() => {
@@ -474,9 +469,7 @@ function ObjectiveModalWordingTools({ form, planId, enabled, t }: { form: Return
     } finally { setLoading(false); }
   };
   return <>
-    <div style={{ display: "flex", justifyContent: "flex-end", marginTop: -8, marginBottom: 12 }}>
-      <Button size="small" loading={loading} disabled={!enabled || !planId || loading || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={request}>{t("Improve objective wording", "تحسين صياغة الهدف")}</Button>
-    </div>
+    <Button type="text" size="small" loading={loading} disabled={!enabled || !planId || loading || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={request}>{t("Improve", "تحسين")}</Button>
     <Modal open={open} title={t("Objective wording suggestion", "اقتراح تحسين صياغة الهدف")} width={760} onCancel={() => setOpen(false)} footer={result?.needs_improvement && result.suggestion ? [
       <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
       <Button key="accept" type="primary" onClick={() => { form.setFieldValue("text", result.suggestion); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
@@ -524,7 +517,6 @@ function ObjectiveModalKpiAiTools({ form, kpiIndex, planId, enabled, t }: { form
   return <>
     {planId && enabled ? <Space wrap style={{ marginTop: -8, marginBottom: 12 }}>
       <Button size="small" type="primary" loading={analysisLoading} disabled={analysisLoading || !name?.en?.trim() || !measurementType || !direction || target == null || !objectiveText?.en?.trim() || !categoryId} onClick={runAnalysis}>{t("SMART Analysis", "تحليل SMART")}</Button>
-      <Button size="small" loading={wordingLoading} disabled={wordingLoading || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>{t("Improve KPI wording", "تحسين صياغة المؤشر")}</Button>
       {analysis ? <Tag color={analysis.status === "passed" ? "success" : analysis.status === "below_threshold" ? "warning" : "default"}>{analysis.score != null ? `${analysis.score}/100 · ` : ""}{analysis.status}</Tag> : null}
     </Space> : null}
     <Modal open={wordingOpen} title={t("KPI wording suggestion", "اقتراح تحسين صياغة المؤشر")} width={760} onCancel={() => setWordingOpen(false)} footer={wording?.needs_improvement && wording.suggestion ? [
