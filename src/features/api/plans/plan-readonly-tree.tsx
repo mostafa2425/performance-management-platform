@@ -193,10 +193,10 @@ export function PlanReadonlyTree({
                           </Space>
                         ),
                         extra: (
-                          <Space size={6}>
+                          <Space size={6} className="plan-kpi-actions">
                             <Tag color="blue" style={{ marginInlineEnd: 0 }}>{weightPct(kpi.weight_bp).toFixed(2)}%</Tag>
                             {canEdit ? <>
-                              <Button type="text" size="small" style={{ height: 24, minHeight: 24, maxHeight: 24, width: 24, minWidth: 24, padding: 0 }} icon={<EditOutlined />} aria-label={t("Edit KPI", "تعديل مؤشر الأداء")} title={t("Edit KPI", "تعديل مؤشر الأداء")} onClick={(event) => { event.stopPropagation(); onEditKpi?.(index, kpiIndex); }} />
+                              <Button type="text" size="small"  icon={<EditOutlined />} aria-label={t("Edit KPI", "تعديل مؤشر الأداء")} title={t("Edit KPI", "تعديل مؤشر الأداء")} onClick={(event) => { event.stopPropagation(); onEditKpi?.(index, kpiIndex); }} />
                               <Popconfirm title={t("Delete this KPI?", "حذف مؤشر الأداء؟")} okText={t("Delete", "حذف")} cancelText={t("Cancel", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => onDeleteKpi?.(index, kpiIndex)}>
                                 <Button danger type="text" size="small" style={{ height: 24, minHeight: 24, maxHeight: 24, width: 24, minWidth: 24, padding: 0 }} icon={<DeleteOutlined />} aria-label={t("Delete KPI", "حذف مؤشر الأداء")} title={t("Delete KPI", "حذف مؤشر الأداء")} onClick={(event) => event.stopPropagation()} />
                               </Popconfirm>
