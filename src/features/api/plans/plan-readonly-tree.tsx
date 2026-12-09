@@ -181,23 +181,29 @@ export function PlanReadonlyTree({
                 const measurementType = units?.measurement_types?.find((item) => item.value === kpi.measurement_type);
                 return (
                   <Col xs={24} md={24} key={kpi.id ?? kpiIndex}>
+                    <Collapse
+                      size="small"
+                      className="plan-kpi-collapse"
+                      items={[{
+                        key: kpiKey,
+                        label: (
+                          <Space size={8} wrap>
+                            <Typography.Text strong>{bilingual(kpi.name, ar) || t("Untitled KPI", "مؤشر بلا اسم")}</Typography.Text>
+                            <CommentWarning comments={kpiComments} ar={ar} />
+                            <Tag color="blue">{weightPct(kpi.weight_bp).toFixed(2)}%</Tag>
+                          </Space>
+                        ),
+                        extra: (
+                          <Space size={4}>
+                            {canEdit ? <><Button type="text" size="small" icon={<EditOutlined />} aria-label={t("Edit KPI", "تعديل مؤشر الأداء")} title={t("Edit KPI", "تعديل مؤشر الأداء")} onClick={(event) => { event.stopPropagation(); onEditKpi?.(index, kpiIndex); }} /><Popconfirm title={t("Delete this KPI?", "حذف مؤشر الأداء؟")} okText={t("Delete", "حذف")} cancelText={t("Cancel", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => onDeleteKpi?.(index, kpiIndex)}><Button danger type="text" size="small" icon={<DeleteOutlined />} aria-label={t("Delete KPI", "حذف مؤشر الأداء")} title={t("Delete KPI", "حذف مؤشر الأداء")} onClick={(event) => event.stopPropagation()} /></Popconfirm></> : null}
+                          </Space>
+                        ),
+                        children: (
                     <Card
                       id={smartBlocker ? `plan-kpi-${kpi.id}` : undefined}
                       className="plan-kpi-card"
                       size="small"
                       style={smartBlocker ? { borderColor: "var(--ant-color-warning)", background: "var(--ant-color-warning-bg)" } : undefined}
-                      title={
-                        <Space size={8}>
-                          <span>{bilingual(kpi.name, ar) || t("Untitled KPI", "مؤشر بلا اسم")}</span>
-                          <CommentWarning comments={kpiComments} ar={ar} />
-                        </Space>
-                      }
-                      extra={
-                        <Space size={4}>
-                          <Tag color="blue">{weightPct(kpi.weight_bp).toFixed(2)}%</Tag>
-                          {canEdit ? <><Button type="text" size="small" icon={<EditOutlined />} aria-label={t("Edit KPI", "تعديل مؤشر الأداء")} title={t("Edit KPI", "تعديل مؤشر الأداء")} onClick={(event) => { event.stopPropagation(); onEditKpi?.(index, kpiIndex); }} /><Popconfirm title={t("Delete this KPI?", "حذف مؤشر الأداء؟")} okText={t("Delete", "حذف")} cancelText={t("Cancel", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => onDeleteKpi?.(index, kpiIndex)}><Button danger type="text" size="small" icon={<DeleteOutlined />} aria-label={t("Delete KPI", "حذف مؤشر الأداء")} title={t("Delete KPI", "حذف مؤشر الأداء")} onClick={(event) => event.stopPropagation()} /></Popconfirm></> : null}
-                        </Space>
-                      }
                     >
                       <Row gutter={[12, 12]}>
                         {[
@@ -255,6 +261,9 @@ export function PlanReadonlyTree({
                       </Row>
                       <CommentList comments={commentsForTarget(openComments || null, "kpi", kpi.id)} />
                     </Card>
+                        ),
+                      }]}
+                    />
                   </Col>
                 );
               })}
