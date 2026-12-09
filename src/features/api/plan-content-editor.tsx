@@ -475,10 +475,16 @@ function ObjectiveModalWordingTools({ form, planId, enabled, language, t }: { fo
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<WordingSuggestionResponse | null>(null);
   const request = async () => {
-    if (!planId || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId) return;
+    const latestValues = form.getFieldsValue(true);
+    const latestText = latestValues.text;
+    const latestCategoryId = latestValues.category_id;
+    if (!enabled || !planId || !latestText?.en?.trim() || !latestText?.ar?.trim() || !latestCategoryId) {
+      message.warning("Complete both objective language fields and select a category first.");
+      return;
+    }
     setLoading(true);
     try {
-      const response = await plansApi.wordingSuggestions(planId, { type: "objective", text: { en: textValue.en, ar: textValue.ar }, category_id: Number(categoryId) });
+      const response = await plansApi.wordingSuggestions(planId, { type: "objective", text: { en: latestText.en, ar: latestText.ar }, category_id: Number(latestCategoryId) });
       setResult(response); setOpen(true);
     } catch (error) {
       message.error(error instanceof Error ? error.message : t("Could not suggest objective wording.", "تعذر اقتراح صياغة الهدف."));
@@ -546,10 +552,17 @@ function ObjectiveModalKpiWordingSuffix({ form, kpiIndex, planId, enabled, langu
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<WordingSuggestionResponse | null>(null);
   const request = async () => {
-    if (!planId || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim() || target == null) return;
+    const latestValues = form.getFieldsValue(true);
+    const latestName = latestValues.kpis?.[kpiIndex]?.name;
+    const latestObjectiveText = latestValues.text;
+    const latestKpi = latestValues.kpis?.[kpiIndex];
+    if (!enabled || !planId || !latestName?.en?.trim() || !latestName?.ar?.trim() || !latestObjectiveText?.en?.trim() || !latestObjectiveText?.ar?.trim() || latestKpi?.target == null) {
+      message.warning("Complete both KPI and objective language fields and enter a target first.");
+      return;
+    }
     setLoading(true);
     try {
-      const response = await plansApi.wordingSuggestions(planId, { type: "kpi", text: { en: name.en, ar: name.ar }, objective_text: { en: objectiveText.en, ar: objectiveText.ar }, kpi: { measurement_type: measurementType, direction, target: target == null ? null : Number(target) } });
+      const response = await plansApi.wordingSuggestions(planId, { type: "kpi", text: { en: latestName.en, ar: latestName.ar }, objective_text: { en: latestObjectiveText.en, ar: latestObjectiveText.ar }, kpi: { measurement_type: latestKpi.measurement_type, direction: latestKpi.direction, target: Number(latestKpi.target) } });
       setResult(response); setOpen(true);
     } catch (error) { message.error(error instanceof Error ? error.message : t("Could not suggest KPI wording.", "تعذر اقتراح صياغة المؤشر.")); }
     finally { setLoading(false); }
