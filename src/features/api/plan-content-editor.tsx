@@ -463,8 +463,10 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, language, t }: { ob
 
 function ObjectiveModalWordingTools({ form, planId, enabled, language, t }: { form: ReturnType<typeof Form.useForm>[0]; planId?: number; enabled: boolean; language: "en" | "ar"; t: (en: string, arabic: string) => string }) {
   const { message } = App.useApp();
-  const textValue = Form.useWatch("text", form) as { en?: string; ar?: string } | undefined;
-  const categoryId = Form.useWatch("category_id", form);
+  const objectiveTextEn = Form.useWatch(["text", "en"], form, { preserve: true }) as string | undefined;
+  const objectiveTextAr = Form.useWatch(["text", "ar"], form, { preserve: true }) as string | undefined;
+  const textValue = { en: objectiveTextEn, ar: objectiveTextAr };
+  const categoryId = Form.useWatch("category_id", form, { preserve: true });
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<WordingSuggestionResponse | null>(null);
@@ -494,8 +496,12 @@ function ObjectiveModalWordingTools({ form, planId, enabled, language, t }: { fo
 
 function ObjectiveModalKpiAiTools({ form, kpiIndex, planId, enabled, t }: { form: ReturnType<typeof Form.useForm>[0]; kpiIndex: number; planId?: number; enabled: boolean; t: (en: string, arabic: string) => string }) {
   const { message } = App.useApp();
-  const name = Form.useWatch(["kpis", kpiIndex, "name"], form) as { en?: string; ar?: string } | undefined;
-  const objectiveText = Form.useWatch("text", form) as { en?: string; ar?: string } | undefined;
+  const nameEn = Form.useWatch(["kpis", kpiIndex, "name", "en"], form, { preserve: true }) as string | undefined;
+  const nameAr = Form.useWatch(["kpis", kpiIndex, "name", "ar"], form, { preserve: true }) as string | undefined;
+  const objectiveTextEn = Form.useWatch(["text", "en"], form, { preserve: true }) as string | undefined;
+  const objectiveTextAr = Form.useWatch(["text", "ar"], form, { preserve: true }) as string | undefined;
+  const name = { en: nameEn, ar: nameAr };
+  const objectiveText = { en: objectiveTextEn, ar: objectiveTextAr };
   const categoryId = Form.useWatch("category_id", form);
   const measurementType = Form.useWatch(["kpis", kpiIndex, "measurement_type"], form);
   const direction = Form.useWatch(["kpis", kpiIndex, "direction"], form);
@@ -523,8 +529,12 @@ function ObjectiveModalKpiAiTools({ form, kpiIndex, planId, enabled, t }: { form
 
 function ObjectiveModalKpiWordingSuffix({ form, kpiIndex, planId, enabled, language, t }: { form: ReturnType<typeof Form.useForm>[0]; kpiIndex: number; planId?: number; enabled: boolean; language: "en" | "ar"; t: (en: string, arabic: string) => string }) {
   const { message } = App.useApp();
-  const name = Form.useWatch(["kpis", kpiIndex, "name"], form) as { en?: string; ar?: string } | undefined;
-  const objectiveText = Form.useWatch("text", form) as { en?: string; ar?: string } | undefined;
+  const nameEn = Form.useWatch(["kpis", kpiIndex, "name", "en"], form, { preserve: true }) as string | undefined;
+  const nameAr = Form.useWatch(["kpis", kpiIndex, "name", "ar"], form, { preserve: true }) as string | undefined;
+  const objectiveTextEn = Form.useWatch(["text", "en"], form, { preserve: true }) as string | undefined;
+  const objectiveTextAr = Form.useWatch(["text", "ar"], form, { preserve: true }) as string | undefined;
+  const name = { en: nameEn, ar: nameAr };
+  const objectiveText = { en: objectiveTextEn, ar: objectiveTextAr };
   const measurementType = Form.useWatch(["kpis", kpiIndex, "measurement_type"], form);
   const direction = Form.useWatch(["kpis", kpiIndex, "direction"], form);
   const target = Form.useWatch(["kpis", kpiIndex, "target"], form);
