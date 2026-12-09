@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Button, Card, Col, Collapse, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Skeleton, Space, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Col, Collapse, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Skeleton, Space, Tag, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
@@ -459,7 +459,7 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
 }
 
 
-function ObjectiveModalWordingTools({ form, planId, ar, t }: { form: ReturnType<typeof Form.useForm>[0]; planId?: number; ar: boolean; t: (en: string, arabic: string) => string }) {
+function ObjectiveModalWordingTools({ form, planId, enabled, t }: { form: ReturnType<typeof Form.useForm>[0]; planId?: number; enabled: boolean; t: (en: string, arabic: string) => string }) {
   const { message } = App.useApp();
   const textValue = Form.useWatch("text", form) as { en?: string; ar?: string } | undefined;
   const categoryId = Form.useWatch("category_id", form);
@@ -478,7 +478,7 @@ function ObjectiveModalWordingTools({ form, planId, ar, t }: { form: ReturnType<
   };
   return <>
     <div style={{ display: "flex", justifyContent: "flex-end", marginTop: -8, marginBottom: 12 }}>
-      <Button size="small" loading={loading} disabled={!planId || loading || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={request}>{t("Improve objective wording", "تحسين صياغة الهدف")}</Button>
+      <Button size="small" loading={loading} disabled={!enabled || !planId || loading || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={request}>{t("Improve objective wording", "تحسين صياغة الهدف")}</Button>
     </div>
     <Modal open={open} title={t("Objective wording suggestion", "اقتراح تحسين صياغة الهدف")} width={760} onCancel={() => setOpen(false)} footer={result?.needs_improvement && result.suggestion ? [
       <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
@@ -492,7 +492,7 @@ function ObjectiveModalWordingTools({ form, planId, ar, t }: { form: ReturnType<
   </>;
 }
 
-function ObjectiveModalKpiAiTools({ form, kpiIndex, planId, t }: { form: ReturnType<typeof Form.useForm>[0]; kpiIndex: number; planId?: number; t: (en: string, arabic: string) => string }) {
+function ObjectiveModalKpiAiTools({ form, kpiIndex, planId, enabled, t }: { form: ReturnType<typeof Form.useForm>[0]; kpiIndex: number; planId?: number; enabled: boolean; t: (en: string, arabic: string) => string }) {
   const { message } = App.useApp();
   const name = Form.useWatch(["kpis", kpiIndex, "name"], form) as { en?: string; ar?: string } | undefined;
   const objectiveText = Form.useWatch("text", form) as { en?: string; ar?: string } | undefined;
@@ -525,7 +525,7 @@ function ObjectiveModalKpiAiTools({ form, kpiIndex, planId, t }: { form: ReturnT
     finally { setWordingLoading(false); }
   };
   return <>
-    {planId ? <Space wrap style={{ marginTop: -8, marginBottom: 12 }}>
+    {planId && enabled ? <Space wrap style={{ marginTop: -8, marginBottom: 12 }}>
       <Button size="small" type="primary" loading={analysisLoading} disabled={analysisLoading || !name?.en?.trim() || !measurementType || !direction || target == null || !objectiveText?.en?.trim() || !categoryId} onClick={runAnalysis}>{t("SMART Analysis", "تحليل SMART")}</Button>
       <Button size="small" loading={wordingLoading} disabled={wordingLoading || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>{t("Improve KPI wording", "تحسين صياغة المؤشر")}</Button>
       {analysis ? <Tag color={analysis.status === "passed" ? "success" : analysis.status === "below_threshold" ? "warning" : "default"}>{analysis.score != null ? `${analysis.score}/100 · ` : ""}{analysis.status}</Tag> : null}
@@ -1033,7 +1033,7 @@ export function PlanContentEditor({
           <Form.Item name={["text", "ar"]} label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
             <Input dir="rtl" maxLength={2000} showCount placeholder="أدخل الهدف بالعربية" />
           </Form.Item>
-          <ObjectiveModalWordingTools form={objectiveForm} planId={planId} ar={ar} t={t} />
+          <ObjectiveModalWordingTools form={objectiveForm} planId={planId} enabled={canAnalyzeSmart} t={t} />
           <Form.List name="kpis">
             {(kpiFields, { add: addKpi, remove: removeKpi }) => (
               <Space orientation="vertical" size={12} style={{ width: "100%" }}>
@@ -1058,7 +1058,7 @@ export function PlanContentEditor({
                         </div>
                         <Form.Item name={[field.name, "name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="ltr" maxLength={1000} showCount placeholder="Enter KPI name in English" /></Form.Item>
                         <Form.Item name={[field.name, "name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="rtl" maxLength={1000} showCount placeholder="أدخل اسم المؤشر بالعربية" /></Form.Item>
-                        <ObjectiveModalKpiAiTools form={objectiveForm} kpiIndex={field.name} planId={planId} t={t} />
+                        <ObjectiveModalKpiAiTools form={objectiveForm} kpiIndex={field.name} planId={planId} enabled={canAnalyzeSmart} t={t} />
                         <Row gutter={[12, 0]}>
                           <Col xs={24} md={12}>
                             <Form.Item name={[field.name, "measurement_type"]} label={t("Type", "النوع")} rules={[{ required: true }]}>
