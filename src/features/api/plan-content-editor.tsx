@@ -299,7 +299,7 @@ function KpiFields({
         <Input />
       </Form.Item>
       <Form.Item label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} name={[kpiField.name, "name", "en"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
-        <Input dir="ltr" placeholder="Enter KPI name in English" suffix={canAnalyzeSmart ? <Button type="primary" size="small" style={{ minHeight: 30, height: 30, fontSize: 13, paddingInline: 10 }} loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim() || kpiTarget == null} onClick={() => requestWording("en")}>{t("Improve", "تحسين")}</Button> : null} />
+        <Input dir="ltr" placeholder="Enter KPI name in English" suffix={canAnalyzeSmart ? <Button type="primary" size="small"  loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim() || kpiTarget == null} onClick={() => requestWording("en")}>{t("Improve", "تحسين")}</Button> : null} />
       </Form.Item>
       <Form.Item label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} name={[kpiField.name, "name", "ar"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
         <Input dir="rtl" placeholder="أدخل اسم المؤشر بالعربية" suffix={canAnalyzeSmart ? <Button type="primary" size="small" style={{ minHeight: 30, height: 30, fontSize: 13, paddingInline: 10 }} loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.ar?.trim() || !kpiName?.en?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim() || kpiTarget == null} onClick={() => requestWording("ar")}>{t("Improve", "تحسين")}</Button> : null} />
@@ -485,7 +485,7 @@ function ObjectiveModalWordingTools({ form, planId, enabled, language, t }: { fo
     } finally { setLoading(false); }
   };
   return <>
-    <Button type="primary" size="small" style={{ minHeight: 30, height: 30, fontSize: 13, paddingInline: 10 }} loading={loading} disabled={!enabled || !planId || loading || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={request}>{t("Improve", "تحسين")}</Button>
+    <Button type="primary" size="small" style={{ minHeight: 30, height: 30, fontSize: 13, paddingInline: 10 }} loading={loading} disabled={!enabled || !planId || loading} onClick={request}>{t("Improve", "تحسين")}</Button>
     <Modal open={open} title={t("Objective wording suggestion", "اقتراح تحسين صياغة الهدف")} width={760} onCancel={() => setOpen(false)} footer={result?.needs_improvement && result.suggestion ? [
       <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
       <Button key="accept" type="primary" onClick={() => { form.setFieldValue(["text", language], result.suggestion![language]); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
@@ -555,7 +555,7 @@ function ObjectiveModalKpiWordingSuffix({ form, kpiIndex, planId, enabled, langu
     finally { setLoading(false); }
   };
   return <>
-    <Button type="primary" size="small" style={{ minHeight: 30, height: 30, fontSize: 13, paddingInline: 10 }} loading={loading} disabled={!enabled || !planId || loading || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim() || target == null} onClick={request}>{t("Improve", "تحسين")}</Button>
+    <Button type="primary" size="small" style={{ minHeight: 30, height: 30, fontSize: 13, paddingInline: 10 }} loading={loading} disabled={!enabled || !planId || loading} onClick={request}>{t("Improve", "تحسين")}</Button>
     <Modal open={open} title={t("KPI wording suggestion", "اقتراح تحسين صياغة المؤشر")} width={760} onCancel={() => setOpen(false)} footer={result?.needs_improvement && result.suggestion ? [
       <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
       <Button key="accept" type="primary" onClick={() => { form.setFieldValue(["kpis", kpiIndex, "name", language], result.suggestion![language]); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
