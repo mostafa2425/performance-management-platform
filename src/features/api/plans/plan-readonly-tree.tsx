@@ -214,18 +214,19 @@ export function PlanReadonlyTree({
                         ))}
                         {showSmart && smart ? (
                           <Col xs={24}>
-                            <Space orientation="vertical" size={6} style={{ width: "100%" }}>
-                              <Space wrap align="center">
-                                <Typography.Text strong>{t("SMART Analysis", "تحليل SMART")}</Typography.Text>
-                                {smart.status === "passed"
-                                  ? <Tag color="success">{smart.kind === "override" ? t("Passed by Admin override", "تم الاجتياز بتجاوز المسؤول") : t("Passed", "اجتاز")}</Tag>
-                                  : smart.status === "below_threshold" ? <Tag color="warning">{t("Below threshold", "أقل من الحد المطلوب")}</Tag>
-                                  : <Tag>{t("Needs SMART Analysis", "يحتاج إلى تحليل SMART")}</Tag>}
-                                {smart.score != null ? <Tag color={smart.passed ? "success" : "warning"}>{smart.score}/100</Tag> : null}
-                                <Typography.Text type="secondary">{t("Required", "المطلوب")}: {smart.threshold}</Typography.Text>
-                                  </Space>
-                                  {needsSmartAnalysis ? <Button type="primary" loading={Boolean(analysingKpis[kpiKey])} disabled={Boolean(analysingKpis[kpiKey])} onClick={runSmartAnalysis}>{t("SMART Analysis", "تحليل SMART")}</Button> : null}
-                                </div>
+                            <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                                <Space wrap align="center">
+                                  <Typography.Text strong>{t("SMART Analysis", "تحليل SMART")}</Typography.Text>
+                                  {smart.status === "passed"
+                                    ? <Tag color="success">{smart.kind === "override" ? t("Passed by Admin override", "تم الاجتياز بتجاوز المسؤول") : t("Passed", "اجتاز")}</Tag>
+                                    : smart.status === "below_threshold" ? <Tag color="warning">{t("Below threshold", "أقل من الحد المطلوب")}</Tag>
+                                    : <Tag>{t("Needs SMART Analysis", "يحتاج إلى تحليل SMART")}</Tag>}
+                                  {smart.score != null ? <Tag color={smart.passed ? "success" : "warning"}>{smart.score}/100</Tag> : null}
+                                  <Typography.Text type="secondary">{t("Required", "المطلوب")}: {smart.threshold}</Typography.Text>
+                                </Space>
+                                {needsSmartAnalysis ? <Button type="primary" loading={Boolean(analysingKpis[kpiKey])} disabled={Boolean(analysingKpis[kpiKey])} onClick={runSmartAnalysis}>{t("SMART Analysis", "تحليل SMART")}</Button> : null}
+                              </div>
                               {smart.kind === "override" && smart.override_reason ? <Typography.Text type="secondary">{t("Admin reason", "سبب تجاوز المسؤول")}: {smart.override_reason}</Typography.Text> : null}
                               {smart.arabic_changed_since_scoring ? <Typography.Text type="secondary">{t("Arabic wording changed since scoring.", "تم تعديل الصياغة العربية بعد التقييم.")}</Typography.Text> : null}
                               {smart.criteria?.length ? <Collapse size="small" items={[{ key: "smart-feedback", label: t("SMART criteria feedback", "ملاحظات معايير SMART"), children: (
