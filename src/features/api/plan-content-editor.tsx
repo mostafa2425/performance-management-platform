@@ -877,7 +877,6 @@ export function PlanContentEditor({
                                   expandIconPosition="end"
                                   className="plan-kpi-collapse"
                   expandIcon={({ isActive }) => <DownOutlined style={{ color: "#163366", fontSize: 12, transition: "transform .2s", transform: isActive ? "rotate(180deg)" : "rotate(0deg)" }} />}
-                  expandIcon={({ isActive }) => <DownOutlined style={{ color: "#163366", fontSize: 12, transition: "transform .2s", transform: isActive ? "rotate(180deg)" : "rotate(0deg)" }} />}
                                   activeKey={activeKpiKeys[String(field.name)] || []}
                                   onChange={(keys) => setActiveKpiKeys((current) => ({
                                     ...current,
@@ -1126,6 +1125,7 @@ export function PlanContentEditor({
                   bordered={false}
                   expandIconPosition="end"
                   className="plan-kpi-collapse"
+                  expandIcon={({ isActive }) => <DownOutlined style={{ color: "#163366", fontSize: 12, transition: "transform .2s", transform: isActive ? "rotate(180deg)" : "rotate(0deg)" }} />}
                   activeKey={activeModalKpiKeys}
                   onChange={(keys) => setActiveModalKpiKeys(Array.isArray(keys) ? keys.map(String) : [String(keys)])}
                   items={kpiFields.map((field, index) => ({
