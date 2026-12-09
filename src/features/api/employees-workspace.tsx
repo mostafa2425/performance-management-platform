@@ -151,7 +151,7 @@ function EmployeeDetail({
           {
             key: "mgr",
             label: t("Line manager ID", "معرف المدير المباشر"),
-            children: employee.line_manager_id ?? "—",
+            children: (employee.line_manager as { name?: string | null } | undefined)?.name ?? employee.line_manager_id ?? "—",
           },
         ]}
       />

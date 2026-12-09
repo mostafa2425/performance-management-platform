@@ -87,12 +87,14 @@ export function ApiManagerTeamWorkspace() {
     enabled: managerEmployeeId != null,
     placeholderData: (previousData) => previousData,
   });
-  const q = useQuery({
+  // Plan status is optional enrichment for the Performance status column.
+  // Direct reports come from employeesApi and must still render without a cycle.
+  const planStatusQuery = useQuery({
     queryKey: ["cycles", cycleId, "plan-status"],
     queryFn: () => cyclesApi.planStatus(cycleId!, { per_page: 100 }),
     enabled: Boolean(cycleId),
   });
-  const planStatusRows = ((q.data as any)?.data || []) as any[];
+  const planStatusRows = ((planStatusQuery.data as any)?.data || []) as any[];
   const employeePayload = employeesQuery.data as any;
   const employeeRows = (Array.isArray(employeePayload) ? employeePayload : employeePayload?.data || []) as any[];
   const employeePagination = employeePayload?.meta?.pagination || employeePayload?.meta || employeePayload?.pagination || {};
@@ -101,16 +103,23 @@ export function ApiManagerTeamWorkspace() {
     const planStatus = planStatusRows.find(
       (row) => String(row.employee?.id) === String(employee.id),
     );
+    const status =
+      planStatus?.status
+      || (typeof planStatus?.display_status === "string"
+        ? { key: planStatus.display_status, label: planStatus.display_status }
+        : null);
     return {
       ...(planStatus || {}),
       employee: {
         ...employee,
         name: employee.full_name || employee.name,
       },
-      status: planStatus?.status || null,
+      status,
       requires_admin_attention: planStatus?.requires_admin_attention || false,
     };
   }), [employeeRows, planStatusRows]);
+  // Client-side search / performance-status filter on the current page of employees.
+  // Does not re-query the API; empty search+status keeps every loaded row.
   const filteredRows = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
     return rows.filter((row) => {
@@ -147,31 +156,29 @@ export function ApiManagerTeamWorkspace() {
       <div className="manager-team-workspace">
         {employeesQuery.isError ? (
           <Alert type="error" showIcon title={(employeesQuery.error as Error).message} />
-        ) : q.isError ? (
-          <Alert type="error" showIcon title={(q.error as Error).message} />
-        ) : !cycleId ? (
-          <Card variant="outlined">
-            <Empty description={cycles.isLoading ? t("Loading available cycles…", "جاري تحميل الدورات…") : t("Select a cycle to view your team.", "اختر دورة لعرض فريقك.")} />
-          </Card>
         ) : (
           <>
-            {/* Summary cards intentionally disabled; keep the team list as the primary focus.
-                        <Row gutter={[10, 10]} className="manager-team-summary">
-                          {[
-                            { key: "total", label: t("Direct reports", "الموظفون المباشرون"), value: rows.length },
-                            { key: "approved", label: t("Goals approved", "الأهداف المعتمدة"), value: count("approved") },
-                            { key: "pending", label: t("Pending review", "بانتظار المراجعة"), value: count("pending_admin") + count("pending_employee") },
-                            { key: "attention", label: t("Needs attention", "تتطلب متابعة"), value: needsAttention },
-                          ].map((item) => (
-                            <Col xs={12} sm={6} key={item.key}>
-                              <Card size="small" className={`manager-team-stat manager-team-stat-${item.key}`} variant="outlined">
-                                <Typography.Text type="secondary">{item.label}</Typography.Text>
-                                <Typography.Title level={3}>{item.value}</Typography.Title>
-                              </Card>
-                            </Col>
-                          ))}
-                        </Row>
-            */}
+            {/* {!cycleId && !cycles.isLoading ? (
+              <Alert
+                type="info"
+                showIcon
+                title={t(
+                  "No performance cycle selected. Team members still appear below; performance status will show after a cycle is available.",
+                  "لا توجد دورة أداء محددة. سيظهر أعضاء الفريق أدناه، وستظهر حالة الأداء بعد توفر دورة.",
+                )}
+              />
+            ) : null} */}
+            {cycleId && planStatusQuery.isError ? (
+              <Alert
+                type="warning"
+                showIcon
+                title={t(
+                  "Could not load performance statuses for this cycle. Team members are still listed.",
+                  "تعذر تحميل حالات الأداء لهذه الدورة. ما زال أعضاء الفريق ظاهرين.",
+                )}
+                description={(planStatusQuery.error as Error).message}
+              />
+            ) : null}
 
             <Card className="manager-team-list-card" variant="outlined">
               <div className="manager-team-list-heading">
@@ -216,7 +223,7 @@ export function ApiManagerTeamWorkspace() {
                 ariaLabel={t("Team members", "أعضاء الفريق")}
                 rowKey={(record: any) => record.employee?.id}
                 dataSource={filteredRows}
-                loading={employeesQuery.isFetching || q.isFetching}
+                loading={employeesQuery.isFetching || (Boolean(cycleId) && planStatusQuery.isFetching)}
                 pagination={{
                   current: currentPage,
                   pageSize,
@@ -246,7 +253,13 @@ export function ApiManagerTeamWorkspace() {
                   role: "button",
                   "aria-label": t("View employee performance details", "عرض تفاصيل أداء الموظف"),
                 })}
-                locale={{ emptyText: t("No team members match these filters.", "لا يوجد موظفون مطابقون لعوامل التصفية.") }}
+                locale={{
+                  emptyText: employeesQuery.isLoading || employeesQuery.isFetching
+                    ? t("Loading team members…", "جاري تحميل أعضاء الفريق…")
+                    : search || status
+                      ? t("No team members match these filters.", "لا يوجد موظفون مطابقون لعوامل التصفية.")
+                      : t("No direct reports found.", "لا يوجد موظفون مباشرون."),
+                }}
                 columns={[
                   {
                     title: t("Employee", "الموظف"),
