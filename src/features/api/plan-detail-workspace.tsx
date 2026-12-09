@@ -849,6 +849,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                   ) : (
                     <PlanReadonlyTree
                       ar={ar}
+                      planId={planId}
                       units={units.data as KpiUnitsMeta | undefined}
                       objectives={plan.objectives}
                       openComments={plan.open_comments}
