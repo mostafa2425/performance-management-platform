@@ -299,8 +299,16 @@ function KpiFields({
         <Button key="accept" type="primary" onClick={acceptWording}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
       ] : <Button onClick={() => setWordingOpen(false)}>{t("Close", "إغلاق")}</Button>}>
         {wording?.needs_improvement && wording.suggestion ? <Row gutter={12}>
-          <Col xs={24} md={12}><Typography.Text strong>{t("Original", "النص الأصلي")}</Typography.Text><Typography.Paragraph>{kpiName?.[ar ? "ar" : "en"] || ""}</Typography.Paragraph></Col>
-          <Col xs={24} md={12}><Typography.Text strong>{t("Suggestion", "الاقتراح")}</Typography.Text><Typography.Paragraph>{wording.suggestion[ar ? "ar" : "en"]}</Typography.Paragraph></Col>
+          <Col xs={24} md={12}>
+            <Typography.Text strong>{t("Original", "النص الأصلي")}</Typography.Text>
+            <Typography.Paragraph dir="ltr">{kpiName?.en || ""}</Typography.Paragraph>
+            <Typography.Paragraph dir="rtl">{kpiName?.ar || ""}</Typography.Paragraph>
+          </Col>
+          <Col xs={24} md={12}>
+            <Typography.Text strong>{t("Suggestion", "الاقتراح")}</Typography.Text>
+            <Typography.Paragraph dir="ltr">{wording.suggestion.en}</Typography.Paragraph>
+            <Typography.Paragraph dir="rtl">{wording.suggestion.ar}</Typography.Paragraph>
+          </Col>
         </Row> : <Alert type="success" title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
         {wording?.reason ? <Typography.Paragraph type="secondary">{wording.reason[ar ? "ar" : "en"]}</Typography.Paragraph> : null}
       </Modal>
@@ -379,8 +387,10 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<WordingSuggestionResponse | null>(null);
   const [error, setError] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+  useEffect(() => { if (cooldown <= 0) return; const timer = window.setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000); return () => window.clearInterval(timer); }, [cooldown]);
   const requestSuggestion = async () => {
-    if (!planId || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId) return;
+    if (!planId || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId || cooldown > 0) return;
     setLoading(true);
     setError("");
     try {
@@ -393,6 +403,7 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
       setOpen(true);
     } catch (requestError) {
       const apiError = requestError as ApiRequestError;
+      if (apiError.status === 429) setCooldown(apiError.retryAfterSeconds || 60);
       setError(apiError.status === 429
         ? t(`Too many requests. Try again in ${apiError.retryAfterSeconds || 60} seconds.`, `طلبات كثيرة. حاول مرة أخرى بعد ${apiError.retryAfterSeconds || 60} ثانية.`)
         : requestError instanceof Error ? requestError.message : t("Could not suggest objective wording.", "تعذر اقتراح صياغة الهدف."));
@@ -403,7 +414,7 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
   return (
     <>
       <Space wrap style={{ marginBottom: 12 }}>
-        <Button loading={loading} disabled={loading || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={requestSuggestion}>
+        <Button loading={loading} disabled={loading || cooldown > 0 || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={requestSuggestion}>
           {t("Improve objective wording", "تحسين صياغة الهدف")}
         </Button>
         {error ? <Typography.Text type="danger">{error}</Typography.Text> : null}
@@ -413,8 +424,16 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
         <Button key="accept" type="primary" onClick={() => { if (result.suggestion) form.setFieldValue(["objectives", objectiveIndex, "text"], result.suggestion); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
       ] : <Button onClick={() => setOpen(false)}>{t("Close", "إغلاق")}</Button>}>
         {result?.needs_improvement && result.suggestion ? <Row gutter={12}>
-          <Col xs={24} md={12}><Typography.Text strong>{t("Original", "النص الأصلي")}</Typography.Text><Typography.Paragraph>{textValue?.[ar ? "ar" : "en"]}</Typography.Paragraph></Col>
-          <Col xs={24} md={12}><Typography.Text strong>{t("Suggestion", "الاقتراح")}</Typography.Text><Typography.Paragraph>{result.suggestion[ar ? "ar" : "en"]}</Typography.Paragraph></Col>
+          <Col xs={24} md={12}>
+            <Typography.Text strong>{t("Original", "النص الأصلي")}</Typography.Text>
+            <Typography.Paragraph dir="ltr">{textValue?.en}</Typography.Paragraph>
+            <Typography.Paragraph dir="rtl">{textValue?.ar}</Typography.Paragraph>
+          </Col>
+          <Col xs={24} md={12}>
+            <Typography.Text strong>{t("Suggestion", "الاقتراح")}</Typography.Text>
+            <Typography.Paragraph dir="ltr">{result.suggestion.en}</Typography.Paragraph>
+            <Typography.Paragraph dir="rtl">{result.suggestion.ar}</Typography.Paragraph>
+          </Col>
         </Row> : <Alert type="success" title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
         {result?.reason ? <Typography.Paragraph type="secondary">{result.reason[ar ? "ar" : "en"]}</Typography.Paragraph> : null}
       </Modal>
