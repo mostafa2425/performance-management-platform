@@ -403,14 +403,14 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, language, t }: { ob
   const [cooldown, setCooldown] = useState(0);
   useEffect(() => { if (cooldown <= 0) return; const timer = window.setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000); return () => window.clearInterval(timer); }, [cooldown]);
   const requestSuggestion = async () => {
-    if (!planId || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId || cooldown > 0) return;
+    const latestText = form.getFieldValue(["objectives", objectiveIndex, "text"]); const latestCategoryId = form.getFieldValue(["objectives", objectiveIndex, "category_id"]); if (!planId || !latestText?.en?.trim() || !latestText?.ar?.trim() || !latestCategoryId || cooldown > 0) { message.warning("Complete both objective language fields and select a category first."); return; }
     setLoading(true);
     setError("");
     try {
       const suggestion = await plansApi.wordingSuggestions(planId, {
         type: "objective",
-        text: { en: textValue.en, ar: textValue.ar },
-        category_id: Number(categoryId),
+        text: { en: latestText.en, ar: latestText.ar },
+        category_id: Number(latestCategoryId),
       });
       setResult(suggestion);
       setOpen(true);
