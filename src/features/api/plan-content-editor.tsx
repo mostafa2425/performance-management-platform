@@ -874,7 +874,7 @@ export function PlanContentEditor({
                               <Space orientation="vertical" style={{ width: "100%" }} size={14}>
                                 <Collapse
                                   bordered={false}
-                                  expandIconPosition="end"
+                                  expandIconPlacement="end"
                                   className="plan-kpi-collapse"
                   expandIcon={({ isActive }) => <DownOutlined style={{ color: "#163366", fontSize: 12, transition: "transform .2s", transform: isActive ? "rotate(180deg)" : "rotate(0deg)" }} />}
                                   activeKey={activeKpiKeys[String(field.name)] || []}
@@ -1123,7 +1123,7 @@ export function PlanContentEditor({
               <Space orientation="vertical" size={14} style={{ width: "100%" }}>
                 <Collapse
                   bordered={false}
-                  expandIconPosition="end"
+                  expandIconPlacement="end"
                   className="plan-kpi-collapse"
                   expandIcon={({ isActive }) => <DownOutlined style={{ color: "#163366", fontSize: 12, transition: "transform .2s", transform: isActive ? "rotate(180deg)" : "rotate(0deg)" }} />}
                   activeKey={activeModalKpiKeys}
