@@ -280,7 +280,7 @@ function KpiFields({
                   </div>)}
                   {smart.improvement_areas ? <Alert type="warning" title={t("Improvement areas", "مجالات التحسين")} description={ar ? smart.improvement_areas.ar : smart.improvement_areas.en} /> : null}
                 </Space>
-              )} }]} />
+              )}]} />
             ) : null}
             {canAnalyzeSmart ? <Space wrap>
               <Button size="middle" type="primary" loading={analysisLoading} disabled={analysisLoading || cooldown > 0 || analysisCached || !kpiName?.en?.trim() || !kpiType || !kpiDirection || kpiTarget == null} onClick={runSmartAnalysis}>
