@@ -61,13 +61,6 @@ function formatKpiTarget(target: unknown) {
   return Number.isFinite(numericTarget) ? String(numericTarget) : String(target);
 }
 
-function scoreLabel(score: unknown) {
-  if (score === null || score === undefined || score === "") return null;
-  const numericScore = Number(score);
-  if (!Number.isFinite(numericScore)) return null;
-  return numericScore <= 100 ? numericScore : numericScore / 100;
-}
-
 export function PlanReadonlyTree({
   objectives,
   openComments,
