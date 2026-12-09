@@ -429,9 +429,9 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
             form.setFieldValue(["objectives", objectiveIndex, "text"], result.suggestion);
             const kpis = form.getFieldValue(["objectives", objectiveIndex, "kpis"]) || [];
             if (englishChanged) {
-              form.setFieldValue(["objectives", objectiveIndex, "kpis"], kpis.map((kpi: any) => ({ ...kpi, smart: undefined })));
+              form.setFieldValue(["objectives", objectiveIndex, "kpis"], kpis.map((kpi: ObjectiveDraft["kpis"][number]) => ({ ...kpi, smart: undefined })));
             } else if (arabicChanged) {
-              form.setFieldValue(["objectives", objectiveIndex, "kpis"], kpis.map((kpi: any) => ({
+              form.setFieldValue(["objectives", objectiveIndex, "kpis"], kpis.map((kpi: ObjectiveDraft["kpis"][number]) => ({
                 ...kpi,
                 smart: kpi.smart ? { ...kpi.smart, arabic_changed_since_scoring: true } : kpi.smart,
               })));
