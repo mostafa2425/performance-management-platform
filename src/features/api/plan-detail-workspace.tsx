@@ -10,7 +10,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { ApiRequestError } from "@/lib/api/client";
 import { authApi, cyclesApi, employeesApi, metaApi, plansApi } from "@/lib/api/endpoints";
 import { queryKeys } from "@/lib/api/query-hooks";
-import type { KpiUnitsMeta } from "@/lib/api/types";
+import type { KpiUnitsMeta, WordingSuggestionResponse } from "@/lib/api/types";
 import { PlanContentEditor } from "./plan-content-editor";
 import { PlanReadonlyTree } from "./plans/plan-readonly-tree";
 import { PlanActionModal } from "./plans/plan-action-modal";
@@ -18,6 +18,116 @@ import { PlanHistoryPanel } from "./plans/plan-history-panel";
 import { PlanSnapshotsPanel } from "./plans/plan-snapshots-panel";
 
 import { commentsForTarget, formatInstant, planStatusTag, resolveActionLabel, returnSourceLabel, workflowActions, type PlanMode } from "./plans/plan-shared";
+
+
+type ItemEditorAiToolsProps = {
+  form: ReturnType<typeof Form.useForm>[0];
+  type: "objective" | "kpi";
+  planId: number;
+  objectiveText?: { en?: string; ar?: string };
+  objectiveCategoryId?: number;
+  ar: boolean;
+};
+
+function ItemEditorAiTools({ form, type, planId, objectiveText, objectiveCategoryId, ar }: ItemEditorAiToolsProps) {
+  const { message } = App.useApp();
+  const t = (en: string, arabic: string) => ar ? arabic : en;
+  const objectiveValue = Form.useWatch("text", form) as { en?: string; ar?: string } | undefined;
+  const kpiValue = Form.useWatch("name", form) as { en?: string; ar?: string } | undefined;
+  const measurementType = Form.useWatch("measurement_type", form);
+  const direction = Form.useWatch("direction", form);
+  const target = Form.useWatch("target", form);
+  const categoryId = Form.useWatch("category_id", form);
+  const [loading, setLoading] = useState(false);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [suggestion, setSuggestion] = useState<WordingSuggestionResponse | null>(null);
+  const [suggestionOpen, setSuggestionOpen] = useState(false);
+  const [analysis, setAnalysis] = useState<{ status?: string; score?: number | null } | null>(null);
+  const currentText = type === "objective" ? objectiveValue : kpiValue;
+  const requestSuggestion = async () => {
+    const value = currentText;
+    if (!value?.en?.trim() || !value?.ar?.trim()) return;
+    setLoading(true);
+    try {
+      const result = await plansApi.wordingSuggestions(planId, type === "objective"
+        ? { type: "objective", text: { en: value.en, ar: value.ar }, category_id: Number(categoryId ?? objectiveCategoryId) }
+        : { type: "kpi", text: { en: value.en, ar: value.ar }, objective_text: { en: objectiveText?.en || "", ar: objectiveText?.ar || "" }, kpi: { measurement_type: measurementType, direction, target: target == null ? null : Number(target) } });
+      setSuggestion(result);
+      setSuggestionOpen(true);
+    } catch (error) {
+      const apiError = error as ApiRequestError;
+      message.error(apiError.status === 429
+        ? t("Too many requests. Try again in " + (apiError.retryAfterSeconds || 60) + " seconds.", "طلبات كثيرة. حاول مرة أخرى بعد " + (apiError.retryAfterSeconds || 60) + " ثانية.")
+        : error instanceof Error ? error.message : t("Could not suggest wording.", "تعذر اقتراح صياغة."));
+    } finally {
+      setLoading(false);
+    }
+  };
+  const runAnalysis = async () => {
+    if (type !== "kpi" || !kpiValue?.en?.trim() || !measurementType || !direction || target == null || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()) return;
+    setAnalysisLoading(true);
+    try {
+      const result = await plansApi.smartAnalysis(planId, {
+        kpi: { name: { en: kpiValue.en, ar: kpiValue.ar || "" }, measurement_type: measurementType, direction, target: Number(target) },
+        objective: { text: { en: objectiveText.en, ar: objectiveText.ar }, category_id: Number(objectiveCategoryId) },
+      });
+      setAnalysis(result);
+      if (result.cached) message.info(t("This content was already analysed.", "تم تحليل هذا المحتوى من قبل."));
+    } catch (error) {
+      const apiError = error as ApiRequestError;
+      message.error(apiError.status === 429
+        ? t("Too many requests. Try again in " + (apiError.retryAfterSeconds || 60) + " seconds.", "طلبات كثيرة. حاول مرة أخرى بعد " + (apiError.retryAfterSeconds || 60) + " ثانية.")
+        : error instanceof Error ? error.message : t("Could not run SMART Analysis.", "تعذر تشغيل تحليل SMART."));
+    } finally {
+      setAnalysisLoading(false);
+    }
+  };
+  const acceptSuggestion = () => {
+    if (!suggestion?.suggestion) return;
+    form.setFieldValue(type === "objective" ? "text" : "name", suggestion.suggestion);
+    setSuggestionOpen(false);
+  };
+  const disabled = loading || !currentText?.en?.trim() || !currentText?.ar?.trim();
+  return (
+    <Space wrap style={{ marginBottom: 12 }}>
+      {type === "objective" ? (
+        <Button loading={loading} disabled={disabled || (!categoryId && !objectiveCategoryId)} onClick={requestSuggestion}>
+          {t("Improve objective wording", "تحسين صياغة الهدف")}
+        </Button>
+      ) : (
+        <>
+          <Button type="primary" loading={analysisLoading} disabled={analysisLoading || !kpiValue?.en?.trim() || !measurementType || !direction || target == null || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={runAnalysis}>
+            {t("SMART Analysis", "تحليل SMART")}
+          </Button>
+          <Button loading={loading} disabled={disabled || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestSuggestion}>
+            {t("Improve wording", "تحسين الصياغة")}
+          </Button>
+          {analysis ? <Tag color={analysis.status === "passed" ? "success" : analysis.status === "below_threshold" ? "warning" : "default"}>
+            {(analysis.score != null ? String(analysis.score) + "/100 · " : "") + (analysis.status || t("Analysed", "تم التحليل"))}
+          </Tag> : null}
+        </>
+      )}
+      <Modal open={suggestionOpen} title={t("Wording suggestion", "اقتراح تحسين الصياغة")} onCancel={() => setSuggestionOpen(false)} footer={suggestion?.needs_improvement ? [
+        <Button key="keep" onClick={() => setSuggestionOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
+        <Button key="accept" type="primary" onClick={acceptSuggestion}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
+      ] : <Button onClick={() => setSuggestionOpen(false)}>{t("Close", "إغلاق")}</Button>}>
+        {suggestion?.needs_improvement && suggestion.suggestion ? <Row gutter={12}>
+          <Col xs={24} md={12}>
+            <Typography.Text strong>{t("Original", "النص الأصلي")}</Typography.Text>
+            <Typography.Paragraph dir="ltr">{currentText?.en}</Typography.Paragraph>
+            <Typography.Paragraph dir="rtl">{currentText?.ar}</Typography.Paragraph>
+          </Col>
+          <Col xs={24} md={12}>
+            <Typography.Text strong>{t("Suggestion", "الاقتراح")}</Typography.Text>
+            <Typography.Paragraph dir="ltr">{suggestion.suggestion.en}</Typography.Paragraph>
+            <Typography.Paragraph dir="rtl">{suggestion.suggestion.ar}</Typography.Paragraph>
+          </Col>
+        </Row> : <Alert type="success" title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
+        {suggestion?.reason ? <Typography.Paragraph type="secondary">{suggestion.reason[ar ? "ar" : "en"]}</Typography.Paragraph> : null}
+      </Modal>
+    </Space>
+  );
+}
 
 function toDraftObjectives(objectives: any[] = []) {
   return objectives.map((objective) => ({
@@ -835,6 +945,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                     <Select allowClear options={(categories.data || []).map((item: any) => ({ value: item.id, label: typeof item.name === "object" ? (ar ? item.name.ar : item.name.en) : item.name }))} />
                   </Form.Item>
                 ) : null}
+                {planId && canEditContent ? <ItemEditorAiTools form={itemForm} type="objective" planId={planId} ar={ar} /> : null}
               </>
             ) : (
               <>
@@ -935,6 +1046,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                     </Form.Item>
                   </Col>
                 </Row>
+                {planId && canEditContent ? <ItemEditorAiTools form={itemForm} type="kpi" planId={planId} objectiveText={(plan.objectives || [])[itemEditor?.objectiveIndex ?? -1]?.text} objectiveCategoryId={(plan.objectives || [])[itemEditor?.objectiveIndex ?? -1]?.category_id} ar={ar} /> : null}
               </>
             )}
           </Form>
