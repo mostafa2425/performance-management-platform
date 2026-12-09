@@ -604,6 +604,8 @@ export function PlanContentEditor({
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const { token } = theme.useToken();
+  const { modal } = App.useApp();
+
   const kpiPanelStyle: CSSProperties = { marginBottom: 12, background: token.colorFillAlter, borderRadius: token.borderRadiusLG, border: "none" };
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
   const [objectiveModalOpen, setObjectiveModalOpen] = useState(false);
@@ -668,6 +670,42 @@ export function PlanContentEditor({
   const [bulkWordingItems, setBulkWordingItems] = useState<BulkWordingItem[]>([]);
   const [bulkSelectedKeys, setBulkSelectedKeys] = useState<string[]>([]);
   const [activeModalKpiKeys, setActiveModalKpiKeys] = useState<string[]>(["0"]);
+  const closeObjectiveModal = () => {
+    const values = objectiveForm.getFieldsValue(true);
+    const hasEnteredData = Boolean(
+      values.category_id ||
+      values.text?.en?.trim() ||
+      values.text?.ar?.trim() ||
+      (values.kpis || []).some((kpi: ObjectiveDraft["kpis"][number]) =>
+        kpi?.name?.en?.trim() ||
+        kpi?.name?.ar?.trim() ||
+        kpi?.measurement_type !== "number_amount" ||
+        kpi?.direction !== "higher" ||
+        kpi?.target != null ||
+        kpi?.weight_pct != null
+      )
+    );
+    const discardAndClose = () => {
+      objectiveForm.resetFields();
+      setActiveModalKpiKeys(["0"]);
+      setObjectiveModalOpen(false);
+    };
+    if (!hasEnteredData) {
+      discardAndClose();
+      return;
+    }
+    modal.confirm({
+      title: t("Discard objective changes?", "تجاهل التغييرات؟"),
+      content: t(
+        "Closing this window will discard all entered objective and KPI data. Are you sure you want to close it?",
+        "إغلاق النافذة سيؤدي إلى فقدان جميع بيانات الهدف ومؤشرات الأداء التي أدخلتها. هل تريد المتابعة؟"
+      ),
+      okText: t("Discard and close", "تجاهل وإغلاق"),
+      cancelText: t("Continue editing", "متابعة التعديل"),
+      okButtonProps: { danger: true },
+      onOk: discardAndClose,
+    });
+  };
   const runBulkWordingSuggestions = async () => {
     if (!planId || !canAnalyzeSmart || bulkWordingLoading) return;
     const values = objectiveForm.getFieldsValue(true);
@@ -1048,11 +1086,11 @@ export function PlanContentEditor({
         open={objectiveModalOpen}
         title={t("Add objective", "إضافة هدف")}
         width={820}
-        onCancel={() => setObjectiveModalOpen(false)}
+        onCancel={closeObjectiveModal}
         footer={
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", flexWrap: "wrap" }}>
             <Space size={8} wrap>
-              <Button onClick={() => setObjectiveModalOpen(false)}>
+              <Button onClick={closeObjectiveModal}>
                 {t("Cancel", "إلغاء")}
               </Button>
               {planId && canAnalyzeSmart ? <Button type="primary" loading={bulkWordingLoading} disabled={bulkWordingLoading} onClick={runBulkWordingSuggestions}>{t("Improve all", "تحسين الكل")}</Button> : null}
