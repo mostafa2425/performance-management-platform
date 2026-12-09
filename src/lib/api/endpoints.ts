@@ -1,5 +1,5 @@
 import { apiClient, apiGet, apiGetRaw, apiSend, apiSendRaw } from "./client";
-import type { KpiUnitsMeta, ObjectiveCategory } from "./types";
+import type { KpiUnitsMeta, ObjectiveCategory, SmartAnalysisResponse, WordingSuggestionResponse, KpiSmartResult } from "./types";
 export const authApi={login:async(body:{email:string;password:string})=>(await apiClient.post("/auth/login",body)).data,logout:()=>apiSend<void>("post","/auth/logout"),me:()=>apiGet<any>("/me"),
  forgotPassword:(body:{email:string})=>apiSend<void>("post","/auth/forgot-password",body),
  resetPassword:(body:{token:string;email:string;password:string;password_confirmation:string})=>apiSend<void>("post","/auth/reset-password",body)};
@@ -16,7 +16,11 @@ export const cyclesApi={
 };
 export const plansApi={
  list:(p:any={})=>apiGetRaw<any>("/plans",p),get:(id:number|string)=>apiGet<any>(`/plans/${id}`),create:(cycle_member_id:number)=>apiSend<any>("post","/plans",{cycle_member_id}),
- saveContent:(id:number|string,b:any)=>apiSend<any>("put",`/plans/${id}/content`,b),objectiveBank:(id:number|string,p:any={})=>apiGetRaw<any>(`/plans/${id}/objective-bank`,p),transition:(id:number|string,a:string,b:any)=>apiSend<any>("post",`/plans/${id}/transitions/${a}`,b),
+ saveContent:(id:number|string,b:any)=>apiSend<any>("put",`/plans/${id}/content`,b),
+ smartAnalysis:(id:number|string,b:{kpi:{name:{en:string;ar:string};measurement_type:string;direction:"higher"|"lower";target:number|null};objective:{text:{en:string;ar:string};category_id:number}})=>apiSend<SmartAnalysisResponse>("post",`/plans/${id}/smart-analysis`,b),
+ wordingSuggestions:(id:number|string,b:{type:"kpi"|"objective";text:{en:string;ar:string};objective_text?:{en:string;ar:string};kpi?:{measurement_type:string;direction:"higher"|"lower";target:number|null};category_id?:number})=>apiSend<WordingSuggestionResponse>("post",`/plans/${id}/wording-suggestions`,b),
+ smartOverride:(planId:number|string,kpiId:number|string,reason:string)=>apiSend<KpiSmartResult>("post",`/plans/${planId}/kpis/${kpiId}/smart-override`,{reason}),
+objectiveBank:(id:number|string,p:any={})=>apiGetRaw<any>(`/plans/${id}/objective-bank`,p),transition:(id:number|string,a:string,b:any)=>apiSend<any>("post",`/plans/${id}/transitions/${a}`,b),
  history:(id:number|string)=>apiGet<any[]>(`/plans/${id}/history`),snapshots:(id:number|string)=>apiGet<any[]>(`/plans/${id}/snapshots`),remove:(id:number|string)=>apiSend<void>("delete",`/plans/${id}`),
  evaluation:(id:number|string)=>apiGet<any>(`/plans/${id}/evaluation`),saveEvaluation:(id:number|string,b:any)=>apiSend<any>("put",`/plans/${id}/evaluation`,b),
  uploadEvidence:async(p:number|string,k:number|string,file:File)=>{const form=new FormData();form.append("file",file);const r=await apiClient.post(`/plans/${p}/evaluation/kpis/${k}/evidence`,form);return r.data?.data??r.data;},

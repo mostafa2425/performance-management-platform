@@ -723,3 +723,14 @@
   background: #f3f4f6;
   border-color: #d1d5db;
 }
+
+
+/* Compact KPI header action buttons */
+.plan-detail-workspace .plan-kpi-actions .ant-btn {
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  width: 24px !important;
+  min-width: 24px !important;
+  padding: 0 !important;
+}

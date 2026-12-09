@@ -10,7 +10,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { ApiRequestError } from "@/lib/api/client";
 import { authApi, cyclesApi, employeesApi, metaApi, plansApi } from "@/lib/api/endpoints";
 import { queryKeys } from "@/lib/api/query-hooks";
-import type { KpiUnitsMeta } from "@/lib/api/types";
+import type { KpiUnitsMeta, WordingSuggestionResponse } from "@/lib/api/types";
 import { PlanContentEditor } from "./plan-content-editor";
 import { PlanReadonlyTree } from "./plans/plan-readonly-tree";
 import { PlanActionModal } from "./plans/plan-action-modal";
@@ -18,6 +18,121 @@ import { PlanHistoryPanel } from "./plans/plan-history-panel";
 import { PlanSnapshotsPanel } from "./plans/plan-snapshots-panel";
 
 import { commentsForTarget, formatInstant, planStatusTag, resolveActionLabel, returnSourceLabel, workflowActions, type PlanMode } from "./plans/plan-shared";
+
+
+type ItemEditorAiToolsProps = {
+  form: ReturnType<typeof Form.useForm>[0];
+  type: "objective" | "kpi";
+  planId: number;
+  objectiveText?: { en?: string; ar?: string };
+  objectiveCategoryId?: number;
+  ar: boolean;
+};
+
+function ItemEditorAiTools({ form, type, planId, objectiveText, objectiveCategoryId, ar }: ItemEditorAiToolsProps) {
+  const { message } = App.useApp();
+  const t = (en: string, arabic: string) => ar ? arabic : en;
+  const objectiveValue = Form.useWatch("text", form) as { en?: string; ar?: string } | undefined;
+  const kpiValue = Form.useWatch("name", form) as { en?: string; ar?: string } | undefined;
+  const measurementType = Form.useWatch("measurement_type", form);
+  const direction = Form.useWatch("direction", form);
+  const target = Form.useWatch("target", form);
+  const categoryId = Form.useWatch("category_id", form);
+  const [loading, setLoading] = useState(false);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [suggestion, setSuggestion] = useState<WordingSuggestionResponse | null>(null);
+  const [suggestionOpen, setSuggestionOpen] = useState(false);
+  const [analysis, setAnalysis] = useState<{ status?: string; score?: number | null } | null>(null);
+  const currentText = type === "objective" ? objectiveValue : kpiValue;
+  const requestSuggestion = async () => {
+    const value = currentText;
+    if (!value?.en?.trim() || !value?.ar?.trim()) return;
+    setLoading(true);
+    try {
+      const result = await plansApi.wordingSuggestions(planId, type === "objective"
+        ? { type: "objective", text: { en: value.en, ar: value.ar }, category_id: Number(categoryId ?? objectiveCategoryId) }
+        : { type: "kpi", text: { en: value.en, ar: value.ar }, objective_text: { en: objectiveText?.en || "", ar: objectiveText?.ar || "" }, kpi: { measurement_type: measurementType, direction, target: target == null ? null : Number(target) } });
+      setSuggestion(result);
+      setSuggestionOpen(true);
+    } catch (error) {
+      const apiError = error as ApiRequestError;
+      message.error(apiError.status === 429
+        ? t("Too many requests. Try again in " + (apiError.retryAfterSeconds || 60) + " seconds.", "طلبات كثيرة. حاول مرة أخرى بعد " + (apiError.retryAfterSeconds || 60) + " ثانية.")
+        : error instanceof Error ? error.message : t("Could not suggest wording.", "تعذر اقتراح صياغة."));
+    } finally {
+      setLoading(false);
+    }
+  };
+  const runAnalysis = async () => {
+    if (type !== "kpi" || !kpiValue?.en?.trim() || !measurementType || !direction || target == null || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()) return;
+    setAnalysisLoading(true);
+    try {
+      const result = await plansApi.smartAnalysis(planId, {
+        kpi: { name: { en: kpiValue.en, ar: kpiValue.ar || "" }, measurement_type: measurementType, direction, target: Number(target) },
+        objective: { text: { en: objectiveText.en, ar: objectiveText.ar }, category_id: Number(objectiveCategoryId) },
+      });
+      setAnalysis(result);
+      if (result.cached) message.info(t("This content was already analysed.", "تم تحليل هذا المحتوى من قبل."));
+    } catch (error) {
+      const apiError = error as ApiRequestError;
+      message.error(apiError.status === 429
+        ? t("Too many requests. Try again in " + (apiError.retryAfterSeconds || 60) + " seconds.", "طلبات كثيرة. حاول مرة أخرى بعد " + (apiError.retryAfterSeconds || 60) + " ثانية.")
+        : error instanceof Error ? error.message : t("Could not run SMART Analysis.", "تعذر تشغيل تحليل SMART."));
+    } finally {
+      setAnalysisLoading(false);
+    }
+  };
+  const acceptSuggestion = () => {
+    if (!suggestion?.suggestion) return;
+    form.setFieldValue(type === "objective" ? "text" : "name", suggestion.suggestion);
+    setSuggestionOpen(false);
+  };
+  const disabled = loading || !currentText?.en?.trim() || !currentText?.ar?.trim();
+  return (
+    <Space wrap style={{ marginBottom: 12 }}>
+      {type === "objective" ? (
+        <Button loading={loading} disabled={disabled || (!categoryId && !objectiveCategoryId)} onClick={requestSuggestion}>
+          {t("Improve objective wording", "تحسين صياغة الهدف")}
+        </Button>
+      ) : (
+        <>
+          <Button type="primary" loading={analysisLoading} disabled={analysisLoading || !kpiValue?.en?.trim() || !measurementType || !direction || target == null || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={runAnalysis}>
+            {t("SMART Analysis", "تحليل SMART")}
+          </Button>
+          <Button loading={loading} disabled={disabled || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestSuggestion}>
+            {t("Improve wording", "تحسين الصياغة")}
+          </Button>
+          {analysis ? <Tag color={analysis.status === "passed" ? "success" : analysis.status === "below_threshold" ? "warning" : "default"}>
+            {(analysis.score != null ? String(analysis.score) + "/100 · " : "") + (analysis.status || t("Analysed", "تم التحليل"))}
+          </Tag> : null}
+        </>
+      )}
+      <Modal open={suggestionOpen} title={t("Wording suggestion", "اقتراح تحسين الصياغة")} width={760} styles={{ body: { paddingTop: 12, paddingBottom: 8 } }} onCancel={() => setSuggestionOpen(false)} footer={suggestion?.needs_improvement ? [
+        <Button key="keep" onClick={() => setSuggestionOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
+        <Button key="accept" type="primary" onClick={acceptSuggestion}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
+      ] : <Button onClick={() => setSuggestionOpen(false)}>{t("Close", "إغلاق")}</Button>}>
+        {suggestion?.needs_improvement && suggestion.suggestion ? <Row gutter={[12, 12]}>
+          <Col xs={24} md={12}>
+            <Card size="small" title={t("Original", "النص الأصلي")} styles={{ body: { padding: 12 } }}>
+              <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{currentText?.en}</Typography.Paragraph>
+                <Typography.Paragraph dir="rtl" style={{ margin: 0 }}>{currentText?.ar}</Typography.Paragraph>
+              </Space>
+            </Card>
+          </Col>
+          <Col xs={24} md={12}>
+            <Card size="small" title={t("Suggested", "الصياغة المقترحة")} styles={{ body: { padding: 12 } }}>
+              <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{suggestion.suggestion.en}</Typography.Paragraph>
+                <Typography.Paragraph dir="rtl" style={{ margin: 0 }}>{suggestion.suggestion.ar}</Typography.Paragraph>
+              </Space>
+            </Card>
+          </Col>
+        </Row> : <Alert type="success" showIcon title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
+      </Modal>
+    </Space>
+  );
+}
 
 function toDraftObjectives(objectives: any[] = []) {
   return objectives.map((objective) => ({
@@ -37,6 +152,7 @@ function toDraftObjectives(objectives: any[] = []) {
       target: kpi.target == null ? null : Number(kpi.target),
       baseline: kpi.baseline == null || kpi.baseline === "" ? null : Number(kpi.baseline),
       weight_pct: Math.round((kpi.weight_bp || 0) / 100),
+      smart: kpi.smart,
     })),
   }));
 }
@@ -195,6 +311,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
   const [itemForm] = Form.useForm();
   const [addObjectiveRequest, setAddObjectiveRequest] = useState(0);
   const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string[]>>({});
+  const [smartBlockers, setSmartBlockers] = useState<Array<{ kpi_id: number; objective_id: number; reason: "below_threshold" | "unscored"; score: number | null; threshold: number }>>([]);
   const [pendingAction, setPendingAction] = useState("");
   const [actionDialog, setActionDialog] = useState(false);
   const t = (en: string, arabic: string) => ar ? arabic : en;
@@ -407,12 +524,24 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
       return plansApi.transition(planId, action, { version: plan.version, ...payload });
     },
     onSuccess: async (updated: any) => {
+      setSmartBlockers([]);
       message.success(t("Workflow action completed", "تم تنفيذ الإجراء بنجاح"));
       setActionDialog(false);
       setPendingAction("");
       await refresh(updated?.id || planId);
     },
-    onError: (error: Error) => message.error(error.message),
+    onError: (error: Error) => {
+      const apiError = error as ApiRequestError;
+      const details = apiError.details as { rule?: string; threshold?: number; kpis?: Array<{ kpi_id: number; objective_id: number; reason: "below_threshold" | "unscored"; score: number | null }> } | undefined;
+      if (apiError.status === 422 && apiError.code === "domain_rule_violated" && details?.rule === "smart_score_below_threshold") {
+        const threshold = Number(details.threshold);
+        setSmartBlockers((details.kpis || []).map((item) => ({ ...item, threshold })));
+        window.setTimeout(() => document.getElementById(`plan-kpi-${details.kpis?.[0]?.kpi_id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
+        message.error(t("Some KPIs need SMART Analysis before this action can be completed.", "بعض مؤشرات الأداء تحتاج إلى تحليل SMART قبل إتمام هذا الإجراء."));
+        return;
+      }
+      message.error(error.message);
+    },
   });
 
   const removePlan = useMutation({
@@ -641,6 +770,8 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                 addObjectiveRequest={addObjectiveRequest}
                 loading={save.isPending}
                 saveAsDraft={mode === "manager"}
+                canAnalyzeSmart={mode !== "employee" && (mode === "manager" ? canEdit : canEditContent)}
+                canOverrideSmart={mode === "admin" && ["draft", "returned", "pending_admin"].includes(planStatusKey)}
                 onSave={(objectives) => save.mutate(objectives)}
               />
             </div>
@@ -656,6 +787,15 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
               "The approval history could not be verified, so editing is disabled to protect an already approved plan.",
               "تعذر التحقق من سجل الاعتماد، لذلك تم إيقاف التعديل لحماية أي خطة سبق اعتمادها.",
             )}
+          />
+        ) : null}
+
+        {smartBlockers.length ? (
+          <Alert
+            type="warning"
+            showIcon
+            title={t("SMART Analysis is required for some KPIs", "بعض مؤشرات الأداء تحتاج إلى تحليل SMART")}
+            description={t("Review the highlighted KPIs below, run SMART Analysis, then try the workflow action again.", "راجع مؤشرات الأداء المحددة أدناه، وشغّل تحليل SMART، ثم أعد تنفيذ الإجراء.")}
           />
         ) : null}
 
@@ -701,17 +841,22 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                         planId={planId}
                         canUseObjectiveBank={mode === "manager" && canEdit}
                         serverFieldErrors={serverFieldErrors}
+                        canAnalyzeSmart={mode !== "employee" && (mode === "manager" ? canEdit : canEditContent)}
+                        canOverrideSmart={mode === "admin" && ["draft", "returned", "pending_admin"].includes(planStatusKey)}
                         onSave={(objectives) => save.mutate(objectives)}
                       />
                     )
                   ) : (
                     <PlanReadonlyTree
                       ar={ar}
+                      planId={planId}
                       units={units.data as KpiUnitsMeta | undefined}
                       objectives={plan.objectives}
                       openComments={plan.open_comments}
                       contentVisible={plan.content_visible !== false}
                       showRatingScale={mode === "manager" || mode === "employee"}
+                      showSmart
+                      smartBlockers={smartBlockers}
                       showCategory={mode !== "employee"}
                       canEdit={canEditContent}
                       onEditObjective={(index) => openItemEditor("objective", index)}
@@ -806,6 +951,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                     <Select allowClear options={(categories.data || []).map((item: any) => ({ value: item.id, label: typeof item.name === "object" ? (ar ? item.name.ar : item.name.en) : item.name }))} />
                   </Form.Item>
                 ) : null}
+                {planId && canEditContent ? <ItemEditorAiTools form={itemForm} type="objective" planId={planId} ar={ar} /> : null}
               </>
             ) : (
               <>
@@ -906,6 +1052,7 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                     </Form.Item>
                   </Col>
                 </Row>
+                {planId && canEditContent ? <ItemEditorAiTools form={itemForm} type="kpi" planId={planId} objectiveText={(plan.objectives || [])[itemEditor?.objectiveIndex ?? -1]?.text} objectiveCategoryId={(plan.objectives || [])[itemEditor?.objectiveIndex ?? -1]?.category_id} ar={ar} /> : null}
               </>
             )}
           </Form>

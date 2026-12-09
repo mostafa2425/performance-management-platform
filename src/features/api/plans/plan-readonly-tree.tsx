@@ -2,10 +2,12 @@
 
 import "../plan-detail-workspace.css";
 
-import { Alert, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Tooltip, Typography } from "antd";
+import { Alert, App, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Tooltip, Typography } from "antd";
+import { useState } from "react";
 import { DeleteOutlined, EditOutlined, ExclamationCircleFilled, MessageOutlined, PlusOutlined } from "@ant-design/icons";
 import { bilingual, commentsForTarget, type OpenComments, weightPct } from "./plan-shared";
-import type { KpiUnitsMeta } from "@/lib/api/types";
+import type { KpiSmartResult, KpiUnitsMeta } from "@/lib/api/types";
+import { plansApi } from "@/lib/api/endpoints";
 
 function CommentList({ comments }: { comments: Array<{ body: string }> }) {
   if (!comments.length) return null;
@@ -61,15 +63,9 @@ function formatKpiTarget(target: unknown) {
   return Number.isFinite(numericTarget) ? String(numericTarget) : String(target);
 }
 
-function scoreLabel(score: unknown) {
-  if (score === null || score === undefined || score === "") return null;
-  const numericScore = Number(score);
-  if (!Number.isFinite(numericScore)) return null;
-  return numericScore <= 100 ? numericScore : numericScore / 100;
-}
-
 export function PlanReadonlyTree({
   objectives,
+  planId,
   openComments,
   units,
   ar,
@@ -82,8 +78,11 @@ export function PlanReadonlyTree({
   onDeleteObjective,
   onDeleteKpi,
   onAddKpi,
+  showSmart = false,
+  smartBlockers = [],
 }: {
   objectives?: any[] | null;
+  planId?: number;
   openComments?: OpenComments;
   units?: KpiUnitsMeta;
   ar: boolean;
@@ -96,8 +95,13 @@ export function PlanReadonlyTree({
   onDeleteObjective?: (objectiveIndex: number) => void;
   onDeleteKpi?: (objectiveIndex: number, kpiIndex: number) => void;
   onAddKpi?: (objectiveIndex: number) => void;
+  showSmart?: boolean;
+  smartBlockers?: Array<{ kpi_id: number; objective_id: number; reason: "below_threshold" | "unscored"; score: number | null; threshold: number }>;
 }) {
   const t = (en: string, arabic: string) => ar ? arabic : en;
+  const { message } = App.useApp();
+  const [smartResults, setSmartResults] = useState<Record<string, KpiSmartResult>>({});
+  const [analysingKpis, setAnalysingKpis] = useState<Record<string, boolean>>({});
 
   if (!contentVisible) {
     return (
@@ -150,57 +154,121 @@ export function PlanReadonlyTree({
           {kpis.length ? (
             <Row gutter={[12, 12]}>
               {kpis.map((kpi: any, kpiIndex: number) => {
-                const smartScore = scoreLabel(kpi.smart_score);
+                const kpiKey = String(kpi.id ?? String(index) + "-" + String(kpiIndex));
+                const smartBlocker = smartBlockers.find((item) => Number(item.kpi_id) === Number(kpi.id));
+                const smart = smartResults[kpiKey] || kpi.smart as KpiSmartResult | undefined || (smartBlocker?.reason === "unscored" ? ({ status: "unscored", threshold: smartBlocker.threshold, score: null, passed: false } as KpiSmartResult) : undefined);
+                const needsSmartAnalysis = !smart || smart.status === "unscored" || smartBlocker?.reason === "unscored";
+                const runSmartAnalysis = async () => {
+                  if (!planId || !kpi.name?.en?.trim() || !objective.text?.en?.trim() || !kpi.measurement_type || !kpi.direction || kpi.target == null) {
+                    message.warning(t("Complete the KPI name, objective, type, direction and target before analysis.", "أكمل اسم المؤشر والهدف والنوع والاتجاه والمستهدف قبل التحليل."));
+                    return;
+                  }
+                  setAnalysingKpis((current) => ({ ...current, [kpiKey]: true }));
+                  try {
+                    const result = await plansApi.smartAnalysis(planId, {
+                      kpi: { name: { en: kpi.name.en, ar: kpi.name.ar || "" }, measurement_type: kpi.measurement_type, direction: kpi.direction, target: Number(kpi.target) },
+                      objective: { text: { en: objective.text.en, ar: objective.text.ar || "" }, category_id: Number(objective.category_id ?? objective.category?.id) },
+                    });
+                    setSmartResults((current) => ({ ...current, [kpiKey]: result as KpiSmartResult }));
+                    if (result.cached) message.info(t("This content was already analysed.", "تم تحليل هذا المحتوى من قبل."));
+                  } catch (error) {
+                    message.error(error instanceof Error ? error.message : t("Could not run SMART Analysis.", "تعذر تشغيل تحليل SMART."));
+                  } finally {
+                    setAnalysingKpis((current) => ({ ...current, [kpiKey]: false }));
+                  }
+                };
                 const kpiComments = commentsForTarget(openComments || null, "kpi", kpi.id);
                 const measurementType = units?.measurement_types?.find((item) => item.value === kpi.measurement_type);
                 return (
-                  <Col xs={24} md={12} key={kpi.id ?? kpiIndex}>
+                  <Col xs={24} md={24} key={kpi.id ?? kpiIndex}>
+                    <Collapse
+                      size="small"
+                      className="plan-kpi-collapse"
+                      items={[{
+                        key: kpiKey,
+                        label: (
+                          <Space size={8} wrap>
+                            <Typography.Text strong>{bilingual(kpi.name, ar) || t("Untitled KPI", "مؤشر بلا اسم")}</Typography.Text>
+                            <CommentWarning comments={kpiComments} ar={ar} />
+                          </Space>
+                        ),
+                        extra: (
+                          <Space size={6} className="plan-kpi-actions">
+                            <Tag color="blue" style={{ marginInlineEnd: 0 }}>{weightPct(kpi.weight_bp).toFixed(2)}%</Tag>
+                            {canEdit ? <>
+                              <Button type="text" size="small"  icon={<EditOutlined />} aria-label={t("Edit KPI", "تعديل مؤشر الأداء")} title={t("Edit KPI", "تعديل مؤشر الأداء")} onClick={(event) => { event.stopPropagation(); onEditKpi?.(index, kpiIndex); }} />
+                              <Popconfirm title={t("Delete this KPI?", "حذف مؤشر الأداء؟")} okText={t("Delete", "حذف")} cancelText={t("Cancel", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => onDeleteKpi?.(index, kpiIndex)}>
+                                <Button danger type="text" size="small" style={{ height: 24, minHeight: 24, maxHeight: 24, width: 24, minWidth: 24, padding: 0 }} icon={<DeleteOutlined />} aria-label={t("Delete KPI", "حذف مؤشر الأداء")} title={t("Delete KPI", "حذف مؤشر الأداء")} onClick={(event) => event.stopPropagation()} />
+                              </Popconfirm>
+                            </> : null}
+                          </Space>
+                        ),
+                        children: (
                     <Card
+                      id={smartBlocker ? `plan-kpi-${kpi.id}` : undefined}
                       className="plan-kpi-card"
                       size="small"
-                      title={
-                        <Space size={8}>
-                          <span>{bilingual(kpi.name, ar) || t("Untitled KPI", "مؤشر بلا اسم")}</span>
-                          <CommentWarning comments={kpiComments} ar={ar} />
-                        </Space>
-                      }
-                      extra={
-                        <Space size={4}>
-                          <Tag color="blue">{weightPct(kpi.weight_bp).toFixed(2)}%</Tag>
-                          {canEdit ? <><Button type="text" size="small" icon={<EditOutlined />} aria-label={t("Edit KPI", "تعديل مؤشر الأداء")} title={t("Edit KPI", "تعديل مؤشر الأداء")} onClick={(event) => { event.stopPropagation(); onEditKpi?.(index, kpiIndex); }} /><Popconfirm title={t("Delete this KPI?", "حذف مؤشر الأداء؟")} okText={t("Delete", "حذف")} cancelText={t("Cancel", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => onDeleteKpi?.(index, kpiIndex)}><Button danger type="text" size="small" icon={<DeleteOutlined />} aria-label={t("Delete KPI", "حذف مؤشر الأداء")} title={t("Delete KPI", "حذف مؤشر الأداء")} onClick={(event) => event.stopPropagation()} /></Popconfirm></> : null}
-                        </Space>
-                      }
+                      style={smartBlocker ? { borderColor: "var(--ant-color-warning)", background: "var(--ant-color-warning-bg)" } : undefined}
                     >
                       <Row gutter={[12, 12]}>
-                        <Col xs={12}>
-                          <Typography.Text type="secondary">{t("Measurement", "نوع القياس")}</Typography.Text>
-                          <div>{bilingual(measurementType?.label, ar) || String(kpi.measurement_type || "—").replaceAll("_", " ")}</div>
-                        </Col>
-                        <Col xs={12}>
-                          <Typography.Text type="secondary">{t("Target", "المستهدف")}</Typography.Text>
-                          <div>{formatKpiTarget(kpi.target)}</div>
-                        </Col>
-                        <Col xs={12}>
-                          <Typography.Text type="secondary">{t("Direction", "اتجاه الاحتساب")}</Typography.Text>
-                          <div>{kpi.direction === "lower" ? t("Lower is better", "الأقل أفضل") : t("Higher is better", "الأعلى أفضل")}</div>
-                        </Col>
-                        {smartScore !== null ? (
-                          <Col xs={24}>
-                            <div className="plan-smart-score">
-                              <div className="plan-smart-score-heading">
-                                <Typography.Text strong>{t("SMART Score", "درجة SMART")}</Typography.Text>
-                                <Tag color={smartScore >= 70 ? "success" : "warning"}>{smartScore.toFixed(0)}%</Tag>
-                              </div>
-                              <Progress percent={Math.max(0, Math.min(100, smartScore))} size="small" status={smartScore >= 70 ? "success" : "normal"} />
-                              <Typography.Text type="secondary" className="plan-smart-score-hint">
-                                {t("A score of 70% or higher is required for plan submission.", "يلزم الحصول على 70% أو أكثر لإرسال الخطة.")}
-                              </Typography.Text>
+                        {[
+                          { label: t("Measurement", "نوع القياس"), value: bilingual(measurementType?.label, ar) || String(kpi.measurement_type || "—").replaceAll("_", " ") },
+                          { label: t("Target", "المستهدف"), value: formatKpiTarget(kpi.target) },
+                          { label: t("Direction", "اتجاه الاحتساب"), value: kpi.direction === "lower" ? t("Lower is better", "الأقل أفضل") : t("Higher is better", "الأعلى أفضل") },
+                        ].map((item) => (
+                          <Col xs={8} key={item.label}>
+                            <div style={{ height: "100%", minHeight: 62, padding: "9px 11px", border: "1px solid var(--ant-color-border-secondary)", borderRadius: 8, background: "var(--ant-color-fill-quaternary)" }}>
+                              <Typography.Text type="secondary" style={{ display: "block", fontSize: 12, marginBottom: 5 }}>{item.label}</Typography.Text>
+                              <Typography.Text strong style={{ display: "block", overflowWrap: "anywhere" }}>{item.value}</Typography.Text>
                             </div>
                           </Col>
+                        ))}
+                        {showSmart && smart ? (
+                          <Col xs={24}>
+                            <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                                <Space wrap align="center">
+                                  <Typography.Text strong>{t("SMART Analysis", "تحليل SMART")}</Typography.Text>
+                                  {smart.status === "passed"
+                                    ? <Tag color="success">{smart.kind === "override" ? t("Passed by Admin override", "تم الاجتياز بتجاوز المسؤول") : t("Passed", "اجتاز")}</Tag>
+                                    : smart.status === "below_threshold" ? <Tag color="warning">{t("Below threshold", "أقل من الحد المطلوب")}</Tag>
+                                    : <Tag>{t("Needs SMART Analysis", "يحتاج إلى تحليل SMART")}</Tag>}
+                                  {smart.score != null ? <Tag color={smart.passed ? "success" : "warning"}>{smart.score}/100</Tag> : null}
+                                  <Typography.Text type="secondary">{t("Required", "المطلوب")}: {smart.threshold}</Typography.Text>
+                                </Space>
+                                {needsSmartAnalysis ? <Button type="primary" loading={Boolean(analysingKpis[kpiKey])} disabled={Boolean(analysingKpis[kpiKey])} onClick={runSmartAnalysis}>{t("SMART Analysis", "تحليل SMART")}</Button> : null}
+                              </div>
+                              {smart.kind === "override" && smart.override_reason ? <Typography.Text type="secondary">{t("Admin reason", "سبب تجاوز المسؤول")}: {smart.override_reason}</Typography.Text> : null}
+                              {smart.arabic_changed_since_scoring ? <Typography.Text type="secondary">{t("Arabic wording changed since scoring.", "تم تعديل الصياغة العربية بعد التقييم.")}</Typography.Text> : null}
+                              {smart.criteria?.length ? <Collapse size="small" items={[{ key: "smart-feedback", label: t("SMART criteria feedback", "ملاحظات معايير SMART"), children: (
+                                <Row gutter={[10, 10]}>
+                                  {smart.criteria.map((criterion) => <Col xs={24} sm={12} key={criterion.key}>
+                                    <Card size="small" styles={{ body: { padding: 12 } }}>
+                                      <Space orientation="vertical" size={6} style={{ width: "100%" }}>
+                                        <Space align="center" wrap style={{ justifyContent: "space-between", width: "100%" }}>
+                                          <Typography.Text strong>{String(criterion.key).replaceAll("_", " ")}</Typography.Text>
+                                          <Tag color={Number(criterion.score) >= 15 ? "success" : Number(criterion.score) >= 10 ? "warning" : "error"}>{criterion.score}/20</Tag>
+                                        </Space>
+                                        <Progress percent={Math.max(0, Math.min(100, Number(criterion.score) * 5))} showInfo={false} size="small" />
+                                        <Typography.Text type="secondary">{ar ? criterion.feedback?.ar : criterion.feedback?.en}</Typography.Text>
+                                      </Space>
+                                    </Card>
+                                  </Col>)}
+                                  {smart.improvement_areas ? <Col span={24}><Alert type="warning" showIcon title={t("Improvement areas", "مجالات التحسين")} description={ar ? smart.improvement_areas.ar : smart.improvement_areas.en} /></Col> : null}
+                                </Row>
+                              )}]} /> : null}
+                            </Space>
+                          </Col>
+                        ) : null}
+                        {showSmart && smartBlocker ? (
+                          <Col xs={24}><Alert type="warning" showIcon title={smartBlocker.reason === "unscored" ? t("Needs SMART Analysis", "يحتاج إلى تحليل SMART") : t("SMART score is below the required threshold", "نتيجة SMART أقل من الحد المطلوب")} description={smartBlocker.score == null ? t("Analyse this KPI before submitting.", "حلل مؤشر الأداء قبل الإرسال.") : t(`Score ${smartBlocker.score}; required ${smartBlocker.threshold}.`, `النتيجة ${smartBlocker.score}؛ المطلوب ${smartBlocker.threshold}.`)} /></Col>
                         ) : null}
                       </Row>
                       <CommentList comments={commentsForTarget(openComments || null, "kpi", kpi.id)} />
                     </Card>
+                        ),
+                      }]}
+                    />
                   </Col>
                 );
               })}
@@ -284,13 +352,13 @@ export function PlanReadonlyTree({
               status={totalObjectiveWeightExceeded ? "exception" : totalObjectiveWeightValid ? "success" : "active"}
               size="small"
             />
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {totalObjectiveWeightExceeded
-                ? t("Reduce the total to 100% before submission.", "قلل الإجمالي إلى 100% قبل الإرسال.")
-                : totalObjectiveWeightValid
-                  ? t("All objective weights add up to 100%.", "مجموع أوزان الأهداف يساوي 100%.")
+            {!totalObjectiveWeightValid ? (
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {totalObjectiveWeightExceeded
+                  ? t("Reduce the total to 100% before submission.", "قلل الإجمالي إلى 100% قبل الإرسال.")
                   : t("All objectives must add up to 100%.", "يجب أن يساوي مجموع أوزان الأهداف 100%.")}
-            </Typography.Text>
+              </Typography.Text>
+            ) : null}
           </Card>
         </Col>
       </Row>
