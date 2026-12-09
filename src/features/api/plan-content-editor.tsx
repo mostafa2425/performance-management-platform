@@ -281,9 +281,6 @@ function KpiFields({
               <Button size="middle" type="primary" loading={analysisLoading} disabled={analysisLoading || cooldown > 0 || analysisCached || !kpiName?.en?.trim() || !kpiType || !kpiDirection || kpiTarget == null} onClick={runSmartAnalysis}>
                 {t("SMART Analysis", "تحليل SMART")}{cooldown > 0 ? ` (${cooldown}s)` : ""}
               </Button>
-              <Button size="middle" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>
-                {t("Improve wording", "تحسين الصياغة")}
-              </Button>
               {canOverrideSmart && kpiId ? <Button size="middle" onClick={() => setOverrideOpen(true)}>{t("Admin override", "تجاوز المسؤول")}</Button> : null}
             </Space> : null}
             {smartError ? <Alert type="warning" showIcon title={smartError} /> : null}
@@ -326,6 +323,9 @@ function KpiFields({
       <Form.Item label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} name={[kpiField.name, "name", "ar"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
         <Input dir="rtl" maxLength={1000} showCount placeholder="أدخل اسم المؤشر بالعربية" />
       </Form.Item>
+      {canAnalyzeSmart ? <div style={{ display: "flex", justifyContent: "flex-end", marginTop: -8, marginBottom: 12 }}>
+        <Button size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>{t("Improve KPI wording", "تحسين صياغة المؤشر")}</Button>
+      </div> : null}
       <Row gutter={[16, 0]}>
         <Col xs={24} md={12}>
           <Form.Item name={[kpiField.name, "measurement_type"]} label={t("Type", "النوع")} rules={[{ required: true }]}>
@@ -458,6 +458,90 @@ function ObjectiveWordingTools({ objectiveIndex, planId, ar, t }: { objectiveInd
   );
 }
 
+
+function ObjectiveModalWordingTools({ form, planId, ar, t }: { form: ReturnType<typeof Form.useForm>[0]; planId?: number; ar: boolean; t: (en: string, arabic: string) => string }) {
+  const { message } = App.useApp();
+  const textValue = Form.useWatch("text", form) as { en?: string; ar?: string } | undefined;
+  const categoryId = Form.useWatch("category_id", form);
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [result, setResult] = useState<WordingSuggestionResponse | null>(null);
+  const request = async () => {
+    if (!planId || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId) return;
+    setLoading(true);
+    try {
+      const response = await plansApi.wordingSuggestions(planId, { type: "objective", text: { en: textValue.en, ar: textValue.ar }, category_id: Number(categoryId) });
+      setResult(response); setOpen(true);
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : t("Could not suggest objective wording.", "تعذر اقتراح صياغة الهدف."));
+    } finally { setLoading(false); }
+  };
+  return <>
+    <div style={{ display: "flex", justifyContent: "flex-end", marginTop: -8, marginBottom: 12 }}>
+      <Button size="small" loading={loading} disabled={!planId || loading || !textValue?.en?.trim() || !textValue?.ar?.trim() || !categoryId} onClick={request}>{t("Improve objective wording", "تحسين صياغة الهدف")}</Button>
+    </div>
+    <Modal open={open} title={t("Objective wording suggestion", "اقتراح تحسين صياغة الهدف")} width={760} onCancel={() => setOpen(false)} footer={result?.needs_improvement && result.suggestion ? [
+      <Button key="keep" onClick={() => setOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
+      <Button key="accept" type="primary" onClick={() => { form.setFieldValue("text", result.suggestion); setOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
+    ] : <Button onClick={() => setOpen(false)}>{t("Close", "إغلاق")}</Button>}>
+      {result?.needs_improvement && result.suggestion ? <Row gutter={[12, 12]}>
+        <Col xs={24} md={12}><Card size="small" title={t("Original", "النص الأصلي")}><Typography.Paragraph dir="ltr">{textValue?.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{textValue?.ar}</Typography.Paragraph></Card></Col>
+        <Col xs={24} md={12}><Card size="small" title={t("Suggested", "الصياغة المقترحة")}><Typography.Paragraph dir="ltr">{result.suggestion.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{result.suggestion.ar}</Typography.Paragraph></Card></Col>
+      </Row> : <Alert type="success" showIcon title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
+    </Modal>
+  </>;
+}
+
+function ObjectiveModalKpiAiTools({ form, kpiIndex, planId, t }: { form: ReturnType<typeof Form.useForm>[0]; kpiIndex: number; planId?: number; t: (en: string, arabic: string) => string }) {
+  const { message } = App.useApp();
+  const name = Form.useWatch(["kpis", kpiIndex, "name"], form) as { en?: string; ar?: string } | undefined;
+  const objectiveText = Form.useWatch("text", form) as { en?: string; ar?: string } | undefined;
+  const categoryId = Form.useWatch("category_id", form);
+  const measurementType = Form.useWatch(["kpis", kpiIndex, "measurement_type"], form);
+  const direction = Form.useWatch(["kpis", kpiIndex, "direction"], form);
+  const target = Form.useWatch(["kpis", kpiIndex, "target"], form);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [wordingLoading, setWordingLoading] = useState(false);
+  const [wordingOpen, setWordingOpen] = useState(false);
+  const [wording, setWording] = useState<WordingSuggestionResponse | null>(null);
+  const [analysis, setAnalysis] = useState<{ status?: string; score?: number | null } | null>(null);
+  const runAnalysis = async () => {
+    if (!planId || !name?.en?.trim() || !measurementType || !direction || target == null || !objectiveText?.en?.trim() || !categoryId) return;
+    setAnalysisLoading(true);
+    try {
+      const response = await plansApi.smartAnalysis(planId, { kpi: { name: { en: name.en, ar: name.ar || "" }, measurement_type: measurementType, direction, target: Number(target) }, objective: { text: { en: objectiveText.en, ar: objectiveText.ar || "" }, category_id: Number(categoryId) } });
+      setAnalysis(response);
+      if (response.cached) message.info(t("This content was already analysed.", "تم تحليل هذا المحتوى من قبل."));
+    } catch (error) { message.error(error instanceof Error ? error.message : t("Could not run SMART Analysis.", "تعذر تشغيل تحليل SMART.")); }
+    finally { setAnalysisLoading(false); }
+  };
+  const requestWording = async () => {
+    if (!planId || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()) return;
+    setWordingLoading(true);
+    try {
+      const response = await plansApi.wordingSuggestions(planId, { type: "kpi", text: { en: name.en, ar: name.ar }, objective_text: { en: objectiveText.en, ar: objectiveText.ar }, kpi: { measurement_type: measurementType, direction, target: target == null ? null : Number(target) } });
+      setWording(response); setWordingOpen(true);
+    } catch (error) { message.error(error instanceof Error ? error.message : t("Could not suggest KPI wording.", "تعذر اقتراح صياغة المؤشر.")); }
+    finally { setWordingLoading(false); }
+  };
+  return <>
+    {planId ? <Space wrap style={{ marginTop: -8, marginBottom: 12 }}>
+      <Button size="small" type="primary" loading={analysisLoading} disabled={analysisLoading || !name?.en?.trim() || !measurementType || !direction || target == null || !objectiveText?.en?.trim() || !categoryId} onClick={runAnalysis}>{t("SMART Analysis", "تحليل SMART")}</Button>
+      <Button size="small" loading={wordingLoading} disabled={wordingLoading || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>{t("Improve KPI wording", "تحسين صياغة المؤشر")}</Button>
+      {analysis ? <Tag color={analysis.status === "passed" ? "success" : analysis.status === "below_threshold" ? "warning" : "default"}>{analysis.score != null ? `${analysis.score}/100 · ` : ""}{analysis.status}</Tag> : null}
+    </Space> : null}
+    <Modal open={wordingOpen} title={t("KPI wording suggestion", "اقتراح تحسين صياغة المؤشر")} width={760} onCancel={() => setWordingOpen(false)} footer={wording?.needs_improvement && wording.suggestion ? [
+      <Button key="keep" onClick={() => setWordingOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
+      <Button key="accept" type="primary" onClick={() => { form.setFieldValue(["kpis", kpiIndex, "name"], wording.suggestion); setWordingOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
+    ] : <Button onClick={() => setWordingOpen(false)}>{t("Close", "إغلاق")}</Button>}>
+      {wording?.needs_improvement && wording.suggestion ? <Row gutter={[12, 12]}>
+        <Col xs={24} md={12}><Card size="small" title={t("Original", "النص الأصلي")}><Typography.Paragraph dir="ltr">{name?.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{name?.ar}</Typography.Paragraph></Card></Col>
+        <Col xs={24} md={12}><Card size="small" title={t("Suggested", "الصياغة المقترحة")}><Typography.Paragraph dir="ltr">{wording.suggestion.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{wording.suggestion.ar}</Typography.Paragraph></Card></Col>
+      </Row> : <Alert type="success" showIcon title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
+    </Modal>
+  </>;
+}
+
 export function PlanContentEditor({
   initialObjectives,
   categories,
@@ -534,6 +618,7 @@ export function PlanContentEditor({
   const [activeObjectiveKeys, setActiveObjectiveKeys] = useState<string[]>([]);
   const [activeKpiKeys, setActiveKpiKeys] = useState<Record<string, string[]>>({});
   const [objectiveForm] = Form.useForm();
+  const [activeModalKpiKeys, setActiveModalKpiKeys] = useState<string[]>(["0"]);
   const addAndSaveRef = useRef(false);
   const addObjectiveRef = useRef<((value: ObjectiveDraft) => void) | null>(null);
   const measurementTypes = (units as KpiUnitsMeta).measurement_types || [];
@@ -711,7 +796,6 @@ export function PlanContentEditor({
                           >
                             <Input dir="ltr" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="Enter objective in English" />
                           </Form.Item>
-                          <ObjectiveWordingTools objectiveIndex={field.name} planId={planId} ar={ar} t={t} />
                           <Form.Item
                             name={[field.name, "text", "ar"]}
                             label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")}
@@ -719,6 +803,7 @@ export function PlanContentEditor({
                           >
                             <Input dir="rtl" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="أدخل الهدف بالعربية" />
                           </Form.Item>
+                          <ObjectiveWordingTools objectiveIndex={field.name} planId={planId} ar={ar} t={t} />
                           <Form.List name={[field.name, "kpis"]}>
                             {(kpiFields, kpiOps) => (
                               <Space orientation="vertical" style={{ width: "100%" }} size={8}>
@@ -891,6 +976,7 @@ export function PlanContentEditor({
             }
             setObjectiveModalOpen(false);
             objectiveForm.resetFields();
+            setActiveModalKpiKeys(["0"]);
           }}
         >
           {canUseObjectiveBank && planId ? (
@@ -947,82 +1033,72 @@ export function PlanContentEditor({
           <Form.Item name={["text", "ar"]} label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
             <Input dir="rtl" maxLength={2000} showCount placeholder="أدخل الهدف بالعربية" />
           </Form.Item>
+          <ObjectiveModalWordingTools form={objectiveForm} planId={planId} ar={ar} t={t} />
           <Form.List name="kpis">
             {(kpiFields, { add: addKpi, remove: removeKpi }) => (
               <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-                {kpiFields.map((field, index) => (
-                  <Card key={field.key} size="small" title={t("KPI", "مؤشر الأداء") + " " + (index + 1)}
-                    extra={kpiFields.length > 1 ? (
-                      <Popconfirm title={t("Delete KPI?", "حذف المؤشر؟")} okText={t("Delete", "حذف")} cancelText={t("Cancel", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => removeKpi(field.name)}>
-                        <Button danger type="text" icon={<DeleteOutlined />}>{t("Delete", "حذف")}</Button>
-                      </Popconfirm>
-                    ) : null}>
-                    <Form.Item name={[field.name, "name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="ltr" maxLength={1000} showCount placeholder="Enter KPI name in English" /></Form.Item>
-                    <Form.Item name={[field.name, "name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="rtl" maxLength={1000} showCount placeholder="أدخل اسم المؤشر بالعربية" /></Form.Item>
-                    <Row gutter={[12, 0]}>
-                      <Col xs={24} md={12}>
-                        <Form.Item name={[field.name, "measurement_type"]} label={t("Type", "النوع")} rules={[{ required: true }]}>
-                          <Select
-                            placeholder={t("Select measurement type", "اختر نوع القياس")}
-                            options={measurementTypes.map((item) => ({ value: item.value, label: bilingual(item.label, ar) }))}
-                            onChange={(value) => objectiveForm.setFieldValue(["kpis", field.name, "unit"], measurementTypes.find((item) => item.value === value)?.units?.[0]?.value)}
-                          />
-                        </Form.Item>
-                      </Col>
-                      <Form.Item name={[field.name, "unit"]} hidden><Input /></Form.Item>
-                      <Col xs={24} md={12}>
-                        <Form.Item name={[field.name, "direction"]} label={t("Direction", "الاتجاه")} rules={[{ required: true }]}>
-                          <Select placeholder={t("Select direction", "اختر الاتجاه")} options={directions.map((direction) => ({ value: direction, label: direction === "higher" ? t("Higher is better", "الأعلى أفضل") : t("Lower is better", "الأقل أفضل") }))} />
-                        </Form.Item>
-                      </Col>
-                      <Col xs={24} md={12}>
-                        <Form.Item
-                          name={[field.name, "target"]}
-                          label={t("Target", "المستهدف")}
-                          rules={[
-                            { required: true },
-                            { validator: async (_, value) => {
-                              if (objectiveForm.getFieldValue(["kpis", field.name, "measurement_type"]) === "percentage" && value != null && Number(value) > maxPercentageTarget) {
-                                throw new Error(t(`Percentage target cannot exceed ${maxPercentageTarget}.`, `لا يمكن أن يتجاوز مستهدف النسبة المئوية ${maxPercentageTarget}.`));
-                              }
-                            } },
-                          ]}
-                        >
-                          <InputNumber min={0} max={objectiveForm.getFieldValue(["kpis", field.name, "measurement_type"]) === "percentage" ? maxPercentageTarget : undefined} placeholder={t("Enter target", "أدخل المستهدف")} style={{ width: "100%" }} />
-                        </Form.Item>
-                      </Col>
-                      <Col xs={24} md={12}>
-                        <Form.Item
-                          name={[field.name, "weight_pct"]}
-                          label={t("Weight %", "الوزن %")}
-                          rules={[
-                            { required: true, message: t("Weight is required", "الوزن مطلوب") },
-                            {
-                              validator: async (_, value) => {
-                                if (value === undefined || value === null || value === "") return;
-                                const kpis = objectiveForm.getFieldValue("kpis") || [];
-                                const otherWeights = kpis.reduce((sum: number, kpi: any, kpiIndex: number) =>
-                                  kpiIndex === index ? sum : sum + (Number(kpi?.weight_pct) || 0), 0);
-                                const remaining = Math.max(0, 100 - otherWeights);
-                                if (Number(value) > remaining) {
-                                  throw new Error(t(
-                                    `Total KPI weight cannot exceed 100%. Maximum available for this KPI is ${remaining}%.`,
-                                    `إجمالي أوزان المؤشرات لا يمكن أن يتجاوز 100٪. الحد الأقصى المتاح لهذا المؤشر هو ${remaining}٪.`
-                                  ));
-                                }
-                              },
-                            },
-                          ]}
-                        >
-                          <InputNumber min={0} max={100} step={1} precision={0} placeholder={t("Enter whole number", "أدخل رقمًا صحيحًا")} style={{ width: "100%" }} />
-                        </Form.Item>
-                      </Col>
-                    </Row>
-                  </Card>
-                ))}
-                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => addKpi({ name: { en: "", ar: "" }, measurement_type: "number_amount", unit: measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count", direction: "higher", target: null, baseline: null, weight_pct: undefined })}>
-                  {t("Add KPI", "إضافة مؤشر")}
-                </Button>
+                <Collapse
+                  bordered={false}
+                  activeKey={activeModalKpiKeys}
+                  onChange={(keys) => setActiveModalKpiKeys(Array.isArray(keys) ? keys.map(String) : [String(keys)])}
+                  items={kpiFields.map((field, index) => ({
+                    key: String(field.name),
+                    label: bilingual(objectiveForm.getFieldValue(["kpis", field.name, "name"]), ar) || `${t("New KPI", "مؤشر جديد")} ${index + 1}`,
+                    children: (
+                      <div>
+                        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                          {kpiFields.length > 1 ? (
+                            <Popconfirm title={t("Delete KPI?", "حذف المؤشر؟")} okText={t("Delete", "حذف")} cancelText={t("Cancel", "إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => {
+                              removeKpi(field.name);
+                              setActiveModalKpiKeys((current) => current.filter((key) => key !== String(field.name)));
+                            }}>
+                              <Button danger type="text" icon={<DeleteOutlined />}>{t("Delete", "حذف")}</Button>
+                            </Popconfirm>
+                          ) : null}
+                        </div>
+                        <Form.Item name={[field.name, "name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="ltr" maxLength={1000} showCount placeholder="Enter KPI name in English" /></Form.Item>
+                        <Form.Item name={[field.name, "name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="rtl" maxLength={1000} showCount placeholder="أدخل اسم المؤشر بالعربية" /></Form.Item>
+                        <ObjectiveModalKpiAiTools form={objectiveForm} kpiIndex={field.name} planId={planId} t={t} />
+                        <Row gutter={[12, 0]}>
+                          <Col xs={24} md={12}>
+                            <Form.Item name={[field.name, "measurement_type"]} label={t("Type", "النوع")} rules={[{ required: true }]}>
+                              <Select placeholder={t("Select measurement type", "اختر نوع القياس")} options={measurementTypes.map((item) => ({ value: item.value, label: bilingual(item.label, ar) }))} onChange={(value) => objectiveForm.setFieldValue(["kpis", field.name, "unit"], measurementTypes.find((item) => item.value === value)?.units?.[0]?.value)} />
+                            </Form.Item>
+                          </Col>
+                          <Form.Item name={[field.name, "unit"]} hidden><Input /></Form.Item>
+                          <Col xs={24} md={12}>
+                            <Form.Item name={[field.name, "direction"]} label={t("Direction", "الاتجاه")} rules={[{ required: true }]}>
+                              <Select placeholder={t("Select direction", "اختر الاتجاه")} options={directions.map((direction) => ({ value: direction, label: direction === "higher" ? t("Higher is better", "الأعلى أفضل") : t("Lower is better", "الأقل أفضل") }))} />
+                            </Form.Item>
+                          </Col>
+                          <Col xs={24} md={12}>
+                            <Form.Item name={[field.name, "target"]} label={t("Target", "المستهدف")} rules={[{ required: true }, { validator: async (_, value) => {
+                              if (objectiveForm.getFieldValue(["kpis", field.name, "measurement_type"]) === "percentage" && value != null && Number(value) > maxPercentageTarget) throw new Error(t(`Percentage target cannot exceed ${maxPercentageTarget}.`, `لا يمكن أن يتجاوز مستهدف النسبة المئوية ${maxPercentageTarget}.`));
+                            } }]}>
+                              <InputNumber min={0} max={objectiveForm.getFieldValue(["kpis", field.name, "measurement_type"]) === "percentage" ? maxPercentageTarget : undefined} placeholder={t("Enter target", "أدخل المستهدف")} style={{ width: "100%" }} />
+                            </Form.Item>
+                          </Col>
+                          <Col xs={24} md={12}>
+                            <Form.Item name={[field.name, "weight_pct"]} label={t("Weight %", "الوزن %")} rules={[{ required: true, message: t("Weight is required", "الوزن مطلوب") }, { validator: async (_, value) => {
+                              if (value === undefined || value === null || value === "") return;
+                              const allKpis = objectiveForm.getFieldValue("kpis") || [];
+                              const otherWeights = allKpis.reduce((sum: number, kpi: any, kpiIndex: number) => kpiIndex === index ? sum : sum + (Number(kpi?.weight_pct) || 0), 0);
+                              const remaining = Math.max(0, 100 - otherWeights);
+                              if (Number(value) > remaining) throw new Error(t(`Total KPI weight cannot exceed 100%. Maximum available for this KPI is ${remaining}%.`, `إجمالي أوزان المؤشرات لا يمكن أن يتجاوز 100٪. الحد الأقصى المتاح لهذا المؤشر هو ${remaining}٪.`));
+                            } }]}>
+                              <InputNumber min={0} max={100} step={1} precision={0} placeholder={t("Enter whole number", "أدخل رقمًا صحيحًا")} style={{ width: "100%" }} />
+                            </Form.Item>
+                          </Col>
+                        </Row>
+                      </div>
+                    ),
+                  }))}
+                />
+                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => {
+                  const nextIndex = kpiFields.length;
+                  addKpi({ name: { en: "", ar: "" }, measurement_type: "number_amount", unit: measurementTypes.find((item) => item.value === "number_amount")?.units?.[0]?.value || "count", direction: "higher", target: null, baseline: null, weight_pct: undefined });
+                  setActiveModalKpiKeys([String(nextIndex)]);
+                }}>{t("Add KPI", "إضافة مؤشر")}</Button>
               </Space>
             )}
           </Form.List>
