@@ -4,7 +4,7 @@ import "../plan-detail-workspace.css";
 
 import { Alert, App, Button, Card, Collapse, Empty, Popconfirm, Progress, Row, Col, Space, Statistic, Tag, Tooltip, Typography } from "antd";
 import { useState } from "react";
-import { DeleteOutlined, EditOutlined, ExclamationCircleFilled, MessageOutlined, PlusOutlined, RobotOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, ExclamationCircleFilled, MessageOutlined, PlusOutlined } from "@ant-design/icons";
 import { bilingual, commentsForTarget, type OpenComments, weightPct } from "./plan-shared";
 import type { KpiSmartResult, KpiUnitsMeta } from "@/lib/api/types";
 import { plansApi } from "@/lib/api/endpoints";
@@ -200,18 +200,18 @@ export function PlanReadonlyTree({
                       }
                     >
                       <Row gutter={[12, 12]}>
-                        <Col xs={12}>
-                          <Typography.Text type="secondary">{t("Measurement", "نوع القياس")}</Typography.Text>
-                          <div>{bilingual(measurementType?.label, ar) || String(kpi.measurement_type || "—").replaceAll("_", " ")}</div>
-                        </Col>
-                        <Col xs={12}>
-                          <Typography.Text type="secondary">{t("Target", "المستهدف")}</Typography.Text>
-                          <div>{formatKpiTarget(kpi.target)}</div>
-                        </Col>
-                        <Col xs={12}>
-                          <Typography.Text type="secondary">{t("Direction", "اتجاه الاحتساب")}</Typography.Text>
-                          <div>{kpi.direction === "lower" ? t("Lower is better", "الأقل أفضل") : t("Higher is better", "الأعلى أفضل")}</div>
-                        </Col>
+                        {[
+                          { label: t("Measurement", "نوع القياس"), value: bilingual(measurementType?.label, ar) || String(kpi.measurement_type || "—").replaceAll("_", " ") },
+                          { label: t("Target", "المستهدف"), value: formatKpiTarget(kpi.target) },
+                          { label: t("Direction", "اتجاه الاحتساب"), value: kpi.direction === "lower" ? t("Lower is better", "الأقل أفضل") : t("Higher is better", "الأعلى أفضل") },
+                        ].map((item) => (
+                          <Col xs={8} key={item.label}>
+                            <div style={{ height: "100%", minHeight: 62, padding: "9px 11px", border: "1px solid var(--ant-color-border-secondary)", borderRadius: 8, background: "var(--ant-color-fill-quaternary)" }}>
+                              <Typography.Text type="secondary" style={{ display: "block", fontSize: 12, marginBottom: 5 }}>{item.label}</Typography.Text>
+                              <Typography.Text strong style={{ display: "block", overflowWrap: "anywhere" }}>{item.value}</Typography.Text>
+                            </div>
+                          </Col>
+                        ))}
                         {showSmart && smart ? (
                           <Col xs={24}>
                             <Space orientation="vertical" size={6} style={{ width: "100%" }}>
@@ -223,7 +223,9 @@ export function PlanReadonlyTree({
                                   : <Tag>{t("Needs SMART Analysis", "يحتاج إلى تحليل SMART")}</Tag>}
                                 {smart.score != null ? <Tag color={smart.passed ? "success" : "warning"}>{smart.score}/100</Tag> : null}
                                 <Typography.Text type="secondary">{t("Required", "المطلوب")}: {smart.threshold}</Typography.Text>
-                              </Space>
+                                  </Space>
+                                  {needsSmartAnalysis ? <Button type="primary" loading={Boolean(analysingKpis[kpiKey])} disabled={Boolean(analysingKpis[kpiKey])} onClick={runSmartAnalysis}>{t("SMART Analysis", "تحليل SMART")}</Button> : null}
+                                </div>
                               {smart.kind === "override" && smart.override_reason ? <Typography.Text type="secondary">{t("Admin reason", "سبب تجاوز المسؤول")}: {smart.override_reason}</Typography.Text> : null}
                               {smart.arabic_changed_since_scoring ? <Typography.Text type="secondary">{t("Arabic wording changed since scoring.", "تم تعديل الصياغة العربية بعد التقييم.")}</Typography.Text> : null}
                               {smart.criteria?.length ? <Collapse size="small" items={[{ key: "smart-feedback", label: t("SMART criteria feedback", "ملاحظات معايير SMART"), children: (
@@ -243,7 +245,6 @@ export function PlanReadonlyTree({
                                   {smart.improvement_areas ? <Col span={24}><Alert type="warning" showIcon title={t("Improvement areas", "مجالات التحسين")} description={ar ? smart.improvement_areas.ar : smart.improvement_areas.en} /></Col> : null}
                                 </Row>
                               )}]} /> : null}
-                              {needsSmartAnalysis ? <Button type="primary" icon={<RobotOutlined />} loading={Boolean(analysingKpis[kpiKey])} disabled={Boolean(analysingKpis[kpiKey])} onClick={runSmartAnalysis}>{t("Run SMART Analysis", "تشغيل تحليل SMART")}</Button> : null}
                             </Space>
                           </Col>
                         ) : null}
