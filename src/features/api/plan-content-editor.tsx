@@ -205,7 +205,8 @@ function KpiFields({
     const arabicChanged = wording.suggestion.ar !== (kpiName?.ar || "");
     form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "name"], wording.suggestion);
     if (englishChanged) {
-      updateSmart({ status: "unscored", kind: null, score: null, passed: false, threshold: smart?.threshold ?? 0, scored_language: null, criteria: null, improvement_areas: null, override_reason: null, arabic_changed_since_scoring: false });
+      setSmart(undefined);
+      form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"], undefined);
       setAnalysisCached(false);
     } else if (arabicChanged && smart) {
       updateSmart({ ...smart, arabic_changed_since_scoring: true });
