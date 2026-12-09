@@ -155,8 +155,8 @@ export function PlanReadonlyTree({
             <Row gutter={[12, 12]}>
               {kpis.map((kpi: any, kpiIndex: number) => {
                 const kpiKey = String(kpi.id ?? String(index) + "-" + String(kpiIndex));
-                const smart = smartResults[kpiKey] || kpi.smart as KpiSmartResult | undefined;
                 const smartBlocker = smartBlockers.find((item) => Number(item.kpi_id) === Number(kpi.id));
+                const smart = smartResults[kpiKey] || kpi.smart as KpiSmartResult | undefined || (smartBlocker?.reason === "unscored" ? ({ status: "unscored", threshold: smartBlocker.threshold, score: null, passed: false } as KpiSmartResult) : undefined);
                 const needsSmartAnalysis = !smart || smart.status === "unscored" || smartBlocker?.reason === "unscored";
                 const runSmartAnalysis = async () => {
                   if (!planId || !kpi.name?.en?.trim() || !objective.text?.en?.trim() || !kpi.measurement_type || !kpi.direction || kpi.target == null) {
