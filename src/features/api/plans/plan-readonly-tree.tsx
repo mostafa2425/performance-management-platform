@@ -200,7 +200,7 @@ export function PlanReadonlyTree({
                               {smart.arabic_changed_since_scoring ? <Typography.Text type="secondary">{t("Arabic wording changed since scoring.", "تم تعديل الصياغة العربية بعد التقييم.")}</Typography.Text> : null}
                               {smart.criteria?.length ? <Collapse size="small" items={[{ key: "smart-feedback", label: t("SMART criteria feedback", "ملاحظات معايير SMART"), children: (
                                 <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-                                  {smart.criteria.map((criterion: any) => <div key={criterion.key}>
+                                  {smart.criteria.map((criterion) => <div key={criterion.key}>
                                     <Space wrap><Typography.Text strong>{String(criterion.key).replace("_", " ")}</Typography.Text><Tag>{criterion.score}/20</Tag></Space>
                                     <Typography.Text type="secondary">{ar ? criterion.feedback?.ar : criterion.feedback?.en}</Typography.Text>
                                   </div>)}
