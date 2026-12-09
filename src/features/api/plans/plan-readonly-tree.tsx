@@ -154,6 +154,7 @@ export function PlanReadonlyTree({
                 return (
                   <Col xs={24} md={12} key={kpi.id ?? kpiIndex}>
                     <Card
+                      id={smartBlocker ? `plan-kpi-${kpi.id}` : undefined}
                       className="plan-kpi-card"
                       size="small"
                       style={smartBlocker ? { borderColor: "var(--ant-color-warning)", background: "var(--ant-color-warning-bg)" } : undefined}
