@@ -1029,7 +1029,7 @@ export function PlanContentEditor({
               <Button onClick={() => setObjectiveModalOpen(false)}>
                 {t("Cancel", "إلغاء")}
               </Button>
-              {planId && canAnalyzeSmart ? <Button type="primary" size="small" style={{ minHeight: 30, height: 30, fontSize: 13, paddingInline: 10 }} loading={bulkWordingLoading} disabled={bulkWordingLoading} onClick={runBulkWordingSuggestions}>{t("Improve all", "تحسين الكل")}</Button> : null}
+              {planId && canAnalyzeSmart ? <Button type="primary" loading={bulkWordingLoading} disabled={bulkWordingLoading} onClick={runBulkWordingSuggestions}>{t("Improve all", "تحسين الكل")}</Button> : null}
             </Space>
             <Space size={8} wrap>
               {!modalOnly ? (
