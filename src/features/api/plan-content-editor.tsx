@@ -318,14 +318,11 @@ function KpiFields({
         <Input />
       </Form.Item>
       <Form.Item label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} name={[kpiField.name, "name", "en"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
-        <Input dir="ltr" maxLength={1000} showCount placeholder="Enter KPI name in English" />
+        <Input dir="ltr" placeholder="Enter KPI name in English" suffix={canAnalyzeSmart ? <Button type="text" size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>{t("Improve", "تحسين")}</Button> : null} />
       </Form.Item>
       <Form.Item label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} name={[kpiField.name, "name", "ar"]} rules={[{ required: true, whitespace: true, max: 1000 }]}>
-        <Input dir="rtl" maxLength={1000} showCount placeholder="أدخل اسم المؤشر بالعربية" />
+        <Input dir="rtl" placeholder="أدخل اسم المؤشر بالعربية" />
       </Form.Item>
-      {canAnalyzeSmart ? <div style={{ display: "flex", justifyContent: "flex-end", marginTop: -8, marginBottom: 12 }}>
-        <Button size="small" loading={wordingLoading} disabled={wordingLoading || cooldown > 0 || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()} onClick={requestWording}>{t("Improve KPI wording", "تحسين صياغة المؤشر")}</Button>
-      </div> : null}
       <Row gutter={[16, 0]}>
         <Col xs={24} md={12}>
           <Form.Item name={[kpiField.name, "measurement_type"]} label={t("Type", "النوع")} rules={[{ required: true }]}>
@@ -794,16 +791,15 @@ export function PlanContentEditor({
                             label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")}
                             rules={[{ required: true, whitespace: true, max: 2000, message: t("English objective text is required (max 2,000 characters).", "نص الهدف بالإنجليزية مطلوب (بحد أقصى 2000 حرف).") }]}
                           >
-                            <Input dir="ltr" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="Enter objective in English" />
+                            <Input dir="ltr" disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="Enter objective in English" suffix={planId && !Boolean(form.getFieldValue(["objectives", field.name, "id"])) ? <ObjectiveWordingTools objectiveIndex={field.name} planId={planId} ar={ar} t={t} /> : null} />
                           </Form.Item>
                           <Form.Item
                             name={[field.name, "text", "ar"]}
                             label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")}
                             rules={[{ required: true, whitespace: true, max: 2000, message: t("Arabic objective text is required (max 2,000 characters).", "نص الهدف بالعربية مطلوب (بحد أقصى 2000 حرف).") }]}
                           >
-                            <Input dir="rtl" maxLength={2000} showCount disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="أدخل الهدف بالعربية" />
+                            <Input dir="rtl" disabled={Boolean(form.getFieldValue(["objectives", field.name, "id"]))} placeholder="أدخل الهدف بالعربية" />
                           </Form.Item>
-                          <ObjectiveWordingTools objectiveIndex={field.name} planId={planId} ar={ar} t={t} />
                           <Form.List name={[field.name, "kpis"]}>
                             {(kpiFields, kpiOps) => (
                               <Space orientation="vertical" style={{ width: "100%" }} size={8}>
@@ -1028,12 +1024,11 @@ export function PlanContentEditor({
             <Select showSearch placeholder={t("Select objective category", "اختر تصنيف الهدف")} optionFilterProp="label" options={categories.map((category) => ({ value: category.id, label: bilingual(category.name, ar) }))} />
           </Form.Item>
           <Form.Item name={["text", "en"]} label={t("Objective text (English)", "نص الهدف (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
-            <Input dir="ltr" maxLength={2000} showCount placeholder="Enter objective in English" />
+            <Input dir="ltr" placeholder="Enter objective in English" suffix={<ObjectiveModalWordingTools form={objectiveForm} planId={planId} enabled={canAnalyzeSmart} t={t} />} />
           </Form.Item>
           <Form.Item name={["text", "ar"]} label={t("Objective text (Arabic)", "نص الهدف (بالعربية)")} rules={[{ required: true, whitespace: true, max: 2000 }]}>
-            <Input dir="rtl" maxLength={2000} showCount placeholder="أدخل الهدف بالعربية" />
+            <Input dir="rtl" placeholder="أدخل الهدف بالعربية" />
           </Form.Item>
-          <ObjectiveModalWordingTools form={objectiveForm} planId={planId} enabled={canAnalyzeSmart} t={t} />
           <Form.List name="kpis">
             {(kpiFields, { add: addKpi, remove: removeKpi }) => (
               <Space orientation="vertical" size={12} style={{ width: "100%" }}>
@@ -1056,8 +1051,8 @@ export function PlanContentEditor({
                             </Popconfirm>
                           ) : null}
                         </div>
-                        <Form.Item name={[field.name, "name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="ltr" maxLength={1000} showCount placeholder="Enter KPI name in English" /></Form.Item>
-                        <Form.Item name={[field.name, "name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="rtl" maxLength={1000} showCount placeholder="أدخل اسم المؤشر بالعربية" /></Form.Item>
+                        <Form.Item name={[field.name, "name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="ltr" placeholder="Enter KPI name in English" /></Form.Item>
+                        <Form.Item name={[field.name, "name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="rtl" placeholder="أدخل اسم المؤشر بالعربية" /></Form.Item>
                         <ObjectiveModalKpiAiTools form={objectiveForm} kpiIndex={field.name} planId={planId} enabled={canAnalyzeSmart} t={t} />
                         <Row gutter={[12, 0]}>
                           <Col xs={24} md={12}>
