@@ -13,8 +13,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
+      - name: Pin npm with Arborist peer-resolution fix
+        run: npm install --global npm@11.21.2
       - id: install
         name: Install dependencies
         run: npm ci --no-audit --no-fund
