@@ -157,7 +157,7 @@ function KpiFields({
     setSmartError("");
     try {
       const result = await plansApi.smartAnalysis(planId, {
-        kpi: { name: { en: kpiName?.en || "", ar: kpiName?.ar || "" }, measurement_type: kpiType, direction: kpiDirection, target: Number(latestTarget) },
+        kpi: { name: { en: kpiName?.en || "", ar: kpiName?.ar || "" }, measurement_type: kpiType, direction: kpiDirection, target: kpiTarget == null ? null : Number(kpiTarget) },
         objective: { text: { en: objectiveText?.en || "", ar: objectiveText?.ar || "" }, category_id: Number(objectiveCategoryId) },
       });
       updateSmart({ ...result, arabic_changed_since_scoring: smart?.arabic_changed_since_scoring ?? false });
@@ -193,7 +193,7 @@ function KpiFields({
         type: "kpi",
         text: { en: latestKpiName.en, ar: latestKpiName.ar },
         objective_text: { en: latestObjectiveText.en, ar: latestObjectiveText.ar },
-        kpi: { measurement_type: kpiType, direction: kpiDirection, target: kpiTarget == null ? null : Number(kpiTarget) },
+        kpi: { measurement_type: kpiType, direction: kpiDirection, target: Number(latestTarget) },
       });
       setWording(result);
       setWordingOpen(true);
