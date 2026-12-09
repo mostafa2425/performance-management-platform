@@ -114,7 +114,7 @@ function ItemEditorAiTools({ form, type, planId, objectiveText, objectiveCategor
         {suggestion?.needs_improvement && suggestion.suggestion ? <Row gutter={[12, 12]}>
           <Col xs={24} md={12}>
             <Card size="small" title={t("Original", "النص الأصلي")} styles={{ body: { padding: 12 } }}>
-              <Space direction="vertical" size={8} style={{ width: "100%" }}>
+              <Space orientation="vertical" size={8} style={{ width: "100%" }}>
                 <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{currentText?.en}</Typography.Paragraph>
                 <Typography.Paragraph dir="rtl" style={{ margin: 0 }}>{currentText?.ar}</Typography.Paragraph>
               </Space>
@@ -122,7 +122,7 @@ function ItemEditorAiTools({ form, type, planId, objectiveText, objectiveCategor
           </Col>
           <Col xs={24} md={12}>
             <Card size="small" title={t("Suggested", "الصياغة المقترحة")} styles={{ body: { padding: 12 } }}>
-              <Space direction="vertical" size={8} style={{ width: "100%" }}>
+              <Space orientation="vertical" size={8} style={{ width: "100%" }}>
                 <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{suggestion.suggestion.en}</Typography.Paragraph>
                 <Typography.Paragraph dir="rtl" style={{ margin: 0 }}>{suggestion.suggestion.ar}</Typography.Paragraph>
               </Space>
