@@ -394,6 +394,7 @@ function KpiFields({
 
 function ObjectiveWordingTools({ objectiveIndex, planId, ar, language, t }: { objectiveIndex: number; planId?: number; ar: boolean; language: "en" | "ar"; t: (en: string, arabic: string) => string }) {
   const form = Form.useFormInstance();
+  const { message } = App.useApp();
   const textValue = Form.useWatch(["objectives", objectiveIndex, "text"], form);
   const categoryId = Form.useWatch(["objectives", objectiveIndex, "category_id"], form);
   const [loading, setLoading] = useState(false);
