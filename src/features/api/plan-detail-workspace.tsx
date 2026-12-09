@@ -107,23 +107,28 @@ function ItemEditorAiTools({ form, type, planId, objectiveText, objectiveCategor
           </Tag> : null}
         </>
       )}
-      <Modal open={suggestionOpen} title={t("Wording suggestion", "اقتراح تحسين الصياغة")} onCancel={() => setSuggestionOpen(false)} footer={suggestion?.needs_improvement ? [
+      <Modal open={suggestionOpen} title={t("Wording suggestion", "اقتراح تحسين الصياغة")} width={760} styles={{ body: { paddingTop: 12, paddingBottom: 8 } }} onCancel={() => setSuggestionOpen(false)} footer={suggestion?.needs_improvement ? [
         <Button key="keep" onClick={() => setSuggestionOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
         <Button key="accept" type="primary" onClick={acceptSuggestion}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
       ] : <Button onClick={() => setSuggestionOpen(false)}>{t("Close", "إغلاق")}</Button>}>
-        {suggestion?.needs_improvement && suggestion.suggestion ? <Row gutter={12}>
+        {suggestion?.needs_improvement && suggestion.suggestion ? <Row gutter={[12, 12]}>
           <Col xs={24} md={12}>
-            <Typography.Text strong>{t("Original", "النص الأصلي")}</Typography.Text>
-            <Typography.Paragraph dir="ltr">{currentText?.en}</Typography.Paragraph>
-            <Typography.Paragraph dir="rtl">{currentText?.ar}</Typography.Paragraph>
+            <Card size="small" title={t("Original", "النص الأصلي")} styles={{ body: { padding: 12 } }}>
+              <Space direction="vertical" size={8} style={{ width: "100%" }}>
+                <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{currentText?.en}</Typography.Paragraph>
+                <Typography.Paragraph dir="rtl" style={{ margin: 0 }}>{currentText?.ar}</Typography.Paragraph>
+              </Space>
+            </Card>
           </Col>
           <Col xs={24} md={12}>
-            <Typography.Text strong>{t("Suggestion", "الاقتراح")}</Typography.Text>
-            <Typography.Paragraph dir="ltr">{suggestion.suggestion.en}</Typography.Paragraph>
-            <Typography.Paragraph dir="rtl">{suggestion.suggestion.ar}</Typography.Paragraph>
+            <Card size="small" title={t("Suggested", "الصياغة المقترحة")} styles={{ body: { padding: 12 } }}>
+              <Space direction="vertical" size={8} style={{ width: "100%" }}>
+                <Typography.Paragraph dir="ltr" style={{ margin: 0 }}>{suggestion.suggestion.en}</Typography.Paragraph>
+                <Typography.Paragraph dir="rtl" style={{ margin: 0 }}>{suggestion.suggestion.ar}</Typography.Paragraph>
+              </Space>
+            </Card>
           </Col>
-        </Row> : <Alert type="success" title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
-        {suggestion?.reason ? <Typography.Paragraph type="secondary">{suggestion.reason[ar ? "ar" : "en"]}</Typography.Paragraph> : null}
+        </Row> : <Alert type="success" showIcon title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
       </Modal>
     </Space>
   );
