@@ -27,6 +27,17 @@ type ObjectiveDraft = {
   }>;
 };
 
+type BulkWordingItem = {
+  key: string;
+  label: string;
+  target: "objective" | "kpi";
+  index?: number;
+  original: { en: string; ar: string };
+  suggestion?: { en: string; ar: string };
+  needsImprovement: boolean;
+  error?: string;
+};
+
 type Props = {
   initialObjectives: ObjectiveDraft[];
   categories: ObjectiveCategory[];
@@ -620,7 +631,57 @@ export function PlanContentEditor({
   const [activeObjectiveKeys, setActiveObjectiveKeys] = useState<string[]>([]);
   const [activeKpiKeys, setActiveKpiKeys] = useState<Record<string, string[]>>({});
   const [objectiveForm] = Form.useForm();
+  const [bulkWordingOpen, setBulkWordingOpen] = useState(false);
+  const [bulkWordingLoading, setBulkWordingLoading] = useState(false);
+  const [bulkWordingItems, setBulkWordingItems] = useState<BulkWordingItem[]>([]);
+  const [bulkSelectedKeys, setBulkSelectedKeys] = useState<string[]>([]);
   const [activeModalKpiKeys, setActiveModalKpiKeys] = useState<string[]>(["0"]);
+  const runBulkWordingSuggestions = async () => {
+    if (!planId || !canAnalyzeSmart || bulkWordingLoading) return;
+    const values = objectiveForm.getFieldsValue(true);
+    const items: BulkWordingItem[] = [];
+    setBulkWordingLoading(true);
+    try {
+      if (values.text?.en?.trim() && values.text?.ar?.trim() && values.category_id) {
+        try {
+          const result = await plansApi.wordingSuggestions(planId, { type: "objective", text: { en: values.text.en, ar: values.text.ar }, category_id: Number(values.category_id) });
+          items.push({ key: "objective", label: t("Objective", "الهدف"), target: "objective", original: { en: values.text.en, ar: values.text.ar }, suggestion: result.suggestion || undefined, needsImprovement: result.needs_improvement });
+        } catch (error) { items.push({ key: "objective", label: t("Objective", "الهدف"), target: "objective", original: { en: values.text.en, ar: values.text.ar }, needsImprovement: false, error: error instanceof Error ? error.message : t("Request failed", "فشل الطلب") }); }
+      }
+      for (const [index, kpi] of (values.kpis || []).entries()) {
+        if (!kpi?.name?.en?.trim() || !kpi?.name?.ar?.trim()) continue;
+        try {
+          const result = await plansApi.wordingSuggestions(planId, { type: "kpi", text: { en: kpi.name.en, ar: kpi.name.ar }, objective_text: { en: values.text?.en || "", ar: values.text?.ar || "" }, kpi: { measurement_type: kpi.measurement_type, direction: kpi.direction, target: kpi.target == null ? null : Number(kpi.target) } });
+          items.push({ key: "kpi-" + index, label: t("KPI", "مؤشر الأداء") + " " + (index + 1), target: "kpi", index, original: { en: kpi.name.en, ar: kpi.name.ar }, suggestion: result.suggestion || undefined, needsImprovement: result.needs_improvement });
+        } catch (error) { items.push({ key: "kpi-" + index, label: t("KPI", "مؤشر الأداء") + " " + (index + 1), target: "kpi", index, original: { en: kpi.name.en, ar: kpi.name.ar }, needsImprovement: false, error: error instanceof Error ? error.message : t("Request failed", "فشل الطلب") }); }
+      }
+      setBulkWordingItems(items);
+      setBulkSelectedKeys(items.filter((item) => item.needsImprovement && item.suggestion).map((item) => item.key));
+      setBulkWordingOpen(true);
+    } finally { setBulkWordingLoading(false); }
+  };
+  const applySelectedBulkSuggestions = () => {
+    const selected = new Set(bulkSelectedKeys);
+    const currentText = objectiveForm.getFieldValue("text") || { en: "", ar: "" };
+    const objectiveItem = bulkWordingItems.find((item) => item.key === "objective" && selected.has(item.key) && item.suggestion);
+    if (objectiveItem?.suggestion) {
+      const englishChanged = objectiveItem.suggestion.en !== currentText.en;
+      const arabicChanged = objectiveItem.suggestion.ar !== currentText.ar;
+      objectiveForm.setFieldValue("text", objectiveItem.suggestion);
+      const kpis = objectiveForm.getFieldValue("kpis") || [];
+      if (englishChanged) objectiveForm.setFieldValue("kpis", kpis.map((kpi: ObjectiveDraft["kpis"][number]) => ({ ...kpi, smart: undefined })));
+      else if (arabicChanged) objectiveForm.setFieldValue("kpis", kpis.map((kpi: ObjectiveDraft["kpis"][number]) => ({ ...kpi, smart: kpi.smart ? { ...kpi.smart, arabic_changed_since_scoring: true } : kpi.smart })));
+    }
+    bulkWordingItems.filter((item) => item.target === "kpi" && item.index !== undefined && selected.has(item.key) && item.suggestion).forEach((item) => {
+      const current = objectiveForm.getFieldValue(["kpis", item.index!]) || {};
+      const englishChanged = item.suggestion!.en !== current.name?.en;
+      const arabicChanged = item.suggestion!.ar !== current.name?.ar;
+      objectiveForm.setFieldValue(["kpis", item.index!, "name"], item.suggestion);
+      if (englishChanged) objectiveForm.setFieldValue(["kpis", item.index!, "smart"], undefined);
+      else if (arabicChanged && current.smart) objectiveForm.setFieldValue(["kpis", item.index!, "smart"], { ...current.smart, arabic_changed_since_scoring: true });
+    });
+    setBulkWordingOpen(false);
+  };
   const addAndSaveRef = useRef(false);
   const addObjectiveRef = useRef<((value: ObjectiveDraft) => void) | null>(null);
   const measurementTypes = (units as KpiUnitsMeta).measurement_types || [];
@@ -920,6 +981,22 @@ export function PlanContentEditor({
         </Space>
       </Drawer>
 
+      <Modal open={bulkWordingOpen} title={t("Review all wording suggestions", "مراجعة اقتراحات تحسين الصياغة")} width={860} onCancel={() => setBulkWordingOpen(false)} footer={[
+        <Button key="cancel" onClick={() => setBulkWordingOpen(false)}>{t("Cancel", "إلغاء")}</Button>,
+        <Button key="apply" type="primary" disabled={!bulkSelectedKeys.length} onClick={applySelectedBulkSuggestions}>{t("Apply selected", "تطبيق المحدد")} ({bulkSelectedKeys.length})</Button>,
+      ]}>
+        <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+          <Typography.Text type="secondary">{t("Select only the suggestions you want to apply. Unselected text will remain unchanged.", "اختر الاقتراحات التي تريد تطبيقها فقط. النصوص غير المحددة ستظل كما هي.")}</Typography.Text>
+          {bulkWordingItems.map((item) => (
+            <Card key={item.key} size="small" title={<Space>{item.needsImprovement && item.suggestion ? <Checkbox checked={bulkSelectedKeys.includes(item.key)} onChange={(event) => setBulkSelectedKeys((current) => event.target.checked ? [...current, item.key] : current.filter((key) => key !== item.key))} /> : null}<Typography.Text strong>{item.label}</Typography.Text>{item.error ? <Tag color="error">{t("Failed", "فشل")}</Tag> : item.needsImprovement ? <Tag color="warning">{t("Needs improvement", "يحتاج تحسين")}</Tag> : <Tag color="success">{t("Already clear", "واضح بالفعل")}</Tag>}</Space>}>
+              {item.error ? <Typography.Text type="danger">{item.error}</Typography.Text> : item.suggestion && item.needsImprovement ? <Row gutter={[12, 12]}>
+                <Col xs={24} md={12}><Typography.Text type="secondary">{t("Original", "الأصل")}</Typography.Text><Typography.Paragraph dir="ltr">{item.original.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{item.original.ar}</Typography.Paragraph></Col>
+                <Col xs={24} md={12}><Typography.Text type="secondary">{t("Suggested", "المقترح")}</Typography.Text><Typography.Paragraph dir="ltr">{item.suggestion.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{item.suggestion.ar}</Typography.Paragraph></Col>
+              </Row> : <Typography.Text type="secondary">{t("No changes are needed.", "لا توجد حاجة لتعديل الصياغة.")}</Typography.Text>}
+            </Card>
+          ))}
+        </Space>
+      </Modal>
       <Modal
         open={objectiveModalOpen}
         title={t("Add objective", "إضافة هدف")}
@@ -927,6 +1004,7 @@ export function PlanContentEditor({
         onCancel={() => setObjectiveModalOpen(false)}
         footer={
           <Space wrap>
+            {planId && canAnalyzeSmart ? <Button type="primary" loading={bulkWordingLoading} disabled={bulkWordingLoading} onClick={runBulkWordingSuggestions}>{t("Improve all", "تحسين الكل")}</Button> : null}
             <Button onClick={() => setObjectiveModalOpen(false)}>
               {t("Cancel", "إلغاء")}
             </Button>
