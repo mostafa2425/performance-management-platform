@@ -118,7 +118,7 @@ function KpiFields({
   const kpiType = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "measurement_type"], form);
   const kpiDirection = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "direction"], form);
   const kpiTarget = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "target"], form);
-  const [smart, setSmart] = useState<KpiSmartResult | undefined>(() => form.getFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"]));
+  const smart = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"], form) as KpiSmartResult | undefined;
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [analysisCached, setAnalysisCached] = useState(false);
   const [wordingLoading, setWordingLoading] = useState(false);
@@ -129,9 +129,6 @@ function KpiFields({
   const [overrideLoading, setOverrideLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [smartError, setSmartError] = useState("");
-  useEffect(() => {
-    setSmart(form.getFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"]));
-  }, [form, objectiveIndex, kpiField.name]);
   useEffect(() => { setAnalysisCached(false); }, [kpiName?.en, objectiveText?.en, kpiType, kpiDirection, kpiTarget, objectiveCategoryId]);
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -139,7 +136,6 @@ function KpiFields({
     return () => window.clearInterval(timer);
   }, [cooldown]);
   const updateSmart = (value: KpiSmartResult) => {
-    setSmart(value);
     form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"], value);
   };
   const runSmartAnalysis = async () => {
@@ -205,7 +201,6 @@ function KpiFields({
     const arabicChanged = wording.suggestion.ar !== (kpiName?.ar || "");
     form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "name"], wording.suggestion);
     if (englishChanged) {
-      setSmart(undefined);
       form.setFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "smart"], undefined);
       setAnalysisCached(false);
     } else if (arabicChanged && smart) {
