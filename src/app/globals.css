@@ -11531,3 +11531,12 @@ textarea.ant-input {
   .employee-history-feedback { margin-inline: 14px; }
   .employee-history-readonly { margin-inline: 14px; }
 }
+
+
+/* Compact SMART wording actions inside form inputs. */
+.plan-wording-improve-button {
+  min-height: 30px !important;
+  height: 30px !important;
+  font-size: 13px !important;
+  padding-inline: 10px !important;
+}
