@@ -1189,7 +1189,6 @@ export function PlanContentEditor({
                       <div>
                         <Form.Item name={[field.name, "name", "en"]} label={t("KPI name (English)", "اسم المؤشر (بالإنجليزية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="ltr" placeholder="Enter KPI name in English" suffix={<ObjectiveModalKpiWordingSuffix form={objectiveForm} kpiIndex={field.name} planId={planId} enabled={canAnalyzeSmart} language="en" t={t} />} /></Form.Item>
                         <Form.Item name={[field.name, "name", "ar"]} label={t("KPI name (Arabic)", "اسم المؤشر (بالعربية)")} rules={[{ required: true, whitespace: true, max: 1000 }]}><Input dir="rtl" placeholder="أدخل اسم المؤشر بالعربية" suffix={<ObjectiveModalKpiWordingSuffix form={objectiveForm} kpiIndex={field.name} planId={planId} enabled={canAnalyzeSmart} language="ar" t={t} />} /></Form.Item>
-                        <ObjectiveModalKpiAiTools form={objectiveForm} kpiIndex={field.name} planId={planId} enabled={canAnalyzeSmart} t={t} />
                         <Row gutter={[12, 0]}>
                           <Col xs={24} md={12}>
                             <Form.Item name={[field.name, "measurement_type"]} label={t("Type", "النوع")} rules={[{ required: true }]}>
@@ -1221,6 +1220,7 @@ export function PlanContentEditor({
                             </Form.Item>
                           </Col>
                         </Row>
+                        <ObjectiveModalKpiAiTools form={objectiveForm} kpiIndex={field.name} planId={planId} enabled={canAnalyzeSmart} t={t} />
                       </div>
                     ),
                   }))}
