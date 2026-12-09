@@ -491,9 +491,6 @@ function ObjectiveModalKpiAiTools({ form, kpiIndex, planId, enabled, t }: { form
   const direction = Form.useWatch(["kpis", kpiIndex, "direction"], form);
   const target = Form.useWatch(["kpis", kpiIndex, "target"], form);
   const [analysisLoading, setAnalysisLoading] = useState(false);
-  const [wordingLoading, setWordingLoading] = useState(false);
-  const [wordingOpen, setWordingOpen] = useState(false);
-  const [wording, setWording] = useState<WordingSuggestionResponse | null>(null);
   const [analysis, setAnalysis] = useState<{ status?: string; score?: number | null } | null>(null);
   const runAnalysis = async () => {
     if (!planId || !name?.en?.trim() || !measurementType || !direction || target == null || !objectiveText?.en?.trim() || !categoryId) return;
@@ -505,29 +502,12 @@ function ObjectiveModalKpiAiTools({ form, kpiIndex, planId, enabled, t }: { form
     } catch (error) { message.error(error instanceof Error ? error.message : t("Could not run SMART Analysis.", "تعذر تشغيل تحليل SMART.")); }
     finally { setAnalysisLoading(false); }
   };
-  const requestWording = async () => {
-    if (!planId || !name?.en?.trim() || !name?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()) return;
-    setWordingLoading(true);
-    try {
-      const response = await plansApi.wordingSuggestions(planId, { type: "kpi", text: { en: name.en, ar: name.ar }, objective_text: { en: objectiveText.en, ar: objectiveText.ar }, kpi: { measurement_type: measurementType, direction, target: target == null ? null : Number(target) } });
-      setWording(response); setWordingOpen(true);
-    } catch (error) { message.error(error instanceof Error ? error.message : t("Could not suggest KPI wording.", "تعذر اقتراح صياغة المؤشر.")); }
-    finally { setWordingLoading(false); }
-  };
   return <>
     {planId && enabled ? <Space wrap style={{ marginTop: -8, marginBottom: 12 }}>
       <Button size="small" type="primary" loading={analysisLoading} disabled={analysisLoading || !name?.en?.trim() || !measurementType || !direction || target == null || !objectiveText?.en?.trim() || !categoryId} onClick={runAnalysis}>{t("SMART Analysis", "تحليل SMART")}</Button>
       {analysis ? <Tag color={analysis.status === "passed" ? "success" : analysis.status === "below_threshold" ? "warning" : "default"}>{analysis.score != null ? `${analysis.score}/100 · ` : ""}{analysis.status}</Tag> : null}
     </Space> : null}
-    <Modal open={wordingOpen} title={t("KPI wording suggestion", "اقتراح تحسين صياغة المؤشر")} width={760} onCancel={() => setWordingOpen(false)} footer={wording?.needs_improvement && wording.suggestion ? [
-      <Button key="keep" onClick={() => setWordingOpen(false)}>{t("Keep Original", "الاحتفاظ بالأصل")}</Button>,
-      <Button key="accept" type="primary" onClick={() => { form.setFieldValue(["kpis", kpiIndex, "name"], wording.suggestion); setWordingOpen(false); }}>{t("Accept Suggestion", "قبول الاقتراح")}</Button>,
-    ] : <Button onClick={() => setWordingOpen(false)}>{t("Close", "إغلاق")}</Button>}>
-      {wording?.needs_improvement && wording.suggestion ? <Row gutter={[12, 12]}>
-        <Col xs={24} md={12}><Card size="small" title={t("Original", "النص الأصلي")}><Typography.Paragraph dir="ltr">{name?.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{name?.ar}</Typography.Paragraph></Card></Col>
-        <Col xs={24} md={12}><Card size="small" title={t("Suggested", "الصياغة المقترحة")}><Typography.Paragraph dir="ltr">{wording.suggestion.en}</Typography.Paragraph><Typography.Paragraph dir="rtl">{wording.suggestion.ar}</Typography.Paragraph></Card></Col>
-      </Row> : <Alert type="success" showIcon title={t("The wording is already clear", "الصياغة واضحة بالفعل")} />}
-    </Modal>
+
   </>;
 }
 
