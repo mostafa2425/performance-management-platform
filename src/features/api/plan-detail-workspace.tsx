@@ -37,6 +37,7 @@ function toDraftObjectives(objectives: any[] = []) {
       target: kpi.target == null ? null : Number(kpi.target),
       baseline: kpi.baseline == null || kpi.baseline === "" ? null : Number(kpi.baseline),
       weight_pct: Math.round((kpi.weight_bp || 0) / 100),
+      smart: kpi.smart,
     })),
   }));
 }
@@ -641,6 +642,8 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                 addObjectiveRequest={addObjectiveRequest}
                 loading={save.isPending}
                 saveAsDraft={mode === "manager"}
+                canAnalyzeSmart={mode !== "employee" && (mode === "manager" ? canEdit : canEditContent)}
+                canOverrideSmart={mode === "admin" && ["draft", "returned", "pending_admin"].includes(planStatusKey)}
                 onSave={(objectives) => save.mutate(objectives)}
               />
             </div>
@@ -701,6 +704,8 @@ export function ApiPlanDetailWorkspace({ mode }: { mode: PlanMode }) {
                         planId={planId}
                         canUseObjectiveBank={mode === "manager" && canEdit}
                         serverFieldErrors={serverFieldErrors}
+                        canAnalyzeSmart={mode !== "employee" && (mode === "manager" ? canEdit : canEditContent)}
+                        canOverrideSmart={mode === "admin" && ["draft", "returned", "pending_admin"].includes(planStatusKey)}
                         onSave={(objectives) => save.mutate(objectives)}
                       />
                     )
