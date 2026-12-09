@@ -352,13 +352,13 @@ export function PlanReadonlyTree({
               status={totalObjectiveWeightExceeded ? "exception" : totalObjectiveWeightValid ? "success" : "active"}
               size="small"
             />
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {totalObjectiveWeightExceeded
-                ? t("Reduce the total to 100% before submission.", "قلل الإجمالي إلى 100% قبل الإرسال.")
-                : totalObjectiveWeightValid
-                  ? t("All objective weights add up to 100%.", "مجموع أوزان الأهداف يساوي 100%.")
+            {!totalObjectiveWeightValid ? (
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {totalObjectiveWeightExceeded
+                  ? t("Reduce the total to 100% before submission.", "قلل الإجمالي إلى 100% قبل الإرسال.")
                   : t("All objectives must add up to 100%.", "يجب أن يساوي مجموع أوزان الأهداف 100%.")}
-            </Typography.Text>
+              </Typography.Text>
+            ) : null}
           </Card>
         </Col>
       </Row>
