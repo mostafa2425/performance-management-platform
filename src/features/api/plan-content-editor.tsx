@@ -1,6 +1,7 @@
 "use client";
 
 import { Alert, App, Button, Card, Checkbox, Col, Collapse, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Row, Select, Skeleton, Space, Tag, theme, Typography } from "antd";
+import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { CaretRightOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
@@ -601,7 +602,7 @@ export function PlanContentEditor({
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const { token } = theme.useToken();
-  const kpiPanelStyle: React.CSSProperties = { marginBottom: 12, background: token.colorFillAlter, borderRadius: token.borderRadiusLG, border: "none" };
+  const kpiPanelStyle: CSSProperties = { marginBottom: 12, background: token.colorFillAlter, borderRadius: token.borderRadiusLG, border: "none" };
   const [form] = Form.useForm<{ objectives: ObjectiveDraft[] }>();
   const [objectiveModalOpen, setObjectiveModalOpen] = useState(false);
   const [objectiveBankOpen, setObjectiveBankOpen] = useState(false);
