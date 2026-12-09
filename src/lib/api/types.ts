@@ -13,3 +13,22 @@ export type ApiResult={id:number;cycle:PerformanceCycle;employee:{id:number;code
 export type ObjectiveCategory={id:number;name:Bilingual;active?:boolean;created_at?:string;updated_at?:string};
 export type ObjectiveBankEntry={id:number;text:Bilingual;category:{id:number;name:Bilingual;active:boolean};department:{id:number;name:Bilingual}|null;kpis:Array<{id:number;name:Bilingual;measurement_type:string;unit:string;direction:"higher"|"lower";target:number|string|null;position:number}>};
 export type KpiUnitsMeta={measurement_types:Array<{value:string;label:Bilingual;units:Array<{value:string;label:Bilingual}>}>;directions:string[];max_percentage_target:number};
+
+export type SmartCriterionKey="specific"|"measurable"|"achievable"|"relevant"|"time_bound";
+export type SmartCriterion={key:SmartCriterionKey;score:number;feedback:{en:string;ar:string}};
+export type KpiSmartResult={
+  status:"passed"|"below_threshold"|"unscored";
+  kind:"ai"|"override"|null;
+  score:number|null;
+  passed:boolean;
+  threshold:number;
+  scored_language:"en"|null;
+  criteria:SmartCriterion[]|null;
+  improvement_areas:{en:string;ar:string}|null;
+  override_reason:string|null;
+  arabic_changed_since_scoring:boolean;
+};
+export type SmartAnalysisResponse=KpiSmartResult & {cached:boolean;fingerprint:string};
+export type WordingSuggestionResponse={needs_improvement:boolean;suggestion:{en:string;ar:string}|null;reason:{en:string;ar:string}};
+export type SmartScoreBlocker={kpi_id:number;objective_id:number;reason:"below_threshold"|"unscored";score:number|null};
+export type SmartScoreBlockerDetails={rule:"smart_score_below_threshold";threshold:number;kpis:SmartScoreBlocker[]};
