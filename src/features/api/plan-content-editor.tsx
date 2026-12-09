@@ -151,7 +151,7 @@ function KpiFields({
         kpi: { name: { en: kpiName?.en || "", ar: kpiName?.ar || "" }, measurement_type: kpiType, direction: kpiDirection, target: kpiTarget == null ? null : Number(kpiTarget) },
         objective: { text: { en: objectiveText?.en || "", ar: objectiveText?.ar || "" }, category_id: Number(objectiveCategoryId) },
       });
-      updateSmart(result);
+      updateSmart({ ...result, arabic_changed_since_scoring: smart?.arabic_changed_since_scoring ?? false });
       setAnalysisCached(result.cached);
       if (result.cached) setSmartError(t("This English content was already analysed. Change the English wording or measurement to run a new analysis.", "تم تحليل هذا المحتوى الإنجليزي من قبل. غيّر الصياغة الإنجليزية أو نوع القياس لإجراء تحليل جديد."));
     } catch (error) {
