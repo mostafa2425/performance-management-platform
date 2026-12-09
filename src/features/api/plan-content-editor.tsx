@@ -120,6 +120,7 @@ function KpiFields({
   canOverrideSmart: boolean;
 }) {
   const form = Form.useFormInstance();
+  const { message } = App.useApp();
   const measurementType = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "measurement_type"], form);
   const kpiId = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "id"], form);
   const kpiName = Form.useWatch(["objectives", objectiveIndex, "kpis", kpiField.name, "name"], form);
@@ -156,7 +157,7 @@ function KpiFields({
     setSmartError("");
     try {
       const result = await plansApi.smartAnalysis(planId, {
-        kpi: { name: { en: kpiName?.en || "", ar: kpiName?.ar || "" }, measurement_type: kpiType, direction: kpiDirection, target: kpiTarget == null ? null : Number(kpiTarget) },
+        kpi: { name: { en: kpiName?.en || "", ar: kpiName?.ar || "" }, measurement_type: kpiType, direction: kpiDirection, target: Number(latestTarget) },
         objective: { text: { en: objectiveText?.en || "", ar: objectiveText?.ar || "" }, category_id: Number(objectiveCategoryId) },
       });
       updateSmart({ ...result, arabic_changed_since_scoring: smart?.arabic_changed_since_scoring ?? false });
@@ -181,14 +182,17 @@ function KpiFields({
   };
   const requestWording = async (language: "en" | "ar") => {
     setWordingLanguage(language);
-    if (!planId || !kpiName?.en?.trim() || !kpiName?.ar?.trim() || !objectiveText?.en?.trim() || !objectiveText?.ar?.trim()) return;
+    const latestKpiName = form.getFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "name"]);
+    const latestObjectiveText = form.getFieldValue(["objectives", objectiveIndex, "text"]);
+    const latestTarget = form.getFieldValue(["objectives", objectiveIndex, "kpis", kpiField.name, "target"]);
+    if (!planId || !latestKpiName?.en?.trim() || !latestKpiName?.ar?.trim() || !latestObjectiveText?.en?.trim() || !latestObjectiveText?.ar?.trim() || latestTarget == null) { message.warning("Complete both language fields and the KPI target first."); return; }
     setWordingLoading(true);
     setSmartError("");
     try {
       const result = await plansApi.wordingSuggestions(planId, {
         type: "kpi",
-        text: { en: kpiName.en, ar: kpiName.ar },
-        objective_text: { en: objectiveText.en, ar: objectiveText.ar },
+        text: { en: latestKpiName.en, ar: latestKpiName.ar },
+        objective_text: { en: latestObjectiveText.en, ar: latestObjectiveText.ar },
         kpi: { measurement_type: kpiType, direction: kpiDirection, target: kpiTarget == null ? null : Number(kpiTarget) },
       });
       setWording(result);
